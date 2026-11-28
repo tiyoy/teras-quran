@@ -126,12 +126,14 @@ export function Switch({
       class={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
         checked
           ? 'border-[var(--primary)] bg-[var(--primary)]'
-          : 'border-[var(--border)] bg-[var(--muted)]'
+          : 'border-[#94a3b8] bg-[#cbd5e1] hover:border-[var(--primary)]/70 dark:border-[#4b6284] dark:bg-[#24344d]'
       }`}
     >
       <span
-        class={`inline-block size-4 rounded-full bg-[var(--card)] transition-transform ${
-          checked ? 'translate-x-5' : 'translate-x-1'
+        class={`inline-block size-4 rounded-full transition-transform ${
+          checked
+            ? 'translate-x-5 bg-[var(--primary-foreground)]'
+            : 'translate-x-1 bg-white dark:bg-[#cbd8ec]'
         }`}
       />
     </button>
