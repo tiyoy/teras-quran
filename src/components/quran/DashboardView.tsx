@@ -35,6 +35,7 @@ import { activeTasbihCounter, activeTasbihPreset, todayTasbihCount } from '@/sto
 import { playAyah } from '@/stores/audio-player';
 import { getTranslationText } from '@/stores/reader-settings';
 import { Badge, Button, Card } from '@/components/ui/Primitives';
+import { GettingStartedCard } from './GettingStartedCard';
 
 const SSR_LOCATION: SavedLocation = {
   name: DEFAULT_CITY.name,
@@ -152,6 +153,9 @@ export function DashboardView() {
           Semoga hari ini penuh keberkahan bersama Al-Qur&apos;an.
         </p>
       </div>
+
+      {/* Onboarding Checklist above Continue / Start Reading */}
+      <GettingStartedCard />
 
       {/* Continue Reading / Quick Start */}
       {lr ? (

@@ -132,6 +132,22 @@ export function SettingsView() {
     estimateFreeSpaceMB().then(setFreeSpaceMB).catch(() => {});
   }, []);
 
+  useEffect(() => {
+    const syncTabFromUrl = () => {
+      const q = new URLSearchParams(window.location.search).get('tab');
+      if (q && TABS.some((t) => t.id === q)) {
+        setTab(q as SettingsTab);
+      }
+    };
+    syncTabFromUrl();
+    document.addEventListener('astro:page-load', syncTabFromUrl);
+    window.addEventListener('popstate', syncTabFromUrl);
+    return () => {
+      document.removeEventListener('astro:page-load', syncTabFromUrl);
+      window.removeEventListener('popstate', syncTabFromUrl);
+    };
+  }, []);
+
   const hasPasswordProvider = Boolean(
     user?.providerData.some((p) => p.providerId === 'password')
   );
