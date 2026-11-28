@@ -22,6 +22,7 @@ import {
 } from 'lucide-preact';
 import { authUser, isFirebaseConfigured, userInitials, userPhotoUrl, userProfile } from '@/stores/auth';
 import { locale, setLocale } from '@/stores/locale';
+import { onboardingHidden, setOnboardingHidden } from '@/stores/onboarding';
 import { setThemeMode, themeMode } from '@/stores/theme';
 import {
   ARABIC_SIZE_LIMITS,
@@ -619,6 +620,21 @@ export function SettingsView() {
                   English
                 </Button>
               </div>
+            </div>
+
+            <div class="flex items-center justify-between gap-4 border-t border-[var(--border)] pt-4">
+              <div>
+                <p class="text-xs font-semibold">Kartu Langkah awal di Beranda</p>
+                <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">
+                  Tampilkan daftar cepat target harian dan pengingat di bagian atas Beranda.
+                </p>
+              </div>
+              <Switch
+                id="settings-show-onboarding"
+                checked={!onboardingHidden.value}
+                onChange={(show) => setOnboardingHidden(!show)}
+                label="Tampilkan kartu Langkah awal di Beranda"
+              />
             </div>
           </Card>
 

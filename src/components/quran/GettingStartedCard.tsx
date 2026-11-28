@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Bell, CheckCircle2, Circle, Target } from 'lucide-preact';
-import { readStorage, writeStorage } from '@/lib/storage';
+import { onboardingHidden, setOnboardingHidden } from '@/stores/onboarding';
 import { readingGoal, setReadingGoal, type ReadingGoal } from '@/stores/progress';
 import { reminderSettings } from '@/stores/reminders';
+import { showToast } from '@/stores/toast';
 import { useAuthGate } from '@/components/auth/LoginRequired';
 import { Button, Card, Modal } from '@/components/ui/Primitives';
-
-const HIDDEN_KEY = 'tq:onboarding:hidden';
 
 function formatGoalSummary(goal: ReadingGoal): string {
   const unitLabel = goal.unit === 'ayah' ? 'ayat' : goal.unit === 'page' ? 'halaman' : 'juz';
@@ -16,7 +15,6 @@ function formatGoalSummary(goal: ReadingGoal): string {
 export function GettingStartedCard() {
   const authGate = useAuthGate();
   const [mounted, setMounted] = useState(false);
-  const [hidden, setHidden] = useState(false);
 
   // Inline Target Harian modal state
   const [goalOpen, setGoalOpen] = useState(false);
@@ -25,11 +23,10 @@ export function GettingStartedCard() {
   const [targetDate, setTargetDate] = useState('');
 
   useEffect(() => {
-    setHidden(readStorage<boolean>(HIDDEN_KEY, false));
     setMounted(true);
   }, []);
 
-  if (!mounted || hidden) return null;
+  if (!mounted || onboardingHidden.value) return null;
 
   const goal = readingGoal.value;
   const rem = reminderSettings.value;
@@ -39,8 +36,15 @@ export function GettingStartedCard() {
   const pct = (completedCount / 2) * 100;
 
   function handleHide() {
-    setHidden(true);
-    writeStorage(HIDDEN_KEY, true);
+    setOnboardingHidden(true);
+    showToast('Kartu Langkah awal disembunyikan.', {
+      description: 'Kamu bisa menampilkannya lagi di Pengaturan → Tampilan.',
+      duration: 6000,
+      action: {
+        label: 'Urungkan',
+        onClick: () => setOnboardingHidden(false),
+      },
+    });
   }
 
   function openGoalModal() {
