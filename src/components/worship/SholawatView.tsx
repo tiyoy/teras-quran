@@ -4,13 +4,13 @@ import {
   CheckCircle2,
   CircleDot,
   Copy,
-  Minus,
   Plus,
   Quote,
   RotateCcw,
   Search,
   SearchX,
   Share2,
+  SlidersHorizontal,
   Star,
   X,
 } from 'lucide-preact';
@@ -24,23 +24,37 @@ import { readStorage, writeStorage } from '@/lib/storage';
 import { upsertCustomTasbihPreset } from '@/stores/tasbih';
 import { showToast } from '@/stores/toast';
 import { Rosette } from '@/components/ui/Rosette';
-import { Badge, Button, Card, EmptyState, PageHeader } from '@/components/ui/Primitives';
+import { Badge, Button, Card, EmptyState, Modal, PageHeader, Switch } from '@/components/ui/Primitives';
 
 const SAVED_KEY = 'tq:sholawat:saved';
 const COUNTS_KEY = 'tq:sholawat:counts';
 const DISPLAY_KEY = 'tq:worship:display';
 
+const ARABIC_LIMITS = { min: 20, max: 40, step: 2, default: 26 } as const;
+const LATIN_LIMITS = { min: 12, max: 24, step: 1, default: 14 } as const;
+const TRANSLATION_LIMITS = { min: 12, max: 24, step: 1, default: 14 } as const;
+
 interface WorshipDisplayPrefs {
   showLatin: boolean;
   showTranslation: boolean;
   arabicSize: number;
+  latinSize: number;
+  translationSize: number;
 }
 
 const DEFAULT_DISPLAY: WorshipDisplayPrefs = {
   showLatin: true,
   showTranslation: true,
-  arabicSize: 26,
+  arabicSize: ARABIC_LIMITS.default,
+  latinSize: LATIN_LIMITS.default,
+  translationSize: TRANSLATION_LIMITS.default,
 };
+
+function clampSize(value: unknown, min: number, max: number, fallback: number): number {
+  const num = Number(value);
+  if (!Number.isFinite(num)) return fallback;
+  return Math.max(min, Math.min(max, num));
+}
 
 export function SholawatView() {
   const [mounted, setMounted] = useState(false);
@@ -49,14 +63,24 @@ export function SholawatView() {
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [counts, setCounts] = useState<Record<string, number>>({});
   const [display, setDisplay] = useState<WorshipDisplayPrefs>(DEFAULT_DISPLAY);
+  const [displayModalOpen, setDisplayModalOpen] = useState(false);
   const [copiedId, setCopiedId] = useState<string | null>(null);
 
   useEffect(() => {
     setSavedIds(readStorage<string[]>(SAVED_KEY, []));
     setCounts(readStorage<Record<string, number>>(COUNTS_KEY, {}));
+    const stored = readStorage<Partial<WorshipDisplayPrefs>>(DISPLAY_KEY, {});
     setDisplay({
-      ...DEFAULT_DISPLAY,
-      ...readStorage<Partial<WorshipDisplayPrefs>>(DISPLAY_KEY, {}),
+      showLatin: stored.showLatin ?? DEFAULT_DISPLAY.showLatin,
+      showTranslation: stored.showTranslation ?? DEFAULT_DISPLAY.showTranslation,
+      arabicSize: clampSize(stored.arabicSize, ARABIC_LIMITS.min, ARABIC_LIMITS.max, DEFAULT_DISPLAY.arabicSize),
+      latinSize: clampSize(stored.latinSize, LATIN_LIMITS.min, LATIN_LIMITS.max, DEFAULT_DISPLAY.latinSize),
+      translationSize: clampSize(
+        stored.translationSize,
+        TRANSLATION_LIMITS.min,
+        TRANSLATION_LIMITS.max,
+        DEFAULT_DISPLAY.translationSize
+      ),
     });
     setMounted(true);
   }, []);
@@ -215,31 +239,14 @@ export function SholawatView() {
           >
             Arti
           </button>
-          <div class="inline-flex items-center overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--card)]">
-            <button
-              type="button"
-              onClick={() =>
-                updateDisplay({ arabicSize: Math.max(20, activeDisplay.arabicSize - 2) })
-              }
-              aria-label="Perkecil teks Arab"
-              class="inline-flex size-8 items-center justify-center text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
-            >
-              <Minus class="size-3.5" />
-            </button>
-            <span class="px-1.5 text-[11px] font-semibold tabular-nums text-[var(--muted-foreground)]">
-              {activeDisplay.arabicSize}px
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                updateDisplay({ arabicSize: Math.min(36, activeDisplay.arabicSize + 2) })
-              }
-              aria-label="Perbesar teks Arab"
-              class="inline-flex size-8 items-center justify-center text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
-            >
-              <Plus class="size-3.5" />
-            </button>
-          </div>
+          <button
+            type="button"
+            onClick={() => setDisplayModalOpen(true)}
+            class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--primary)] hover:bg-[var(--muted)] transition-colors cursor-pointer"
+          >
+            <SlidersHorizontal class="size-3.5 text-[var(--primary)]" />
+            Ukuran teks
+          </button>
         </div>
       </div>
 
@@ -395,13 +402,19 @@ export function SholawatView() {
 
                 {/* Latin & Translation */}
                 {activeDisplay.showLatin && (
-                  <p class="mt-3 text-sm italic leading-relaxed text-[var(--muted-foreground)]">
+                  <p
+                    style={{ fontSize: `${activeDisplay.latinSize}px` }}
+                    class="mt-3 italic leading-relaxed text-[var(--muted-foreground)]"
+                  >
                     {item.latin}
                   </p>
                 )}
 
                 {activeDisplay.showTranslation && (
-                  <p class="mt-2 text-sm leading-relaxed text-[var(--foreground)]">
+                  <p
+                    style={{ fontSize: `${activeDisplay.translationSize}px` }}
+                    class="mt-2 leading-relaxed text-[var(--foreground)]"
+                  >
                     &ldquo;{item.translation}&rdquo;
                   </p>
                 )}
@@ -457,6 +470,155 @@ export function SholawatView() {
           })}
         </div>
       )}
+
+      {/* Text Size & Display Settings Modal */}
+      <Modal
+        open={displayModalOpen}
+        onClose={() => setDisplayModalOpen(false)}
+        title="Tampilan & ukuran teks"
+        description="Atur ukuran teks Arab, Latin, dan terjemahan sesuai kenyamanan membacamu."
+      >
+        <div class="space-y-5 text-sm">
+          {/* Live Preview */}
+          <div class="rounded-xl border border-[var(--border)] bg-[var(--background)] p-4">
+            <p
+              class="quran-text text-right text-[var(--foreground)]"
+              dir="rtl"
+              lang="ar"
+              style={{ fontSize: `${activeDisplay.arabicSize}px` }}
+            >
+              صَلَّى اللّٰهُ عَلٰى مُحَمَّدٍ
+            </p>
+            {activeDisplay.showLatin && (
+              <p
+                style={{ fontSize: `${activeDisplay.latinSize}px` }}
+                class="mt-2 italic leading-relaxed text-[var(--muted-foreground)]"
+              >
+                Ṣallallāhu ‘alā Muḥammad.
+              </p>
+            )}
+            {activeDisplay.showTranslation && (
+              <p
+                style={{ fontSize: `${activeDisplay.translationSize}px` }}
+                class="mt-1.5 leading-relaxed text-[var(--foreground)]"
+              >
+                &ldquo;Semoga Allah melimpahkan rahmat dan kasih sayang kepada Nabi Muhammad.&rdquo;
+              </p>
+            )}
+          </div>
+
+          {/* Sliders */}
+          <div class="space-y-3.5">
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="sholawat-arabic-size" class="font-medium">
+                  Ukuran teks Arab
+                </label>
+                <span class="text-xs font-semibold tabular-nums text-[var(--primary)]">
+                  {activeDisplay.arabicSize}px
+                </span>
+              </div>
+              <input
+                id="sholawat-arabic-size"
+                name="sholawatArabicSize"
+                type="range"
+                min={ARABIC_LIMITS.min}
+                max={ARABIC_LIMITS.max}
+                step={ARABIC_LIMITS.step}
+                value={activeDisplay.arabicSize}
+                onInput={(e) =>
+                  updateDisplay({ arabicSize: Number((e.target as HTMLInputElement).value) })
+                }
+                class="w-full cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="sholawat-latin-size" class="font-medium">
+                  Ukuran teks Latin
+                </label>
+                <span class="text-xs font-semibold tabular-nums text-[var(--primary)]">
+                  {activeDisplay.latinSize}px
+                </span>
+              </div>
+              <input
+                id="sholawat-latin-size"
+                name="sholawatLatinSize"
+                type="range"
+                min={LATIN_LIMITS.min}
+                max={LATIN_LIMITS.max}
+                step={LATIN_LIMITS.step}
+                value={activeDisplay.latinSize}
+                onInput={(e) =>
+                  updateDisplay({ latinSize: Number((e.target as HTMLInputElement).value) })
+                }
+                class="w-full cursor-pointer"
+              />
+            </div>
+
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <label for="sholawat-translation-size" class="font-medium">
+                  Ukuran teks Terjemahan
+                </label>
+                <span class="text-xs font-semibold tabular-nums text-[var(--primary)]">
+                  {activeDisplay.translationSize}px
+                </span>
+              </div>
+              <input
+                id="sholawat-translation-size"
+                name="sholawatTranslationSize"
+                type="range"
+                min={TRANSLATION_LIMITS.min}
+                max={TRANSLATION_LIMITS.max}
+                step={TRANSLATION_LIMITS.step}
+                value={activeDisplay.translationSize}
+                onInput={(e) =>
+                  updateDisplay({ translationSize: Number((e.target as HTMLInputElement).value) })
+                }
+                class="w-full cursor-pointer"
+              />
+            </div>
+          </div>
+
+          {/* Toggles */}
+          <div class="space-y-3 border-t border-[var(--border)] pt-4">
+            <div class="flex items-center justify-between gap-4">
+              <p class="font-medium">Tampilkan teks Latin</p>
+              <Switch
+                id="sholawat-toggle-latin"
+                checked={activeDisplay.showLatin}
+                onChange={(v) => updateDisplay({ showLatin: v })}
+                label="Tampilkan teks Latin"
+              />
+            </div>
+            <div class="flex items-center justify-between gap-4">
+              <p class="font-medium">Tampilkan terjemahan</p>
+              <Switch
+                id="sholawat-toggle-translation"
+                checked={activeDisplay.showTranslation}
+                onChange={(v) => updateDisplay({ showTranslation: v })}
+                label="Tampilkan terjemahan"
+              />
+            </div>
+          </div>
+
+          <div class="flex justify-between border-t border-[var(--border)] pt-3">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => updateDisplay({ ...DEFAULT_DISPLAY })}
+            >
+              <RotateCcw class="size-3.5" />
+              Reset standar
+            </Button>
+            <Button size="sm" onClick={() => setDisplayModalOpen(false)}>
+              Selesai
+            </Button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }
