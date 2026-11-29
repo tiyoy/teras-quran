@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'tq-shell-v5';
+const SHELL_CACHE = 'tq-shell-v6';
 const QURAN_CACHE = 'tq-quran-offline-v1';
 const AUDIO_CACHE = 'tq-audio-v1';
 
@@ -34,6 +34,8 @@ const FALLBACK_SHELL_PAGES = [
   '/app/kiblat',
   '/app/tasbih',
   '/app/asmaul-husna',
+  '/app/doa-harian',
+  '/app/sholawat',
   '/app/notifikasi',
   '/app/pengaturan',
   '/app/baca/1',

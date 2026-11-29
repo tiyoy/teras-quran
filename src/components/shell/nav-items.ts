@@ -1,5 +1,6 @@
 import {
   BookHeart,
+  BookMarked,
   BookOpen,
   Bookmark,
   CircleDot,
@@ -13,6 +14,7 @@ import {
   LifeBuoy,
   Milestone,
   NotebookPen,
+  ScrollText,
   Search,
   Settings,
   Shuffle,
@@ -102,6 +104,8 @@ export const NAV_GROUPS: readonly NavGroupDef[] = [
       { href: '/app/kiblat', label: 'Kiblat', description: 'Arah kiblat & kompas', icon: Compass },
       { href: '/app/tasbih', label: 'Tasbih', description: 'Dzikir & hitungan kustom', icon: CircleDot },
       { href: '/app/asmaul-husna', label: 'Asmaul Husna', description: '99 nama Allah', icon: Sun },
+      { href: '/app/doa-harian', label: 'Doa harian', description: '48 doa harian lengkap & riwayat', icon: BookMarked },
+      { href: '/app/sholawat', label: 'Sholawat Nabi', description: '18 sholawat lengkap & penghitung', icon: ScrollText },
     ],
   },
 ];

@@ -34,6 +34,8 @@ const SHELL_PAGES = [
   '/app/kiblat',
   '/app/tasbih',
   '/app/asmaul-husna',
+  '/app/doa-harian',
+  '/app/sholawat',
   '/app/notifikasi',
   '/app/pengaturan',
   // Dynamic reader templates reused offline for /app/baca/1..114 and /app/halaman/1..604
