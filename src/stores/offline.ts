@@ -121,24 +121,39 @@ export function triggerAutoOfflineWarm(forceExtra = false): void {
     .catch(() => {});
 }
 
+function runWhenIdle(fn: () => void, delayMs = 2500): void {
+  if (typeof window === 'undefined') return;
+  const ric = (window as Window & { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number })
+    .requestIdleCallback;
+  window.setTimeout(() => {
+    if (ric) ric(fn, { timeout: 3000 });
+    else fn();
+  }, delayMs);
+}
+
 export function initOfflineSync(): void {
   if (typeof window === 'undefined') return;
   isOnline.value = navigator.onLine;
-  inspectOfflineStatus();
 
   if (syncBound) return;
   syncBound = true;
 
-  // Ask the browser to protect offline Qur'an caches from eviction
-  ensurePersistentStorage().then((persisted) => {
-    if (persisted) {
-      autoOfflineStatus.value = { ...autoOfflineStatus.value, persisted: true };
+  // Defer CacheStorage inspection & background warming until after initial paint & interaction settle
+  runWhenIdle(() => {
+    void inspectOfflineStatus();
+    ensurePersistentStorage().then((persisted) => {
+      if (persisted && !autoOfflineStatus.value.persisted) {
+        autoOfflineStatus.value = { ...autoOfflineStatus.value, persisted: true };
+      }
+    });
+    if ('serviceWorker' in navigator) {
+      triggerAutoOfflineWarm();
     }
-  });
+  }, 3000);
 
   window.addEventListener('online', () => {
     isOnline.value = true;
-    triggerAutoOfflineWarm();
+    runWhenIdle(() => triggerAutoOfflineWarm(), 1500);
   });
   window.addEventListener('offline', () => {
     isOnline.value = false;
@@ -149,23 +164,35 @@ export function initOfflineSync(): void {
     navigator.serviceWorker.addEventListener('message', (event) => {
       const msg = event.data;
       if (!msg || msg.type !== 'TQ_OFFLINE_STATUS') return;
-      autoOfflineStatus.value = {
-        ...autoOfflineStatus.value,
+      const cur = autoOfflineStatus.value;
+      const next: AutoOfflineStatus = {
+        ...cur,
         running: Boolean(msg.running),
         phase: String(msg.phase || 'idle'),
         done: Number(msg.done || 0),
         total: Number(msg.total || 0),
-        surahsCached: Number(msg.surahsCached ?? autoOfflineStatus.value.surahsCached),
-        pagesCached: Number(msg.pagesCached ?? autoOfflineStatus.value.pagesCached),
-        tafsirCached: Number(msg.tafsirCached ?? autoOfflineStatus.value.tafsirCached),
+        surahsCached: Number(msg.surahsCached ?? cur.surahsCached),
+        pagesCached: Number(msg.pagesCached ?? cur.pagesCached),
+        tafsirCached: Number(msg.tafsirCached ?? cur.tafsirCached),
         ready: Boolean(msg.ready),
       };
-      if (!msg.running && msg.ready) {
+      if (
+        cur.running === next.running &&
+        cur.phase === next.phase &&
+        cur.done === next.done &&
+        cur.total === next.total &&
+        cur.surahsCached === next.surahsCached &&
+        cur.pagesCached === next.pagesCached &&
+        cur.tafsirCached === next.tafsirCached &&
+        cur.ready === next.ready
+      ) {
+        return;
+      }
+      autoOfflineStatus.value = next;
+      if (!next.running && next.ready) {
         inspectOfflineStatus();
       }
     });
-
-    triggerAutoOfflineWarm();
   }
 }
 

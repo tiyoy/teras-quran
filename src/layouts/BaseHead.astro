@@ -68,22 +68,12 @@ const {
       applySplashSkip();
     });
 
-    // Register Service Worker early for offline-first precaching
+    // Register Service Worker quietly on load (background warming is deferred by offline store when idle)
     if (!window.__tqPwaBound) {
       window.__tqPwaBound = true;
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
-          navigator.serviceWorker
-            .register('/sw.js')
-            .then(function () {
-              return navigator.serviceWorker.ready;
-            })
-            .then(function (reg) {
-              if (navigator.onLine && reg && reg.active) {
-                reg.active.postMessage({ type: 'TQ_WARM_OFFLINE' });
-              }
-            })
-            .catch(function () {});
+          navigator.serviceWorker.register('/sw.js').catch(function () {});
         });
       }
     }

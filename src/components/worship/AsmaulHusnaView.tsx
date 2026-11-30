@@ -85,7 +85,7 @@ export function AsmaulHusnaView() {
       ) : (
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((item) => (
-            <Card key={item.number} class="p-4">
+            <Card key={item.number} class="tq-cv-tile p-4">
               <div class="mb-3 flex items-start justify-between gap-2">
                 <Rosette number={item.number} size="sm" />
                 <p class="quran-text text-right text-2xl text-[var(--primary)]" dir="rtl" lang="ar">

@@ -1,4 +1,4 @@
-import { signal } from '@preact/signals';
+import { computed, signal } from '@preact/signals';
 import { readStorage, removeStorage, writeStorage } from '@/lib/storage';
 import { currentUid, userProfile } from './auth';
 import {
@@ -55,6 +55,18 @@ export const favorites = signal<FavoriteAyah[]>(readStorage<FavoriteAyah[]>(KEYS
 export const savedSurahs = signal<number[]>(readStorage<number[]>(KEYS.savedSurahs, []));
 export const notes = signal<AyahNote[]>(readStorage<AyahNote[]>(KEYS.notes, []));
 export const collections = signal<AyahCollection[]>(readStorage<AyahCollection[]>(KEYS.collections, []));
+
+export const favoriteIdSet = computed<ReadonlySet<number>>(
+  () => new Set(favorites.value.map((f) => f.ayaId))
+);
+export const savedSurahSet = computed<ReadonlySet<number>>(
+  () => new Set(savedSurahs.value)
+);
+export const notesByAyahMap = computed<ReadonlyMap<number, AyahNote>>(() => {
+  const map = new Map<number, AyahNote>();
+  for (const n of notes.value) map.set(n.ayaId, n);
+  return map;
+});
 
 let syncedUid: string | null = null;
 let unsubs: Array<() => void> = [];
@@ -175,7 +187,7 @@ export function setLastRead(
 }
 
 export function isFavoriteAyah(globalAyahId: number): boolean {
-  return favorites.value.some((f) => f.ayaId === globalAyahId);
+  return favoriteIdSet.value.has(globalAyahId);
 }
 
 export function toggleFavoriteAyah(ayaId: number, surahId: number, ayahNumber: number): void {
@@ -196,7 +208,7 @@ export function toggleFavoriteAyah(ayaId: number, surahId: number, ayahNumber: n
 }
 
 export function isSurahSaved(surahId: number): boolean {
-  return savedSurahs.value.includes(surahId);
+  return savedSurahSet.value.has(surahId);
 }
 
 export function toggleSavedSurah(surahId: number): void {
@@ -216,7 +228,7 @@ export function toggleSavedSurah(surahId: number): void {
 }
 
 export function getNoteForAyah(ayaId: number): AyahNote | null {
-  return notes.value.find((n) => n.ayaId === ayaId) ?? null;
+  return notesByAyahMap.value.get(ayaId) ?? null;
 }
 
 export function saveAyahNote(ayaId: number, surahId: number, ayahNumber: number, rawText: string): void {

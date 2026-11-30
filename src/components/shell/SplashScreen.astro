@@ -91,7 +91,7 @@
     var dismissed = false;
     var startedAt = Date.now();
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    var minShowMs = reduced ? 120 : 520;
+    var minShowMs = reduced ? 0 : 160;
 
     function setProgress(pct, label) {
       if (bar) bar.style.width = pct + '%';
@@ -111,13 +111,13 @@
         splash.classList.add('is-hidden');
         setTimeout(function () {
           if (splash && splash.parentNode) splash.parentNode.removeChild(splash);
-        }, reduced ? 20 : 300);
+        }, reduced ? 0 : 200);
       };
 
       if (immediate) {
         hideNow();
       } else {
-        setTimeout(hideNow, reduced ? 0 : 120);
+        setTimeout(hideNow, reduced ? 0 : 30);
       }
     }
 
@@ -128,11 +128,11 @@
 
     // Advance bar smoothly on parse
     requestAnimationFrame(function () {
-      setProgress(55, msgLoad);
+      setProgress(65, msgLoad);
     });
 
     function onPageReady() {
-      setProgress(88, msgPrep);
+      setProgress(92, msgPrep);
       var elapsed = Date.now() - startedAt;
       var wait = Math.max(0, minShowMs - elapsed);
       setTimeout(function () {
@@ -140,14 +140,14 @@
       }, wait);
     }
 
-    if (document.readyState === 'complete') {
+    if (document.readyState !== 'loading') {
       onPageReady();
     } else {
-      window.addEventListener('load', onPageReady, { once: true });
+      document.addEventListener('DOMContentLoaded', onPageReady, { once: true });
       // Hard safety cap so slow external resources never block the user
       setTimeout(function () {
         finish(false);
-      }, 1600);
+      }, 900);
     }
   })();
 </script>

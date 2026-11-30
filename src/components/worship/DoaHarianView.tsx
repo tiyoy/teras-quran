@@ -274,7 +274,7 @@ export function DoaHarianView() {
             const isSaved = savedSet.has(item.id);
             const isCopied = copiedId === item.id;
             return (
-              <Card key={item.id} class="p-4 sm:p-6">
+              <Card key={item.id} class="tq-cv-card p-4 sm:p-6">
                 {/* Header */}
                 <div class="mb-4 flex items-start justify-between gap-3">
                   <div class="flex min-w-0 items-start gap-3">

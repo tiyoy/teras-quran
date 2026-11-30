@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { useComputed } from '@preact/signals';
 import {
   BookHeart,
   BookOpen,
@@ -31,9 +32,9 @@ import {
   collections,
   createCollection,
   deleteAyahNote,
-  getNoteForAyah,
-  isFavoriteAyah,
+  favoriteIdSet,
   lastRead,
+  notesByAyahMap,
   saveAyahNote,
   setLastRead,
   toggleAyahInCollection,
@@ -64,11 +65,13 @@ export function AyahCard({
   onManualLastRead,
 }: AyahCardProps) {
   const settings = readerSettings.value;
-  const isCurrent = currentAyah.value?.i === ayah.i;
-  const playingThis = isCurrent && isPlaying.value;
-  const fav = isFavoriteAyah(ayah.i);
-  const isLastRead = lastRead.value?.globalAyahId === ayah.i;
-  const existingNote = getNoteForAyah(ayah.i);
+  // Fine-grained per-ayah computed subscriptions so scrolling / audio / favorites
+  // only re-render the 1-2 affected cards instead of every card in the surah
+  const isCurrent = useComputed(() => currentAyah.value?.i === ayah.i).value;
+  const playingThis = useComputed(() => currentAyah.value?.i === ayah.i && isPlaying.value).value;
+  const fav = useComputed(() => favoriteIdSet.value.has(ayah.i)).value;
+  const isLastRead = useComputed(() => lastRead.value?.globalAyahId === ayah.i).value;
+  const existingNote = useComputed(() => notesByAyahMap.value.get(ayah.i) ?? null).value;
 
   const [revealed, setRevealed] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -266,6 +269,8 @@ export function AyahCard({
       data-ayah-num={ayah.n}
       onClick={handleCardTap}
       class={`scroll-mt-20 rounded-2xl border p-4 transition-colors sm:p-6 ${
+        menuOpen ? '' : 'tq-cv-card'
+      } ${
         isCurrent || highlighted
           ? 'border-[var(--primary)] bg-[var(--accent)]/40'
           : isLastRead

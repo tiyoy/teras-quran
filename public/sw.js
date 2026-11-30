@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'tq-shell-v7';
+const SHELL_CACHE = 'tq-shell-v8';
 const QURAN_CACHE = 'tq-quran-offline-v1';
 const AUDIO_CACHE = 'tq-audio-v1';
 
@@ -84,22 +84,29 @@ async function fetchClean(url) {
   }
 }
 
-async function cachePutIfMissing(cache, url) {
-  const existing = await cache.match(url, { ignoreSearch: true });
-  if (existing) return true;
+async function cachePutFresh(cache, url) {
   const res = await fetchClean(url);
   if (!res) return false;
   await cache.put(url, res);
   return true;
 }
 
-async function cacheBatch(cache, urls, concurrency, onStep) {
+async function cachePutIfMissing(cache, url) {
+  const existing = await cache.match(url, { ignoreSearch: true });
+  if (existing) return true;
+  return cachePutFresh(cache, url);
+}
+
+async function cacheBatch(cache, urls, concurrency, onStep, yieldMs = 0) {
   let idx = 0;
   async function worker() {
     while (idx < urls.length) {
       const current = urls[idx++];
-      await cachePutIfMissing(cache, current).catch(() => false);
-      if (onStep) onStep();
+      const ok = await cachePutFresh(cache, current).catch(() => false);
+      if (onStep) onStep(current, ok);
+      if (yieldMs > 0) {
+        await new Promise((r) => setTimeout(r, yieldMs));
+      }
     }
   }
   const workers = Array.from({ length: Math.min(concurrency, urls.length) }, () => worker());
@@ -195,70 +202,144 @@ function warmOfflineCache(options = {}) {
       let done = 0;
       let lastEmit = 0;
 
+      const [shellCache, quranCache] = await Promise.all([
+        caches.open(SHELL_CACHE),
+        caches.open(QURAN_CACHE),
+      ]);
+      const [shellKeys, quranKeys] = await Promise.all([shellCache.keys(), quranCache.keys()]);
+
+      const cachedShellPaths = new Set();
+      let pagesCached = 0;
+      for (const req of shellKeys) {
+        const p = new URL(req.url).pathname;
+        cachedShellPaths.add(p);
+        if (!/\.[a-z0-9]+$/i.test(p)) pagesCached++;
+      }
+
+      const cachedQuranPaths = new Set();
+      let surahsCached = 0;
+      let tafsirCached = 0;
+      for (const req of quranKeys) {
+        const p = new URL(req.url).pathname;
+        cachedQuranPaths.add(p);
+        if (/^\/quran\/v1\/surah\/\d+\.json$/.test(p)) surahsCached++;
+        else if (/^\/quran\/v1\/tafsir\/\d+\.json$/.test(p)) tafsirCached++;
+      }
+
+      const missingShell = shellUrls.filter((u) => !cachedShellPaths.has(u));
+      const missingCore = coreQuran.filter((u) => !cachedQuranPaths.has(u));
+      const missingExtra = extraQuran.filter((u) => !cachedQuranPaths.has(u));
+      const missingTafsir = tafsirUrls.filter((u) => !cachedQuranPaths.has(u));
+      const totalMissing =
+        missingShell.length + missingCore.length + missingExtra.length + missingTafsir.length;
+
+      // Fast path: everything already cached — skip redundant I/O & network checks
+      if (totalMissing === 0) {
+        await broadcastStatus({
+          running: false,
+          phase: 'done',
+          done: total,
+          total,
+          surahsCached,
+          pagesCached,
+          tafsirCached,
+          ready: surahsCached >= 114,
+        });
+        return;
+      }
+
+      done = total - totalMissing;
+      const bgConcurrency = options.forceExtra ? 4 : 2;
+      const bgYield = options.forceExtra ? 0 : 25;
+
       const emit = async (phase, force = false) => {
         const now = Date.now();
-        if (!force && now - lastEmit < 350) return;
+        if (!force && now - lastEmit < 1500) return;
         lastEmit = now;
-        const counts = await countCachedItems();
         await broadcastStatus({
           running: true,
           phase,
           done,
           total,
-          surahsCached: counts.surahsCached,
-          pagesCached: counts.pagesCached,
-          tafsirCached: counts.tafsirCached,
-          ready: counts.surahsCached >= 114,
+          surahsCached,
+          pagesCached,
+          tafsirCached,
+          ready: surahsCached >= 114,
         });
       };
 
-      const [shellCache, quranCache] = await Promise.all([
-        caches.open(SHELL_CACHE),
-        caches.open(QURAN_CACHE),
-      ]);
+      // Stage 1: Missing menu routes & JS/CSS/font bundles
+      if (missingShell.length) {
+        await emit('shell', true);
+        await cacheBatch(
+          shellCache,
+          missingShell,
+          bgConcurrency,
+          (url, ok) => {
+            done++;
+            if (ok && !/\.[a-z0-9]+$/i.test(url)) pagesCached++;
+            emit('shell');
+          },
+          bgYield
+        );
+      }
 
-      // Stage 1: All menu routes & JS/CSS/font bundles
-      await emit('shell', true);
-      await cacheBatch(shellCache, shellUrls, 6, () => {
-        done++;
-        emit('shell');
-      });
+      // Stage 2: Missing meta.json + 114 surahs
+      if (missingCore.length) {
+        await emit('surah', true);
+        await cacheBatch(
+          quranCache,
+          missingCore,
+          bgConcurrency,
+          (url, ok) => {
+            done++;
+            if (ok && /^\/quran\/v1\/surah\/\d+\.json$/.test(url)) surahsCached++;
+            emit('surah');
+          },
+          bgYield
+        );
+      }
 
-      // Stage 2: meta.json + ALL 114 surahs (enables all 114 surahs & 604 mushaf pages offline)
-      await emit('surah', true);
-      await cacheBatch(quranCache, coreQuran, 6, () => {
-        done++;
-        emit('surah');
-      });
-
-      // Stage 3: All 4 search indexes + all 114 tajwid markups
-      if (extraQuran.length) {
+      // Stage 3: Missing search indexes & tajwid markups
+      if (missingExtra.length) {
         await emit('extra', true);
-        await cacheBatch(quranCache, extraQuran, 6, () => {
-          done++;
-          emit('extra');
-        });
+        await cacheBatch(
+          quranCache,
+          missingExtra,
+          bgConcurrency,
+          () => {
+            done++;
+            emit('extra');
+          },
+          bgYield
+        );
       }
 
-      // Stage 4: All 114 Tafsir Kemenag RI files (gentle concurrency so UI stays silky smooth)
-      if (tafsirUrls.length) {
+      // Stage 4: Missing Tafsir Kemenag RI files
+      if (missingTafsir.length) {
         await emit('tafsir', true);
-        await cacheBatch(quranCache, tafsirUrls, 4, () => {
-          done++;
-          emit('tafsir');
-        });
+        await cacheBatch(
+          quranCache,
+          missingTafsir,
+          bgConcurrency,
+          (url, ok) => {
+            done++;
+            if (ok && /^\/quran\/v1\/tafsir\/\d+\.json$/.test(url)) tafsirCached++;
+            emit('tafsir');
+          },
+          bgYield
+        );
       }
 
-      const finalCounts = await countCachedItems();
       await broadcastStatus({
         running: false,
         phase: 'done',
         done: total,
         total,
-        surahsCached: finalCounts.surahsCached,
-        pagesCached: finalCounts.pagesCached,
-        tafsirCached: finalCounts.tafsirCached,
-        ready: finalCounts.surahsCached >= 114,
+        surahsCached,
+        pagesCached,
+        tafsirCached,
+        ready: surahsCached >= 114,
       });
     } catch {
       const counts = await countCachedItems().catch(() => ({

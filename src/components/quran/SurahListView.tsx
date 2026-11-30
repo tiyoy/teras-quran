@@ -115,7 +115,7 @@ export function SurahListView() {
             return (
               <div
                 key={s.id}
-                class="group relative flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 transition-colors hover:border-[var(--primary)]"
+                class="tq-cv-tile group relative flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 transition-colors hover:border-[var(--primary)]"
               >
                 <a
                   href={`/app/baca/${s.id}`}

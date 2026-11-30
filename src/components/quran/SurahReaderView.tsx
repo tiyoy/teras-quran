@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
 import {
   ChevronLeft,
   ChevronRight,
@@ -198,11 +198,15 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
       }, 1200);
     };
 
+    let lastScrollHandled = 0;
     const onScroll = () => {
       readyForAuto = true;
       if (manualLockUntilScrollRef.current) {
         manualLockUntilScrollRef.current = false;
       }
+      const now = performance.now();
+      if (now - lastScrollHandled < 180) return;
+      lastScrollHandled = now;
       scheduleAutoSave();
     };
 
@@ -252,6 +256,15 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
       document.removeEventListener('visibilitychange', onFlush);
     };
   }, [loading, surahId, ayahs, visibleCount]);
+
+  const handleManualLastRead = useCallback(() => {
+    manualLockUntilScrollRef.current = true;
+    pendingAutoAyahRef.current = null;
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+  }, []);
 
   const firstPage = ayahs[0]?.page ?? 1;
   const displayed = ayahs.slice(0, visibleCount);
@@ -392,14 +405,7 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
             tajwidSegments={settings.tajwid ? tajwidMap.get(ayah.n) : undefined}
             highlighted={targetAyah === ayah.n}
             enableTapLastRead
-            onManualLastRead={() => {
-              manualLockUntilScrollRef.current = true;
-              pendingAutoAyahRef.current = null;
-              if (autoSaveTimerRef.current) {
-                clearTimeout(autoSaveTimerRef.current);
-                autoSaveTimerRef.current = null;
-              }
-            }}
+            onManualLastRead={handleManualLastRead}
           />
         ))}
       </div>
