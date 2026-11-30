@@ -70,15 +70,19 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
 
   const unread = mounted ? unreadNotificationCount.value : 0;
 
-  const renderSidebarNav = () => (
-    <div class="flex h-full flex-col bg-[var(--sidebar)] text-[var(--sidebar-foreground)]">
+  const renderSidebarNav = (isDrawer = false) => (
+    <div
+      class={`flex h-full flex-col text-[var(--sidebar-foreground)] ${
+        isDrawer ? 'bg-transparent' : 'bg-[var(--sidebar)]'
+      }`}
+    >
       <div class="flex h-14 shrink-0 items-center justify-between px-4">
         <BrandLogo href="/app" />
         <button
           type="button"
           onClick={() => setDrawerOpen(false)}
           aria-label="Tutup menu"
-          class="inline-flex size-8 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)] lg:hidden cursor-pointer"
+          class="inline-flex size-8 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)]/80 lg:hidden cursor-pointer"
         >
           <X class="size-4" />
         </button>
@@ -101,8 +105,8 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
                       onClick={() => setDrawerOpen(false)}
                       class={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors no-underline ${
                         active
-                          ? 'bg-[var(--accent)] font-semibold text-[var(--accent-foreground)]'
-                          : 'text-[var(--sidebar-foreground)] hover:bg-[var(--muted)]'
+                          ? 'bg-[var(--accent)]/90 font-semibold text-[var(--accent-foreground)]'
+                          : 'text-[var(--sidebar-foreground)] hover:bg-[var(--muted)]/75'
                       }`}
                     >
                       <Icon
@@ -121,7 +125,7 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
         ))}
       </nav>
 
-      <div class="shrink-0 border-t border-[var(--sidebar-border)] px-3 py-2.5">
+      <div class="shrink-0 border-t border-[var(--glass-border)] px-3 py-2.5">
         <ul class="space-y-0.5">
           {BOTTOM_SIDEBAR_ITEMS.map((item) => {
             const active = isNavItemActive(item, pathname);
@@ -133,8 +137,8 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
                   onClick={() => setDrawerOpen(false)}
                   class={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-colors no-underline ${
                     active
-                      ? 'bg-[var(--accent)] font-semibold text-[var(--accent-foreground)]'
-                      : 'text-[var(--sidebar-foreground)] hover:bg-[var(--muted)]'
+                      ? 'bg-[var(--accent)]/90 font-semibold text-[var(--accent-foreground)]'
+                      : 'text-[var(--sidebar-foreground)] hover:bg-[var(--muted)]/75'
                   }`}
                 >
                   <Icon
@@ -157,30 +161,30 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
     <>
       {/* Desktop Fixed Sidebar */}
       <aside class="fixed inset-y-0 left-0 z-30 hidden w-64 border-r border-[var(--sidebar-border)] lg:block">
-        {renderSidebarNav()}
+        {renderSidebarNav(false)}
       </aside>
 
-      {/* Mobile Drawer */}
+      {/* Mobile Drawer (Frosted Glass) */}
       {drawerOpen && (
         <div
-          class="fixed inset-0 z-[60] bg-black/50 lg:hidden"
+          class="fixed inset-0 z-[60] bg-black/35 lg:hidden"
           onClick={(e) => {
             if (e.target === e.currentTarget) setDrawerOpen(false);
           }}
         >
-          <aside class="h-full w-72 max-w-[85vw] border-r border-[var(--sidebar-border)]">
-            {renderSidebarNav()}
+          <aside class="tq-glass-drawer h-full w-72 max-w-[85vw] border-r">
+            {renderSidebarNav(true)}
           </aside>
         </div>
       )}
 
-      {/* Topbar */}
-      <header class="sticky top-0 z-20 flex h-14 items-center gap-1.5 border-b border-[var(--border)] bg-[var(--background)] px-2.5 sm:gap-2 sm:px-4 lg:pl-[17rem] lg:pr-6">
+      {/* Topbar (Frosted Glass) */}
+      <header class="tq-glass-header sticky top-0 z-20 flex h-14 items-center gap-1.5 border-b px-2.5 sm:gap-2 sm:px-4 lg:pl-[17rem] lg:pr-6">
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
           aria-label="Buka menu navigasi"
-          class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--foreground)] hover:bg-[var(--muted)] sm:size-9 lg:hidden cursor-pointer"
+          class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--foreground)] hover:bg-[var(--muted)]/80 sm:size-9 lg:hidden cursor-pointer"
         >
           <Menu class="size-5" />
         </button>
@@ -188,12 +192,12 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
         <button
           type="button"
           onClick={() => setCommandOpen(true)}
-          class="flex h-9 min-w-0 flex-1 max-w-[10.5rem] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2.5 text-xs text-[var(--muted-foreground)] hover:border-[var(--primary)]/40 transition-colors sm:max-w-xs sm:gap-2 sm:px-3 sm:text-sm md:max-w-md cursor-pointer"
+          class="flex h-9 min-w-0 flex-1 max-w-[10.5rem] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/75 px-2.5 text-xs text-[var(--muted-foreground)] hover:border-[var(--primary)]/40 transition-colors sm:max-w-xs sm:gap-2 sm:px-3 sm:text-sm md:max-w-md cursor-pointer"
         >
           <Search class="size-4 shrink-0" />
           <span class="flex-1 truncate text-left sm:hidden">Cari…</span>
           <span class="hidden flex-1 truncate text-left sm:inline">Cari menu atau surah…</span>
-          <kbd class="hidden rounded border border-[var(--border)] bg-[var(--muted)] px-1.5 py-0.5 text-[11px] font-medium md:inline-block">
+          <kbd class="hidden rounded border border-[var(--border)] bg-[var(--muted)]/80 px-1.5 py-0.5 text-[11px] font-medium md:inline-block">
             ⌘K
           </kbd>
         </button>
@@ -204,7 +208,7 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
             data-astro-reload
             title="Kembali ke halaman awal"
             aria-label="Kembali ke halaman awal"
-            class="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors sm:h-9 sm:gap-1.5 sm:px-2.5 no-underline"
+            class="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)]/75 px-2 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--muted)]/80 transition-colors sm:h-9 sm:gap-1.5 sm:px-2.5 no-underline"
           >
             <ArrowLeft class="size-3.5 shrink-0 text-[var(--primary)]" />
             <span class="sm:hidden">Awal</span>
@@ -248,7 +252,7 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
                   : '/auth/login'
               }
               aria-label="Masuk"
-              class="ml-0.5 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] sm:ml-1 sm:px-3 no-underline"
+              class="ml-0.5 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/75 px-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]/80 sm:ml-1 sm:px-3 no-underline"
             >
               <LogIn class="size-3.5 text-[var(--primary)]" />
               <span class="hidden sm:inline">Masuk</span>
@@ -285,14 +289,14 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
         return (
           <>
             <div
-              class="fixed inset-x-0 top-0 bottom-14 z-[35] bg-black/30 lg:hidden"
+              class="fixed inset-x-0 top-0 bottom-14 z-[35] bg-black/25 lg:hidden"
               onClick={() => setMobileSheetId(null)}
               aria-hidden="true"
             />
             <section
               role="dialog"
               aria-label={`Menu ${activeSheet.title}`}
-              class="tq-sheet-up fixed inset-x-0 bottom-14 z-[38] flex max-h-[50dvh] flex-col rounded-t-2xl border-t border-[var(--border)] bg-[var(--card)] text-[var(--card-foreground)] lg:hidden"
+              class="tq-sheet-up tq-glass-bar fixed inset-x-0 bottom-14 z-[38] flex max-h-[50dvh] flex-col rounded-t-2xl border-t text-[var(--card-foreground)] lg:hidden"
             >
               <div class="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[var(--border)]" />
               <div class="flex shrink-0 items-center justify-between px-4 pt-2 pb-2.5">
@@ -303,7 +307,7 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
                   type="button"
                   onClick={() => setMobileSheetId(null)}
                   aria-label="Tutup submenu"
-                  class="inline-flex size-7 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
+                  class="inline-flex size-7 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)]/80 hover:text-[var(--foreground)] cursor-pointer"
                 >
                   <X class="size-4" />
                 </button>
@@ -319,8 +323,8 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
                       onClick={() => setMobileSheetId(null)}
                       class={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors no-underline ${
                         active
-                          ? 'border-[var(--primary)] bg-[var(--accent)] text-[var(--accent-foreground)]'
-                          : 'border-[var(--border)] bg-[var(--background)] text-[var(--foreground)] hover:border-[var(--primary)]/50'
+                          ? 'border-[var(--primary)] bg-[var(--accent)]/90 text-[var(--accent-foreground)]'
+                          : 'border-[var(--glass-border)] bg-[var(--background)]/75 text-[var(--foreground)] hover:border-[var(--primary)]/50'
                       }`}
                     >
                       <Icon
@@ -338,10 +342,10 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
         );
       })()}
 
-      {/* Mobile Grouped Bottom Navbar */}
+      {/* Mobile Grouped Bottom Navbar (Frosted Glass) */}
       <nav
         aria-label="Navigasi cepat"
-        class="fixed inset-x-0 bottom-0 z-40 flex h-14 items-stretch justify-around border-t border-[var(--border)] bg-[var(--card)] px-1 lg:hidden"
+        class="tq-glass-bar fixed inset-x-0 bottom-0 z-40 flex h-14 items-stretch justify-around border-t px-1 lg:hidden"
       >
         {MOBILE_NAV_GROUPS.map((group) => {
           const Icon = group.icon;

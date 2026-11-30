@@ -37,6 +37,10 @@
   --sidebar: #f1f5fa;
   --sidebar-foreground: #0c1726;
   --sidebar-border: #dce3ee;
+  --glass-header: rgba(247, 249, 252, 0.74);
+  --glass-bar: rgba(255, 255, 255, 0.78);
+  --glass-drawer: rgba(241, 245, 250, 0.78);
+  --glass-border: rgba(203, 213, 228, 0.72);
   --gold: #c6922e;
   --gold-surface: #fbf4e4;
   --gold-ink: #7a5306;
@@ -83,6 +87,10 @@
   --sidebar: #0c1524;
   --sidebar-foreground: #eaf0f8;
   --sidebar-border: #1f2e47;
+  --glass-header: rgba(8, 15, 26, 0.68);
+  --glass-bar: rgba(15, 26, 44, 0.74);
+  --glass-drawer: rgba(12, 21, 36, 0.74);
+  --glass-border: rgba(148, 180, 230, 0.16);
   --gold: #dfb65b;
   --gold-surface: #2a2210;
   --gold-ink: #f0cd84;
@@ -281,6 +289,40 @@ html.tq-splash-skip #tq-splash {
 
 .tq-sheet-up {
   animation: tq-sheet-up 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* iOS / X.com frosted glass surfaces for headers, bottom navbar, and hamburger drawer */
+.tq-glass-header {
+  background-color: var(--glass-header);
+  border-color: var(--glass-border);
+  -webkit-backdrop-filter: saturate(180%) blur(18px);
+  backdrop-filter: saturate(180%) blur(18px);
+}
+
+.tq-glass-bar {
+  background-color: var(--glass-bar);
+  border-color: var(--glass-border);
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+
+.tq-glass-drawer {
+  background-color: var(--glass-drawer);
+  border-color: var(--glass-border);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  backdrop-filter: saturate(180%) blur(22px);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .tq-glass-header {
+    background-color: var(--background);
+  }
+  .tq-glass-bar {
+    background-color: var(--card);
+  }
+  .tq-glass-drawer {
+    background-color: var(--sidebar);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
