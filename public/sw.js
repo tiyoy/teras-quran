@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'tq-shell-v6';
+const SHELL_CACHE = 'tq-shell-v7';
 const QURAN_CACHE = 'tq-quran-offline-v1';
 const AUDIO_CACHE = 'tq-audio-v1';
 

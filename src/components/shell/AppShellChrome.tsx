@@ -164,22 +164,22 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
         {renderSidebarNav(false)}
       </aside>
 
-      {/* Mobile Drawer (Frosted Glass) */}
+      {/* Mobile Drawer (Frosted Glass — scrim & drawer as siblings so backdrop-filter blurs page directly) */}
       {drawerOpen && (
-        <div
-          class="fixed inset-0 z-[60] bg-black/35 lg:hidden"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDrawerOpen(false);
-          }}
-        >
-          <aside class="tq-glass-drawer h-full w-72 max-w-[85vw] border-r">
+        <>
+          <div
+            class="fixed inset-0 z-[58] bg-black/20 lg:hidden"
+            onClick={() => setDrawerOpen(false)}
+            aria-hidden="true"
+          />
+          <aside class="tq-glass-drawer fixed inset-y-0 left-0 z-[60] h-full w-72 max-w-[85vw] border-r lg:hidden">
             {renderSidebarNav(true)}
           </aside>
-        </div>
+        </>
       )}
 
-      {/* Topbar (Frosted Glass) */}
-      <header class="tq-glass-header sticky top-0 z-20 flex h-14 items-center gap-1.5 border-b px-2.5 sm:gap-2 sm:px-4 lg:pl-[17rem] lg:pr-6">
+      {/* Topbar (Viewport-fixed Frosted Glass so scrolling content always blurs cleanly behind it) */}
+      <header class="tq-glass-header fixed inset-x-0 top-0 z-30 flex h-14 items-center gap-1.5 border-b px-2.5 sm:gap-2 sm:px-4 lg:left-64 lg:px-6">
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
@@ -266,7 +266,7 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
         <div
           role="status"
           aria-live="polite"
-          class="border-b border-[var(--border)] bg-[var(--secondary)] px-4 py-2 text-xs text-[var(--secondary-foreground)] lg:pl-[17rem] lg:pr-6"
+          class="fixed inset-x-0 top-14 z-20 border-b border-[var(--border)] bg-[var(--secondary)] px-4 py-2 text-xs text-[var(--secondary-foreground)] lg:left-64 lg:px-6"
         >
           <div class="mx-auto flex max-w-4xl items-center gap-2">
             <WifiOff class="size-3.5 shrink-0 text-[var(--primary)]" />
@@ -323,8 +323,8 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
                       onClick={() => setMobileSheetId(null)}
                       class={`flex items-center gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors no-underline ${
                         active
-                          ? 'border-[var(--primary)] bg-[var(--accent)]/90 text-[var(--accent-foreground)]'
-                          : 'border-[var(--glass-border)] bg-[var(--background)]/75 text-[var(--foreground)] hover:border-[var(--primary)]/50'
+                          ? 'border-[var(--primary)] bg-[var(--accent)]/85 text-[var(--accent-foreground)]'
+                          : 'border-[var(--glass-border)] bg-[var(--card)]/55 text-[var(--foreground)] hover:border-[var(--primary)]/50'
                       }`}
                     >
                       <Icon
