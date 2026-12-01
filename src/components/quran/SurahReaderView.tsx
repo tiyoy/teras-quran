@@ -536,7 +536,6 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
             queue={ayahs}
             tajwidSegments={settings.tajwid ? tajwidMap.get(ayah.n) : undefined}
             highlighted={targetAyah === ayah.n}
-            enableTapLastRead
             onManualLastRead={handleManualLastRead}
           />
         ))}

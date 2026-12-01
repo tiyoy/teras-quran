@@ -51,7 +51,6 @@ interface AyahCardProps {
   queue?: Ayah[];
   tajwidSegments?: TajwidSegment[];
   highlighted?: boolean;
-  enableTapLastRead?: boolean;
   onManualLastRead?: (ayah: Ayah) => void;
 }
 
@@ -61,7 +60,6 @@ export function AyahCard({
   queue,
   tajwidSegments,
   highlighted = false,
-  enableTapLastRead = false,
   onManualLastRead,
 }: AyahCardProps) {
   const settings = readerSettings.value;
@@ -107,7 +105,7 @@ export function AyahCard({
 
   function computeMenuPos() {
     const MENU_WIDTH = 224;
-    const ESTIMATED_HEIGHT = 344;
+    const ESTIMATED_HEIGHT = 308;
     const MARGIN = 12;
     const btn = menuBtnRef.current;
     if (!btn || typeof window === 'undefined') {
@@ -240,34 +238,10 @@ export function AyahCard({
     showToast('Gambar diunduh.', { variant: 'success' });
   }
 
-  function handleCardTap(e: MouseEvent) {
-    if (!enableTapLastRead) return;
-    if (menuOpen || noteOpen || colOpen || hifzOpen || shareOpen) return;
-    const target = e.target as HTMLElement | null;
-    if (!target) return;
-    if (
-      target.closest('button, a, input, textarea, select, label, [role="dialog"], [data-tajwid-word], [data-ignore-card-tap]')
-    ) {
-      return;
-    }
-    const sel = typeof window !== 'undefined' ? window.getSelection()?.toString() : '';
-    if (sel && sel.trim().length > 0) return;
-
-    setLastRead({
-      surahId: ayah.surahId,
-      ayahNumber: ayah.n,
-      globalAyahId: ayah.i,
-      page: ayah.page,
-      juz: ayah.juz,
-    });
-    onManualLastRead?.(ayah);
-  }
-
   return (
     <article
       id={`ayat-${ayah.n}`}
       data-ayah-num={ayah.n}
-      onClick={handleCardTap}
       class={`scroll-mt-20 rounded-2xl border p-4 transition-colors sm:p-6 ${
         menuOpen ? '' : 'tq-cv-card'
       } ${
@@ -276,7 +250,7 @@ export function AyahCard({
           : isLastRead
             ? 'border-[var(--primary)]/50 bg-[var(--card)]'
             : 'border-[var(--border)] bg-[var(--card)]'
-      } ${enableTapLastRead ? 'cursor-pointer hover:border-[var(--primary)]/50' : ''}`}
+      }`}
     >
       {/* Top Action Row */}
       <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -328,6 +302,29 @@ export function AyahCard({
 
           <button
             type="button"
+            onClick={() => {
+              setLastRead({
+                surahId: ayah.surahId,
+                ayahNumber: ayah.n,
+                globalAyahId: ayah.i,
+                page: ayah.page,
+                juz: ayah.juz,
+              });
+              onManualLastRead?.(ayah);
+            }}
+            aria-label={isLastRead ? 'Ditandai sebagai bacaan terakhir' : 'Tandai bacaan terakhir'}
+            title={isLastRead ? 'Bacaan terakhir' : 'Tandai bacaan terakhir'}
+            class={`inline-flex size-8 items-center justify-center rounded-lg transition-colors cursor-pointer ${
+              isLastRead
+                ? 'bg-[var(--accent)] text-[var(--primary)]'
+                : 'text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]'
+            }`}
+          >
+            <Bookmark class={`size-4 ${isLastRead ? 'fill-current' : ''}`} />
+          </button>
+
+          <button
+            type="button"
             onClick={() => toggleFavoriteAyah(ayah.i, ayah.surahId, ayah.n)}
             aria-label={fav ? 'Hapus dari favorit' : 'Tambah ke favorit'}
             title={fav ? 'Hapus dari favorit' : 'Tambah ke favorit'}
@@ -371,23 +368,6 @@ export function AyahCard({
                 }}
                 class="fixed z-[55] w-56 overflow-y-auto rounded-xl border border-[var(--input)] bg-[var(--popover)] p-1.5 text-sm text-[var(--popover-foreground)] shadow-lg"
               >
-                <button
-                  type="button"
-                  onClick={() => {
-                    setLastRead({
-                      surahId: ayah.surahId,
-                      ayahNumber: ayah.n,
-                      globalAyahId: ayah.i,
-                      page: ayah.page,
-                      juz: ayah.juz,
-                    });
-                    setMenuOpen(false);
-                  }}
-                  class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-[var(--muted)] dark:hover:bg-[var(--border)] cursor-pointer"
-                >
-                  <Bookmark class="size-4 text-[var(--primary)]" />
-                  Tandai bacaan terakhir
-                </button>
                 <a
                   href={`/app/tafsir?surah=${ayah.surahId}&ayat=${ayah.n}`}
                   onClick={() => setMenuOpen(false)}
