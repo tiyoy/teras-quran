@@ -84,7 +84,7 @@ export function MushafPageView({ pageNumber: initialPage }: { pageNumber: number
         setLoading(false);
         if (list.length) {
           setTimeout(() => {
-            if (!alive) return;
+            if (!alive || (typeof document !== 'undefined' && document.hidden)) return;
             recordReadAyahs(list.map((a) => a.i));
             const first = list[0];
             setLastRead(
@@ -97,7 +97,7 @@ export function MushafPageView({ pageNumber: initialPage }: { pageNumber: number
               },
               { silent: true }
             );
-          }, 2000);
+          }, 4000);
         }
       })
       .catch(() => {

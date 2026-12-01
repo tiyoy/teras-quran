@@ -29,6 +29,11 @@ import { isSurahSaved, setLastRead, toggleSavedSurah } from '@/stores/library';
 import { recordReadAyahs } from '@/stores/progress';
 import { readerSettings, updateReaderSettings } from '@/stores/reader-settings';
 import { parseAyatQueryParam, scrollToAyahElement } from '@/lib/quran/scroll-anchor';
+import {
+  createReadDwellTracker,
+  DEFAULT_DWELL_MS,
+  type ReadDwellTracker,
+} from '@/lib/quran/read-dwell';
 import { Badge, Button, Card } from '@/components/ui/Primitives';
 import { AyahCard } from './AyahCard';
 import { ReaderSettingsSheet } from './ReaderSettingsSheet';
@@ -69,6 +74,9 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
   const manualLockUntilScrollRef = useRef(false);
   const pendingAutoAyahRef = useRef<Ayah | null>(null);
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const dwellTrackerRef = useRef<ReadDwellTracker>(
+    createReadDwellTracker({ minDwellMs: DEFAULT_DWELL_MS })
+  );
 
   useEffect(() => {
     const syncFromUrl = () => {
@@ -104,6 +112,7 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
     setTargetAyah(qAyat);
     setVisibleCount(qAyat ? Math.max(40, qAyat + 15) : 40);
     lastJumpedKeyRef.current = null;
+    dwellTrackerRef.current.resetAll();
 
     let alive = true;
     setLoading(true);
@@ -119,15 +128,6 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
         setNextSurah(idx >= 0 && idx < meta.surahs.length - 1 ? meta.surahs[idx + 1] : null);
         setAyahs(list);
         setLoading(false);
-
-        // Record opened ayahs gently after 2s reading (around target ayah if deep-linked)
-        if (list.length) {
-          const startIdx = qAyat ? Math.max(0, qAyat - 1) : 0;
-          const initialIds = list.slice(startIdx, Math.min(startIdx + 7, list.length)).map((a) => a.i);
-          setTimeout(() => {
-            if (alive) recordReadAyahs(initialIds);
-          }, 2000);
-        }
       })
       .catch(() => {
         if (alive) {
@@ -155,10 +155,11 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
     if (lastJumpedKeyRef.current === jumpKey) return;
     lastJumpedKeyRef.current = jumpKey;
 
-    // Suppress auto-lastRead overwrites while programmatic jump aligns the viewport
+    // Suppress auto-lastRead overwrites & dwell timers while programmatic jump aligns the viewport
     programmaticScrollUntilRef.current = performance.now() + 1800;
     manualLockUntilScrollRef.current = true;
     pendingAutoAyahRef.current = null;
+    dwellTrackerRef.current.resetVisible();
     if (autoSaveTimerRef.current) {
       clearTimeout(autoSaveTimerRef.current);
       autoSaveTimerRef.current = null;
@@ -212,16 +213,17 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
     return () => window.cancelAnimationFrame(rafId);
   }, [autoScroll, loading, activeInThisSurah?.i, activeInThisSurah?.n, visibleCount]);
 
-  // Automatically track last-read ayah as user reads/scrolls (paused after manual card tap until next scroll)
+  // Track last-read position & count daily read ayahs strictly by continuous dwell (>= 2.5s)
   useEffect(() => {
     if (loading || !ayahs.length || typeof IntersectionObserver === 'undefined') return;
 
     const ayahByNum = new Map<number, Ayah>(ayahs.map((a) => [a.n, a]));
     const visibleNums = new Set<number>();
+    const tracker = dwellTrackerRef.current;
     let readyForAuto = false;
+    let dwellTimer: ReturnType<typeof setTimeout> | null = null;
 
-    const commitAuto = (ayah: Ayah) => {
-      recordReadAyahs([ayah.i]);
+    const commitAutoLastRead = (ayah: Ayah) => {
       setLastRead(
         {
           surahId: ayah.surahId,
@@ -232,6 +234,37 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
         },
         { silent: true }
       );
+    };
+
+    const scheduleDwellCheck = () => {
+      if (dwellTimer) {
+        clearTimeout(dwellTimer);
+        dwellTimer = null;
+      }
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const now = performance.now();
+      const delay = tracker.nextDueDelayMs(now);
+      if (delay === null) return;
+      dwellTimer = setTimeout(() => {
+        dwellTimer = null;
+        if (typeof document !== 'undefined' && document.hidden) return;
+        const qualified = tracker.collectQualified(performance.now());
+        if (qualified.length) {
+          recordReadAyahs(qualified);
+        }
+        scheduleDwellCheck();
+      }, delay + 20);
+    };
+
+    const seedCurrentlyVisibleForDwell = () => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      const now = performance.now();
+      if (now < programmaticScrollUntilRef.current) return;
+      for (const num of visibleNums) {
+        const ayah = ayahByNum.get(num);
+        if (ayah) tracker.setVisible(ayah.i, true, now);
+      }
+      scheduleDwellCheck();
     };
 
     const scheduleAutoSave = () => {
@@ -249,7 +282,7 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
           !manualLockUntilScrollRef.current &&
           pendingAutoAyahRef.current
         ) {
-          commitAuto(pendingAutoAyahRef.current);
+          commitAutoLastRead(pendingAutoAyahRef.current);
           pendingAutoAyahRef.current = null;
         }
       }, 1200);
@@ -268,54 +301,95 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
       scheduleAutoSave();
     };
 
+    const flushQualifiedDwell = () => {
+      const qualified = tracker.collectQualified(performance.now());
+      if (qualified.length) {
+        recordReadAyahs(qualified);
+      }
+    };
+
     const onFlush = () => {
+      flushQualifiedDwell();
+      if (dwellTimer) {
+        clearTimeout(dwellTimer);
+        dwellTimer = null;
+      }
       if (autoSaveTimerRef.current) {
         clearTimeout(autoSaveTimerRef.current);
         autoSaveTimerRef.current = null;
       }
       if (!manualLockUntilScrollRef.current && pendingAutoAyahRef.current) {
-        commitAuto(pendingAutoAyahRef.current);
+        commitAutoLastRead(pendingAutoAyahRef.current);
         pendingAutoAyahRef.current = null;
+      }
+    };
+
+    const onVisibilityChange = () => {
+      if (document.hidden) {
+        onFlush();
+        tracker.resetVisible();
+      } else {
+        seedCurrentlyVisibleForDwell();
       }
     };
 
     const observer = new IntersectionObserver(
       (entries) => {
+        const now = performance.now();
+        const allowDwell =
+          now >= programmaticScrollUntilRef.current &&
+          !(typeof document !== 'undefined' && document.hidden);
+
         for (const entry of entries) {
           const num = Number((entry.target as HTMLElement).dataset.ayahNum || 0);
           if (!num) continue;
-          if (entry.isIntersecting) visibleNums.add(num);
-          else visibleNums.delete(num);
+          const ayah = ayahByNum.get(num);
+          if (entry.isIntersecting) {
+            visibleNums.add(num);
+            if (allowDwell && ayah) {
+              tracker.setVisible(ayah.i, true, now);
+            }
+          } else {
+            visibleNums.delete(num);
+            if (ayah) {
+              tracker.setVisible(ayah.i, false, now);
+            }
+          }
         }
+        scheduleDwellCheck();
         scheduleAutoSave();
       },
-      { rootMargin: '-12% 0px -45% 0px', threshold: 0.2 }
+      { rootMargin: '-10% 0px -18% 0px', threshold: 0.3 }
     );
 
     const els = document.querySelectorAll<HTMLElement>('article[data-ayah-num]');
     els.forEach((el) => observer.observe(el));
 
-    // Allow initial jump/scroll to settle before auto-saving on dwell
+    // Allow initial jump/scroll to settle before starting dwell & auto-save timers
     const readyTimer = setTimeout(() => {
       readyForAuto = true;
+      seedCurrentlyVisibleForDwell();
       scheduleAutoSave();
-    }, 1800);
+    }, 1850);
 
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('pagehide', onFlush);
-    document.addEventListener('visibilitychange', onFlush);
+    document.addEventListener('visibilitychange', onVisibilityChange);
 
     return () => {
       clearTimeout(readyTimer);
       onFlush();
+      tracker.resetVisible();
       observer.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('pagehide', onFlush);
-      document.removeEventListener('visibilitychange', onFlush);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
     };
   }, [loading, surahId, ayahs, visibleCount]);
 
-  const handleManualLastRead = useCallback(() => {
+  const handleManualLastRead = useCallback((ayah: Ayah) => {
+    recordReadAyahs([ayah.i]);
+    dwellTrackerRef.current.markRecorded(ayah.i);
     manualLockUntilScrollRef.current = true;
     pendingAutoAyahRef.current = null;
     if (autoSaveTimerRef.current) {
@@ -473,8 +547,6 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
           <Button
             variant="outline"
             onClick={() => {
-              const nextSlice = ayahs.slice(visibleCount, visibleCount + 40);
-              recordReadAyahs(nextSlice.map((a) => a.i));
               setVisibleCount((v) => v + 40);
             }}
           >
