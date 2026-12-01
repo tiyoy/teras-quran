@@ -7,6 +7,7 @@ import {
   getReciter,
 } from '@/data/reciters';
 import { fetchSurahAyahs, type Ayah } from '@/lib/quran/api';
+import { computeAlignedScrollTop } from '@/lib/quran/scroll-anchor';
 import { showToast } from './toast';
 
 export type RepeatAyahOption = 1 | 2 | 3 | 5 | 0; // 0 = endless
@@ -53,9 +54,37 @@ export const audioPrefs = signal<AudioPrefs>({
 export function scrollAyahIntoView(el: HTMLElement | null): void {
   if (!el || typeof window === 'undefined') return;
   const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const rect = el.getBoundingClientRect();
+  const isFarJump = Math.abs(rect.top) > window.innerHeight * 1.5;
+
+  if (reduced || isFarJump) {
+    const targetY = computeAlignedScrollTop({
+      currentScrollY: window.scrollY,
+      elementTop: rect.top,
+      headerHeight: 56,
+      padding: 16,
+    });
+    window.scrollTo({ top: targetY, behavior: 'auto' });
+    window.requestAnimationFrame(() => {
+      const nextRect = el.getBoundingClientRect();
+      if (Math.abs(nextRect.top - 72) > 8) {
+        window.scrollTo({
+          top: computeAlignedScrollTop({
+            currentScrollY: window.scrollY,
+            elementTop: nextRect.top,
+            headerHeight: 56,
+            padding: 16,
+          }),
+          behavior: 'auto',
+        });
+      }
+    });
+    return;
+  }
+
   const tall = el.offsetHeight > window.innerHeight * 0.55;
   el.scrollIntoView({
-    behavior: reduced ? 'auto' : 'smooth',
+    behavior: 'smooth',
     block: tall ? 'start' : 'center',
   });
 }

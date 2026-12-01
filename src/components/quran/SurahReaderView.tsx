@@ -28,6 +28,7 @@ import {
 import { isSurahSaved, setLastRead, toggleSavedSurah } from '@/stores/library';
 import { recordReadAyahs } from '@/stores/progress';
 import { readerSettings, updateReaderSettings } from '@/stores/reader-settings';
+import { parseAyatQueryParam, scrollToAyahElement } from '@/lib/quran/scroll-anchor';
 import { Badge, Button, Card } from '@/components/ui/Primitives';
 import { AyahCard } from './AyahCard';
 import { ReaderSettingsSheet } from './ReaderSettingsSheet';
@@ -37,6 +38,11 @@ function parseSurahIdFromUrl(fallback: number): number {
   const m = window.location.pathname.match(/^\/app\/baca\/(\d+)\/?$/);
   const n = m ? Number(m[1]) : 0;
   return n >= 1 && n <= 114 ? n : fallback;
+}
+
+function parseAyatFromUrl(): number | null {
+  if (typeof window === 'undefined') return null;
+  return parseAyatQueryParam(window.location.search);
 }
 
 export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }) {
@@ -50,21 +56,39 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
   const [loadError, setLoadError] = useState(false);
   const [reloadTick, setReloadTick] = useState(0);
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [targetAyah, setTargetAyah] = useState<number | null>(null);
-  const [visibleCount, setVisibleCount] = useState(40);
+  const [targetAyah, setTargetAyah] = useState<number | null>(() => parseAyatFromUrl());
+  const [jumpNonce, setJumpNonce] = useState(0);
+  const [visibleCount, setVisibleCount] = useState(() => {
+    const q = parseAyatFromUrl();
+    return q ? Math.max(40, q + 15) : 40;
+  });
+  const listContainerRef = useRef<HTMLDivElement | null>(null);
   const lastScrolledAyahId = useRef<number | null>(null);
+  const lastJumpedKeyRef = useRef<string | null>(null);
+  const programmaticScrollUntilRef = useRef(0);
   const manualLockUntilScrollRef = useRef(false);
   const pendingAutoAyahRef = useRef<Ayah | null>(null);
   const autoSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const syncId = () => setSurahId(parseSurahIdFromUrl(initialSurahId));
-    syncId();
-    document.addEventListener('astro:after-swap', syncId);
-    document.addEventListener('astro:page-load', syncId);
+    const syncFromUrl = () => {
+      const nextSurahId = parseSurahIdFromUrl(initialSurahId);
+      const qAyat = parseAyatFromUrl();
+      setSurahId(nextSurahId);
+      setTargetAyah(qAyat);
+      if (qAyat) {
+        setVisibleCount((v) => Math.max(v, qAyat + 15));
+        setJumpNonce((n) => n + 1);
+      }
+    };
+    syncFromUrl();
+    document.addEventListener('astro:after-swap', syncFromUrl);
+    document.addEventListener('astro:page-load', syncFromUrl);
+    window.addEventListener('popstate', syncFromUrl);
     return () => {
-      document.removeEventListener('astro:after-swap', syncId);
-      document.removeEventListener('astro:page-load', syncId);
+      document.removeEventListener('astro:after-swap', syncFromUrl);
+      document.removeEventListener('astro:page-load', syncFromUrl);
+      window.removeEventListener('popstate', syncFromUrl);
     };
   }, [initialSurahId]);
 
@@ -76,12 +100,10 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
   const activeInThisSurah = activeAyah && activeAyah.surahId === surahId ? activeAyah : null;
 
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const qAyat = Number(params.get('ayat') || 0);
-    if (qAyat > 0) {
-      setTargetAyah(qAyat);
-      setVisibleCount((v) => Math.max(v, qAyat + 15));
-    }
+    const qAyat = parseAyatFromUrl();
+    setTargetAyah(qAyat);
+    setVisibleCount(qAyat ? Math.max(40, qAyat + 15) : 40);
+    lastJumpedKeyRef.current = null;
 
     let alive = true;
     setLoading(true);
@@ -98,18 +120,13 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
         setAyahs(list);
         setLoading(false);
 
-        // Record first opened ayahs gently after 2s reading
+        // Record opened ayahs gently after 2s reading (around target ayah if deep-linked)
         if (list.length) {
-          const initialIds = list.slice(0, Math.min(7, list.length)).map((a) => a.i);
+          const startIdx = qAyat ? Math.max(0, qAyat - 1) : 0;
+          const initialIds = list.slice(startIdx, Math.min(startIdx + 7, list.length)).map((a) => a.i);
           setTimeout(() => {
             if (alive) recordReadAyahs(initialIds);
           }, 2000);
-        }
-
-        if (qAyat > 0) {
-          setTimeout(() => {
-            document.getElementById(`ayat-${qAyat}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }, 120);
         }
       })
       .catch(() => {
@@ -123,6 +140,41 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
       alive = false;
     };
   }, [surahId, reloadTick]);
+
+  // Exact jump & multi-pass settle for ?ayat=N deep links (handles content-visibility, font swap, and Tajwid load)
+  useEffect(() => {
+    if (loading || !ayahs.length || !targetAyah) return;
+
+    const clampedTarget = Math.min(targetAyah, ayahs.length);
+    if (clampedTarget > visibleCount) {
+      setVisibleCount((v) => Math.max(v, clampedTarget + 15));
+      return;
+    }
+
+    const jumpKey = `${surahId}:${clampedTarget}:${jumpNonce}`;
+    if (lastJumpedKeyRef.current === jumpKey) return;
+    lastJumpedKeyRef.current = jumpKey;
+
+    // Suppress auto-lastRead overwrites while programmatic jump aligns the viewport
+    programmaticScrollUntilRef.current = performance.now() + 1800;
+    manualLockUntilScrollRef.current = true;
+    pendingAutoAyahRef.current = null;
+    if (autoSaveTimerRef.current) {
+      clearTimeout(autoSaveTimerRef.current);
+      autoSaveTimerRef.current = null;
+    }
+
+    return scrollToAyahElement(() => document.getElementById(`ayat-${clampedTarget}`), {
+      headerHeight: 56,
+      padding: 16,
+      maxDurationMs: 1500,
+      observeContainer: () => listContainerRef.current,
+      onUserCancel: () => {
+        programmaticScrollUntilRef.current = 0;
+        manualLockUntilScrollRef.current = false;
+      },
+    });
+  }, [loading, surahId, targetAyah, jumpNonce, ayahs.length, visibleCount]);
 
   useEffect(() => {
     if (!settings.tajwid) return;
@@ -183,6 +235,7 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
     };
 
     const scheduleAutoSave = () => {
+      if (performance.now() < programmaticScrollUntilRef.current) return;
       if (!readyForAuto || manualLockUntilScrollRef.current || !visibleNums.size) return;
       const anchor = Math.max(...visibleNums);
       const ayah = ayahByNum.get(anchor);
@@ -191,7 +244,11 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
       if (autoSaveTimerRef.current) clearTimeout(autoSaveTimerRef.current);
       autoSaveTimerRef.current = setTimeout(() => {
         autoSaveTimerRef.current = null;
-        if (!manualLockUntilScrollRef.current && pendingAutoAyahRef.current) {
+        if (
+          performance.now() >= programmaticScrollUntilRef.current &&
+          !manualLockUntilScrollRef.current &&
+          pendingAutoAyahRef.current
+        ) {
           commitAuto(pendingAutoAyahRef.current);
           pendingAutoAyahRef.current = null;
         }
@@ -200,6 +257,7 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
 
     let lastScrollHandled = 0;
     const onScroll = () => {
+      if (performance.now() < programmaticScrollUntilRef.current) return;
       readyForAuto = true;
       if (manualLockUntilScrollRef.current) {
         manualLockUntilScrollRef.current = false;
@@ -395,7 +453,7 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
       )}
 
       {/* Ayah List */}
-      <div class="space-y-3.5">
+      <div ref={listContainerRef} class="space-y-3.5">
         {displayed.map((ayah) => (
           <AyahCard
             key={ayah.i}
