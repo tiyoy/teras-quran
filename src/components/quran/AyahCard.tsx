@@ -238,6 +238,32 @@ export function AyahCard({
     showToast('Gambar diunduh.', { variant: 'success' });
   }
 
+  const hasBadges = isLastRead || Boolean(ayah.sajda) || Boolean(existingNote);
+  const renderBadges = () => (
+    <>
+      {isLastRead && <Badge variant="primary">Bacaan terakhir</Badge>}
+      {ayah.sajda && (
+        <Badge variant="gold">
+          <Sparkles class="size-3" />
+          Ayat sajdah
+        </Badge>
+      )}
+      {existingNote && (
+        <button
+          type="button"
+          onClick={() => {
+            setNoteDraft(existingNote.text);
+            setNoteOpen(true);
+          }}
+          class="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-0.5 text-[11px] font-medium text-[var(--secondary-foreground)] hover:border-[var(--primary)] cursor-pointer"
+        >
+          <NotebookPen class="size-3" />
+          Catatan
+        </button>
+      )}
+    </>
+  );
+
   return (
     <article
       id={`ayat-${ayah.n}`}
@@ -252,40 +278,28 @@ export function AyahCard({
             : 'border-[var(--border)] bg-[var(--card)]'
       }`}
     >
-      {/* Top Action Row */}
-      <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex flex-wrap items-center gap-2">
-          <Rosette number={ayah.n} size="sm" active={isCurrent} />
-          <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-[var(--muted-foreground)] tabular-nums">
-            <span>Juz {ayah.juz}</span>
-            <span>·</span>
-            <span>Hal. {ayah.page}</span>
-            <span>·</span>
-            <span>Hizb {formatHizb(ayah.hizb)}</span>
+      {/* Top Action Row (locked on a single line so action buttons never wrap down on mobile) */}
+      <div class="mb-4 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex min-w-0 items-center gap-2">
+            <Rosette number={ayah.n} size="sm" active={isCurrent} />
+            <div class="min-w-0 text-[11px] leading-tight text-[var(--muted-foreground)] tabular-nums sm:flex sm:items-center sm:gap-1.5">
+              <div class="flex items-center gap-1 whitespace-nowrap">
+                <span>Juz {ayah.juz}</span>
+                <span>·</span>
+                <span>Hal. {ayah.page}</span>
+              </div>
+              <span class="hidden sm:inline">·</span>
+              <span class="block text-[10px] opacity-85 sm:inline sm:text-[11px] sm:opacity-100">
+                Hizb {formatHizb(ayah.hizb)}
+              </span>
+            </div>
+            {hasBadges && (
+              <div class="hidden flex-wrap items-center gap-1.5 sm:flex">{renderBadges()}</div>
+            )}
           </div>
-          {isLastRead && <Badge variant="primary">Bacaan terakhir</Badge>}
-          {ayah.sajda && (
-            <Badge variant="gold">
-              <Sparkles class="size-3" />
-              Ayat sajdah
-            </Badge>
-          )}
-          {existingNote && (
-            <button
-              type="button"
-              onClick={() => {
-                setNoteDraft(existingNote.text);
-                setNoteOpen(true);
-              }}
-              class="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-0.5 text-[11px] font-medium text-[var(--secondary-foreground)] hover:border-[var(--primary)] cursor-pointer"
-            >
-              <NotebookPen class="size-3" />
-              Catatan
-            </button>
-          )}
-        </div>
 
-        <div class="relative ml-auto flex shrink-0 items-center gap-1">
+          <div class="relative flex shrink-0 items-center gap-0.5 sm:gap-1">
           <button
             type="button"
             onClick={() => playAyah(ayah, queue ?? [ayah], surahName)}
@@ -443,7 +457,12 @@ export function AyahCard({
               </div>
             </>
           )}
+          </div>
         </div>
+
+        {hasBadges && (
+          <div class="flex flex-wrap items-center gap-1.5 sm:hidden">{renderBadges()}</div>
+        )}
       </div>
 
       {/* Arabic Text (Tajwid or LPMQ, with Hide Arabic blur mode) */}
