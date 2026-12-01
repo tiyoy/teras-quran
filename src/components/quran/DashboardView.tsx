@@ -23,7 +23,7 @@ import {
   type Ayah,
   type SurahMeta,
 } from '@/lib/quran/api';
-import { addDaysToDateKey, formatDateKey } from '@/lib/quran/meta';
+import { addDaysToDateKey, formatDateKey, getSurahAyahCount } from '@/lib/quran/meta';
 import { formatPrayerClock, getNextPrayer, type PrayerName } from '@/lib/worship/prayer-times';
 import { authUser, initAuthListener, userProfile } from '@/stores/auth';
 import { favorites, isFavoriteAyah, lastRead, notes, savedSurahs, toggleFavoriteAyah } from '@/stores/library';
@@ -98,6 +98,7 @@ export function DashboardView() {
     : '';
   const lr = mounted ? lastRead.value : null;
   const lrSurah = lr ? surahs.find((s) => s.id === lr.surahId) : null;
+  const lrTotalAyahs = lr ? (lrSurah?.ayahCount ?? getSurahAyahCount(lr.surahId)) : 0;
   const dailySurah = dailyAyah ? surahs.find((s) => s.id === dailyAyah.surahId) : null;
 
   const loc = mounted ? userLocation.value : SSR_LOCATION;
@@ -168,8 +169,9 @@ export function DashboardView() {
               <p class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
                 Lanjutkan membaca
               </p>
-              <p class="mt-0.5 text-lg font-bold text-[var(--foreground)]">
+              <p class="mt-0.5 text-lg font-bold tabular-nums text-[var(--foreground)]">
                 {lrSurah?.name ?? `Surah ${lr.surahId}`} · Ayat {lr.ayahNumber}
+                {lrTotalAyahs > 0 ? ` dari ${lrTotalAyahs}` : ''}
               </p>
               <p class="text-xs text-[var(--muted-foreground)] tabular-nums">
                 Juz {lr.juz} · Halaman {lr.page}
