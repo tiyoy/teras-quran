@@ -76,7 +76,7 @@ export function LastReadView() {
         <EmptyState
           icon={<Bookmark class="size-5" />}
           title="Belum ada bacaan terakhir"
-          description="Baca surah, tekan ikon penanda pada ayat, atau putar murottal untuk menyimpan posisi bacaan terakhir secara otomatis."
+          description="Baca surah, tandai bacaan terakhir lewat menu ayat, atau putar murottal untuk menyimpan posisi bacaan terakhir secara otomatis."
           action={
             <Button href="/app/surah" size="sm">
               <BookOpen class="size-4" />
