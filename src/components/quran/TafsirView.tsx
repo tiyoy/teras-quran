@@ -11,6 +11,7 @@ import {
 import { getTranslationText } from '@/stores/reader-settings';
 import { playAyah } from '@/stores/audio-player';
 import { Badge, Button, Card } from '@/components/ui/Primitives';
+import { Segmented } from '@/components/ui/motion';
 
 export function TafsirView() {
   const [surahs, setSurahs] = useState<SurahMeta[]>([]);
@@ -116,7 +117,7 @@ export function TafsirView() {
       </div>
 
       {loading ? (
-        <div class="h-64 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--card)]" />
+        <div class="tq-skeleton h-64 rounded-2xl" />
       ) : (
         <>
           {ayah && (
@@ -146,30 +147,16 @@ export function TafsirView() {
 
           {/* Tafsir Tabs */}
           <Card class="p-5 sm:p-6">
-            <div class="mb-4 inline-flex rounded-xl bg-[var(--muted)] p-1">
-              <button
-                type="button"
-                onClick={() => setTab('short')}
-                class={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                  tab === 'short'
-                    ? 'bg-[var(--card)] text-[var(--foreground)]'
-                    : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-                }`}
-              >
-                Ringkas (Wajiz)
-              </button>
-              <button
-                type="button"
-                onClick={() => setTab('long')}
-                class={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                  tab === 'long'
-                    ? 'bg-[var(--card)] text-[var(--foreground)]'
-                    : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-                }`}
-              >
-                Lengkap (Tahlili)
-              </button>
-            </div>
+            <Segmented
+              class="mb-4"
+              ariaLabel="Jenis tafsir"
+              value={tab}
+              onChange={(next) => setTab(next)}
+              items={[
+                { id: 'short', label: 'Ringkas (Wajiz)' },
+                { id: 'long', label: 'Lengkap (Tahlili)' },
+              ]}
+            />
 
             {tafsir ? (
               <div class="space-y-3 text-sm leading-relaxed text-[var(--foreground)] whitespace-pre-line">

@@ -1,0 +1,543 @@
+/* ==========================================================================
+   TERAS QUR'AN — MOTION SYSTEM
+   Shared timing, easing, keyframes and micro-interaction utilities.
+   Rules: motion must explain hierarchy and confirm actions — never decorate
+   for its own sake. Only transform / opacity animate; layout stays put.
+   ========================================================================== */
+
+:root {
+  /* Easing — one family, used everywhere */
+  --tq-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --tq-ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --tq-ease-soft: cubic-bezier(0.33, 1, 0.68, 1);
+  --tq-ease-in: cubic-bezier(0.4, 0, 1, 1);
+
+  /* Duration scale */
+  --tq-dur-1: 120ms; /* press / icon feedback */
+  --tq-dur-2: 180ms; /* hover, color, small state */
+  --tq-dur-3: 260ms; /* popover, dropdown, toast */
+  --tq-dur-4: 380ms; /* page + section entrance */
+  --tq-dur-5: 520ms; /* hero / large reveal */
+
+  /* Choreography */
+  --tq-stagger-step: 55ms;
+  --tq-reveal-shift: 14px;
+  --tq-lift: -2px;
+  --tq-press: 0.975;
+}
+
+/* ---------------------------------------------------------------- keyframes */
+
+@keyframes tq-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tq-fade-up {
+  from { opacity: 0; transform: translate3d(0, var(--tq-fade-shift, 10px), 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes tq-scale-in {
+  from { opacity: 0; transform: scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes tq-pop {
+  0% { transform: scale(1); }
+  38% { transform: scale(1.055); }
+  100% { transform: scale(1); }
+}
+
+@keyframes tq-toast-in {
+  from { opacity: 0; transform: translate3d(0, 14px, 0) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes tq-toast-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(0, 8px, 0) scale(0.985); }
+}
+
+@keyframes tq-drawer-in {
+  from { opacity: 0; transform: translate3d(-100%, 0, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes tq-drawer-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translate3d(-100%, 0, 0); }
+}
+
+@keyframes tq-sheet-out {
+  from { transform: translateY(0); opacity: 1; }
+  to { transform: translateY(100%); opacity: 0.6; }
+}
+
+@keyframes tq-eq {
+  0%,
+  100% { transform: scaleY(0.35); }
+  50% { transform: scaleY(1); }
+}
+
+@keyframes tq-emblem-in {
+  from { opacity: 0; transform: scale(0.92) translate3d(0, 8px, 0); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes tq-sheen {
+  from { transform: translate3d(-120%, 0, 0); }
+  to { transform: translate3d(320%, 0, 0); }
+}
+
+@keyframes tq-bar-grow {
+  from { transform: scaleY(0.12); opacity: 0.3; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes tq-shimmer {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(100%); }
+}
+
+/* Ambient / Islamic identity — deliberately very slow */
+@keyframes tq-breathe {
+  0%, 100% { transform: scale(1) translate3d(0, 0, 0); opacity: var(--tq-ambient-min, 0.55); }
+  50% { transform: scale(1.06) translate3d(0, -1.2%, 0); opacity: var(--tq-ambient-max, 0.9); }
+}
+
+@keyframes tq-orbit {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes tq-float {
+  from { transform: translate3d(0, 0, 0); opacity: var(--tq-float-min, 0.25); }
+  to { transform: translate3d(var(--tq-float-x, 6px), -18px, 0); opacity: var(--tq-float-max, 0.7); }
+}
+
+@keyframes tq-crescent {
+  0%, 100% { transform: translate3d(0, 0, 0) rotate(-4deg); }
+  50% { transform: translate3d(2px, -6px, 0) rotate(2deg); }
+}
+
+@keyframes tq-glow {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 38%, transparent); }
+  100% { box-shadow: 0 0 0 14px color-mix(in oklab, var(--primary) 0%, transparent); }
+}
+
+/* Component-layer utilities: Tailwind utilities are layered above these, so an
+   explicit utility on an element always wins. */
+
+@layer components {
+
+/* ------------------------------------------------------------ page entrance */
+
+/* `backwards` (not `both`) so the animation releases the element once it
+   ends — otherwise its final `transform: none` would outrank hover/press
+   styles on the very same node. */
+html.tq-enter .tq-page {
+  animation: tq-fade-up var(--tq-dur-4) var(--tq-ease-out) backwards;
+  --tq-fade-shift: 8px;
+}
+
+/* Staggered entrance for page sections. Only direct children animate. */
+html.tq-enter [data-stagger] > * {
+  animation: tq-fade-up var(--tq-dur-4) var(--tq-ease-out) backwards;
+}
+
+html.tq-enter [data-stagger] > :nth-child(1) { animation-delay: 0ms; }
+html.tq-enter [data-stagger] > :nth-child(2) { animation-delay: 55ms; }
+html.tq-enter [data-stagger] > :nth-child(3) { animation-delay: 110ms; }
+html.tq-enter [data-stagger] > :nth-child(4) { animation-delay: 165ms; }
+html.tq-enter [data-stagger] > :nth-child(5) { animation-delay: 220ms; }
+html.tq-enter [data-stagger] > :nth-child(6) { animation-delay: 275ms; }
+html.tq-enter [data-stagger] > :nth-child(7) { animation-delay: 330ms; }
+html.tq-enter [data-stagger] > :nth-child(8) { animation-delay: 385ms; }
+html.tq-enter [data-stagger] > :nth-child(n + 9) { animation-delay: 420ms; }
+
+/* Slow sections ease in a touch later so the eye lands top-down. */
+html.tq-enter [data-stagger] > [data-stagger-late] { animation-delay: 180ms; }
+
+/* ----------------------------------------------------------- in-view reveal */
+
+/* .tq-pending is only added by JS to elements below the fold, so content is
+   never hidden when scripting or observation is unavailable. */
+[data-reveal].tq-pending {
+  opacity: 0;
+  transform: translate3d(0, var(--tq-reveal-shift), 0);
+}
+
+[data-reveal].tq-pending[data-reveal="fade"] {
+  transform: none;
+}
+
+[data-reveal].tq-pending[data-reveal="scale"] {
+  transform: scale(0.97);
+}
+
+[data-reveal].tq-in {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--tq-dur-5) var(--tq-ease-out) var(--tq-reveal-delay, 0ms),
+    transform var(--tq-dur-5) var(--tq-ease-out) var(--tq-reveal-delay, 0ms);
+}
+
+/* ------------------------------------------------------- micro-interactions */
+
+/* Press feedback for any tappable surface */
+.tq-press {
+  transition: transform var(--tq-dur-1) var(--tq-ease-out);
+}
+.tq-press:active {
+  transform: scale(var(--tq-press));
+}
+
+/* Card lift — only on fine pointers so touch does not "stick" on hover */
+.tq-lift {
+  transition:
+    transform var(--tq-dur-2) var(--tq-ease-out),
+    box-shadow var(--tq-dur-2) var(--tq-ease-out),
+    border-color var(--tq-dur-2) var(--tq-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tq-lift:hover {
+    transform: translate3d(0, var(--tq-lift), 0);
+    box-shadow:
+      0 1px 2px rgba(12, 23, 38, 0.04),
+      0 10px 24px -12px rgba(12, 23, 38, 0.22);
+  }
+  .dark .tq-lift:hover {
+    box-shadow:
+      0 1px 2px rgba(0, 0, 0, 0.3),
+      0 12px 28px -12px rgba(0, 0, 0, 0.55);
+  }
+}
+
+.tq-lift:active {
+  transform: translate3d(0, 0, 0) scale(0.998);
+  transition-duration: var(--tq-dur-1);
+}
+
+/* Icon responds on press without moving layout */
+.tq-icon {
+  transition: transform var(--tq-dur-2) var(--tq-ease-out);
+}
+.tq-press:active .tq-icon,
+.tq-press:hover .tq-icon {
+  transform: scale(1.06);
+}
+
+/* Inputs settle into focus */
+.tq-field {
+  transition:
+    border-color var(--tq-dur-2) var(--tq-ease-out),
+    box-shadow var(--tq-dur-2) var(--tq-ease-out),
+    background-color var(--tq-dur-2) var(--tq-ease-out);
+}
+.tq-field:focus,
+.tq-field:focus-visible {
+  border-color: color-mix(in oklab, var(--primary) 55%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 14%, transparent);
+  outline: none;
+}
+
+/* ------------------------------------------------------------- transitions */
+/* Sliding indicator used by tab / segmented navigation */
+
+.tq-tab-indicator {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 0;
+  border-radius: 0.5rem;
+  background-color: var(--card);
+  box-shadow: 0 1px 2px rgba(12, 23, 38, 0.08);
+  transition:
+    transform var(--tq-dur-3) var(--tq-ease-out),
+    width var(--tq-dur-3) var(--tq-ease-out),
+    height var(--tq-dur-3) var(--tq-ease-out),
+    opacity var(--tq-dur-2) linear;
+  pointer-events: none;
+}
+
+.dark .tq-tab-indicator {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+/* Chart bars grow from their baseline once, then track data changes. */
+.tq-bar {
+  transform-origin: bottom;
+  animation: tq-bar-grow 520ms var(--tq-ease-out) both;
+  transition: height var(--tq-dur-4) var(--tq-ease-out);
+}
+
+/* Checklist tick appears with a short settle, not a flourish. */
+.tq-check-pop {
+  animation: tq-scale-in var(--tq-dur-3) var(--tq-ease-out) both;
+}
+
+/* A value that updates in place (countdown) acknowledges the change. */
+.tq-tick {
+  animation: tq-fade-in var(--tq-dur-3) var(--tq-ease-out) both;
+}
+
+/* ------------------------------------------------------------- buttons */
+
+.tq-btn {
+  transition:
+    transform var(--tq-dur-1) var(--tq-ease-out),
+    background-color var(--tq-dur-2) var(--tq-ease-out),
+    border-color var(--tq-dur-2) var(--tq-ease-out),
+    color var(--tq-dur-2) var(--tq-ease-out),
+    box-shadow var(--tq-dur-2) var(--tq-ease-out),
+    opacity var(--tq-dur-2) var(--tq-ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .tq-btn:not(:disabled):hover {
+    transform: translate3d(0, -1px, 0);
+  }
+}
+
+.tq-btn:not(:disabled):active {
+  transform: translate3d(0, 0, 0) scale(0.985);
+  transition-duration: var(--tq-dur-1);
+}
+
+/* ------------------------------------------------------------ presence/exit */
+
+.tq-backdrop {
+  animation: tq-fade-in var(--tq-dur-2) var(--tq-ease-out) both;
+}
+
+.tq-backdrop[data-state="exit"] {
+  animation: tq-fade-in var(--tq-dur-2) var(--tq-ease-in) reverse forwards;
+}
+
+.tq-dialog {
+  animation: tq-scale-in var(--tq-dur-3) var(--tq-ease-out) both;
+  transform-origin: 50% 40%;
+}
+
+.tq-dialog[data-state="exit"] {
+  animation: tq-scale-in var(--tq-dur-2) var(--tq-ease-in) reverse forwards;
+}
+
+.tq-popover {
+  animation: tq-scale-in var(--tq-dur-3) var(--tq-ease-out) both;
+  transform-origin: top center;
+}
+
+.tq-popover[data-state="exit"] {
+  animation: tq-scale-in var(--tq-dur-2) var(--tq-ease-in) reverse forwards;
+}
+
+.tq-drawer {
+  animation: tq-drawer-in var(--tq-dur-3) var(--tq-ease-out) both;
+}
+
+.tq-drawer[data-state="exit"] {
+  animation: tq-drawer-out var(--tq-dur-2) var(--tq-ease-in) forwards;
+}
+
+.tq-toast {
+  animation: tq-toast-in var(--tq-dur-3) var(--tq-ease-out) both;
+}
+
+.tq-toast[data-state="exit"] {
+  animation: tq-toast-out var(--tq-dur-2) var(--tq-ease-in) forwards;
+}
+
+.tq-sheet[data-state="exit"] {
+  animation: tq-sheet-out var(--tq-dur-2) var(--tq-ease-in) forwards;
+}
+
+/* ---------------------------------------------------------------- skeletons */
+
+.tq-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: var(--muted);
+}
+
+.tq-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  transform: translateX(-100%);
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in oklab, var(--card) 70%, transparent) 50%,
+    transparent 100%
+  );
+  animation: tq-shimmer 1.5s var(--tq-ease-in-out) infinite;
+}
+
+/* ------------------------------------------------------------ splash */
+
+#tq-splash .tq-splash-emblem {
+  animation: tq-emblem-in 560ms var(--tq-ease-out) both;
+}
+
+#tq-splash .tq-splash-line {
+  animation: tq-fade-up 440ms var(--tq-ease-out) both;
+  animation-delay: var(--tq-splash-delay, 0ms);
+}
+
+/* A quiet sheen travelling along the track — never a spinner. */
+#tq-splash .tq-splash-track {
+  position: relative;
+  overflow: hidden;
+}
+
+#tq-splash .tq-splash-track::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  border-radius: 9999px;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    color-mix(in oklab, var(--primary-foreground) 55%, transparent),
+    transparent
+  );
+  animation: tq-sheen 1.6s var(--tq-ease-in-out) infinite;
+}
+
+/* ------------------------------------------------------- ambient decorations */
+
+.tq-ambient {
+  position: absolute;
+  inset: -25%;
+  pointer-events: none;
+  background:
+    radial-gradient(closest-side at 28% 32%, color-mix(in oklab, var(--primary) 9%, transparent), transparent 72%),
+    radial-gradient(closest-side at 76% 62%, color-mix(in oklab, var(--gold) 8%, transparent), transparent 70%);
+  animation: tq-breathe 22s var(--tq-ease-in-out) infinite;
+  will-change: transform, opacity;
+}
+
+.tq-ornament {
+  animation: tq-orbit 180s linear infinite;
+  transform-origin: center;
+  will-change: transform;
+}
+
+.tq-particle {
+  position: absolute;
+  border-radius: 9999px;
+  background-color: var(--gold);
+  opacity: 0.35;
+  animation: tq-float var(--tq-particle-dur, 24s) var(--tq-ease-in-out) infinite alternate;
+  animation-delay: var(--tq-particle-delay, 0s);
+  will-change: transform, opacity;
+}
+
+.tq-crescent {
+  animation: tq-crescent 14s var(--tq-ease-in-out) infinite;
+  transform-origin: center;
+  will-change: transform;
+}
+
+/* Audio buffering: a calm three-bar meter instead of a generic spinner */
+.tq-eq-bar {
+  display: block;
+  width: 2px;
+  height: 100%;
+  border-radius: 2px;
+  background-color: currentColor;
+  transform-origin: center bottom;
+  animation: tq-eq 900ms var(--tq-ease-in-out) infinite;
+  animation-delay: calc(var(--tq-eq-i, 0) * 110ms);
+}
+
+/* Completion feedback when a worship target is met */
+.tq-complete {
+  animation: tq-glow 900ms var(--tq-ease-out) 1;
+}
+
+/* ---------------------------------------------------------------- num pop */
+/* Counter taps: scale only, transform-origin center, no layout work */
+
+.tq-count-pop {
+  display: inline-block;
+  animation: tq-pop var(--tq-dur-3) var(--tq-ease-out);
+}
+
+} /* @layer components */
+
+/* ------------------------------------------------------------ view transition */
+
+::view-transition-old(root) {
+  animation: tq-fade-in 200ms var(--tq-ease-in) reverse both;
+}
+
+::view-transition-new(root) {
+  animation: tq-fade-in 240ms var(--tq-ease-out) both;
+}
+
+/* ------------------------------------------------------------------ fields */
+/* Unlayered on purpose: these must beat utility classes on the inputs
+   themselves, which live in Tailwind's utilities layer. */
+
+:where(
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']),
+  textarea,
+  select
+) {
+  transition:
+    border-color var(--tq-dur-2) var(--tq-ease-out),
+    box-shadow var(--tq-dur-2) var(--tq-ease-out),
+    background-color var(--tq-dur-2) var(--tq-ease-out);
+}
+
+:where(
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='color']),
+  textarea,
+  select
+):focus {
+  outline: none;
+  border-color: color-mix(in oklab, var(--primary) 62%, var(--border));
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 18%, transparent);
+}
+
+/* ------------------------------------------------------------ reduced motion */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  [data-reveal].tq-pending {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .tq-ambient,
+  .tq-ornament,
+  .tq-particle,
+  .tq-crescent {
+    animation: none !important;
+  }
+
+  .tq-skeleton::after {
+    display: none;
+  }
+
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none !important;
+  }
+}

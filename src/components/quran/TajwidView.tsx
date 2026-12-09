@@ -26,6 +26,7 @@ import {
 import { playAyah } from '@/stores/audio-player';
 import { showToast } from '@/stores/toast';
 import { Badge, Button, Card, PageHeader } from '@/components/ui/Primitives';
+import { Segmented } from '@/components/ui/motion';
 
 export function TajwidView() {
   const [tab, setTab] = useState<'learn' | 'practice'>('learn');
@@ -138,30 +139,16 @@ export function TajwidView() {
         description="Hukum bacaan Al-Qur'an dengan 12 kode warna, contoh ayat beraudio, dan latihan interaktif."
       />
 
-      <div class="mb-6 inline-flex rounded-xl bg-[var(--muted)] p-1">
-        <button
-          type="button"
-          onClick={handleOpenLearnTab}
-          class={`rounded-lg px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-            tab === 'learn'
-              ? 'bg-[var(--card)] text-[var(--foreground)]'
-              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-          }`}
-        >
-          12 Hukum Tajwid
-        </button>
-        <button
-          type="button"
-          onClick={handleOpenPracticeTab}
-          class={`rounded-lg px-4 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-            tab === 'practice'
-              ? 'bg-[var(--card)] text-[var(--foreground)]'
-              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-          }`}
-        >
-          Latihan Tajwid
-        </button>
-      </div>
+      <Segmented
+        class="mb-6"
+        ariaLabel="Mode tajwid"
+        value={tab}
+        onChange={(next) => (next === "learn" ? handleOpenLearnTab() : handleOpenPracticeTab())}
+        items={[
+          { id: 'learn', label: '12 Hukum Tajwid' },
+          { id: 'practice', label: 'Latihan Tajwid' },
+        ]}
+      />
 
       {tab === 'learn' ? (
         <div class="space-y-4">

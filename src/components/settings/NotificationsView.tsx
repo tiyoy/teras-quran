@@ -7,6 +7,7 @@ import {
   unreadNotificationCount,
 } from '@/stores/notifications';
 import { Badge, Button, Card, EmptyState, PageHeader } from '@/components/ui/Primitives';
+import { Segmented } from '@/components/ui/motion';
 
 const KIND_LABELS = {
   account: 'Akun',
@@ -46,28 +47,18 @@ export function NotificationsView() {
         }
       />
 
-      <div class="mb-5 inline-flex rounded-xl bg-[var(--muted)] p-1">
-        {(
-          [
-            ['all', 'Semua'],
-            ['unread', `Belum dibaca (${unread})`],
-            ['read', 'Sudah dibaca'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setFilter(id)}
-            class={`rounded-lg px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-              filter === id
-                ? 'bg-[var(--card)] text-[var(--foreground)]'
-                : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        class="mb-5"
+        size="sm"
+        ariaLabel="Filter notifikasi"
+        value={filter}
+        onChange={(next) => setFilter(next)}
+        items={[
+          { id: 'all', label: 'Semua' },
+          { id: 'unread', label: `Belum dibaca (${unread})` },
+          { id: 'read', label: 'Sudah dibaca' },
+        ]}
+      />
 
       {filtered.length === 0 ? (
         <EmptyState

@@ -35,6 +35,7 @@ import { activeTasbihCounter, activeTasbihPreset, todayTasbihCount } from '@/sto
 import { playAyah } from '@/stores/audio-player';
 import { getTranslationText } from '@/stores/reader-settings';
 import { Badge, Button, Card } from '@/components/ui/Primitives';
+import { CountUp, ProgressBar, ProgressRing } from '@/components/ui/motion';
 import { GettingStartedCard } from './GettingStartedCard';
 
 const SSR_LOCATION: SavedLocation = {
@@ -143,7 +144,7 @@ export function DashboardView() {
   const sum7 = last7.reduce((acc, d) => acc + d.count, 0);
 
   return (
-    <div class="space-y-6">
+    <div class="space-y-6" data-stagger>
       {/* Header Greeting */}
       <div>
         <h1 class="text-2xl font-bold tracking-tight">
@@ -202,13 +203,13 @@ export function DashboardView() {
       {/* 4 Today Summary Cards */}
       <div class="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <a href="/app/progres" class="no-underline">
-          <Card class="h-full p-4 transition-colors hover:border-[var(--primary)]">
+          <Card interactive class="h-full p-4 hover:border-[var(--primary)]">
             <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
               <span>Bacaan hari ini</span>
               <TrendingUp class="size-4 text-[var(--primary)]" />
             </div>
             <p class="mt-2 text-2xl font-bold tabular-nums text-[var(--foreground)]">
-              {todayCount}
+              <CountUp value={todayCount} />
               <span class="ml-1 text-xs font-normal text-[var(--muted-foreground)]">
                 {targetAyahs > 0 ? `/ ${targetAyahs} ayat` : 'ayat'}
               </span>
@@ -220,17 +221,27 @@ export function DashboardView() {
                   ? `${Math.max(0, targetAyahs - todayCount)} ayat lagi`
                   : 'Belum ada target harian'}
             </p>
+            {targetAyahs > 0 && (
+              <ProgressBar
+                class="mt-2.5"
+                value={todayCount}
+                max={targetAyahs}
+                trackClass="h-1.5 rounded-full bg-[var(--muted)]"
+                fillClass={todayGoalMet ? 'bg-[var(--success)]' : 'bg-[var(--primary)]'}
+                label="Progres bacaan hari ini"
+              />
+            )}
           </Card>
         </a>
 
         <a href="/app/progres" class="no-underline">
-          <Card class="h-full p-4 transition-colors hover:border-[var(--primary)]">
+          <Card interactive class="h-full p-4 hover:border-[var(--primary)]">
             <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
               <span>Hari beruntun</span>
               <Flame class="size-4 text-[var(--primary)]" />
             </div>
             <p class="mt-2 text-2xl font-bold tabular-nums text-[var(--foreground)]">
-              {streakVal}
+              <CountUp value={streakVal} />
               <span class="ml-1 text-xs font-normal text-[var(--muted-foreground)]">hari</span>
             </p>
             <p class="mt-1 text-xs text-[var(--muted-foreground)]">
@@ -240,13 +251,13 @@ export function DashboardView() {
         </a>
 
         <a href="/app/hafalan" class="no-underline">
-          <Card class="h-full p-4 transition-colors hover:border-[var(--primary)]">
+          <Card interactive class="h-full p-4 hover:border-[var(--primary)]">
             <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
               <span>{dueHifzCount > 0 ? 'Murajaah hari ini' : 'Hafalan'}</span>
               <BookHeart class="size-4 text-[var(--primary)]" />
             </div>
             <p class="mt-2 text-2xl font-bold tabular-nums text-[var(--foreground)]">
-              {dueHifzCount > 0 ? dueHifzCount : hifzAyahTotal}
+              <CountUp value={dueHifzCount > 0 ? dueHifzCount : hifzAyahTotal} />
               <span class="ml-1 text-xs font-normal text-[var(--muted-foreground)]">
                 {dueHifzCount > 0 ? 'jatuh tempo' : 'ayat dihafal'}
               </span>
@@ -262,7 +273,7 @@ export function DashboardView() {
         </a>
 
         <a href="/app/sholat" class="no-underline">
-          <Card class="h-full p-4 transition-colors hover:border-[var(--primary)]">
+          <Card interactive class="h-full p-4 hover:border-[var(--primary)]">
             <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
               <span>Sholat berikutnya</span>
               <Clock class="size-4 text-[var(--primary)]" />
@@ -274,7 +285,16 @@ export function DashboardView() {
               </span>
             </p>
             <p class="mt-1 truncate text-xs text-[var(--muted-foreground)]">
-              {nextPrayer ? `dalam ${formatCountdown(nextPrayer.diffMs)} · ${loc.name}` : loc.name}
+              {nextPrayer ? (
+                <>
+                  <span key={formatCountdown(nextPrayer.diffMs)} class="tq-tick inline-block">
+                    dalam {formatCountdown(nextPrayer.diffMs)}
+                  </span>
+                  { ` · ${loc.name}` }
+                </>
+              ) : (
+                loc.name
+              )}
             </p>
           </Card>
         </a>
@@ -302,8 +322,8 @@ export function DashboardView() {
                   <div class="flex w-full flex-1 items-end">
                     <div
                       title={`${d.dayLabel}: ${d.count} ayat`}
-                      style={{ height: d.count > 0 ? `${pct}%` : '6px' }}
-                      class={`w-full rounded-t-md ${
+                      style={{ height: d.count > 0 ? `${pct}%` : '6px', animationDelay: `${idx * 45}ms` }}
+                      class={`tq-bar w-full rounded-t-md ${
                         d.met
                           ? 'bg-[var(--primary)]'
                           : d.count > 0
@@ -335,7 +355,7 @@ export function DashboardView() {
                 Tasbih Digital
               </Badge>
               <span class="text-xs text-[var(--muted-foreground)] tabular-nums">
-                Hari ini: {tasbihToday}×
+                Hari ini: <CountUp value={tasbihToday} />×
               </span>
             </div>
             <p class="mt-3 text-base font-bold text-[var(--foreground)]">
@@ -346,10 +366,19 @@ export function DashboardView() {
                 {tasbihPreset.arabic}
               </p>
             )}
-            <p class="mt-1 text-xs text-[var(--muted-foreground)] tabular-nums">
-              Hitungan aktif: {tasbihCount}
-              {tasbihPreset.target > 0 ? ` / ${tasbihPreset.target}` : ' (tanpa batas)'}
-            </p>
+            <div class="mt-3 flex items-center gap-3">
+              <ProgressRing
+                value={tasbihCount}
+                max={tasbihPreset.target > 0 ? tasbihPreset.target : Math.max(tasbihCount, 1)}
+                size={38}
+                stroke={3.5}
+                label="Progres dzikir aktif"
+              />
+              <p class="min-w-0 text-xs text-[var(--muted-foreground)] tabular-nums">
+                Hitungan aktif: <CountUp value={tasbihCount} />
+                {tasbihPreset.target > 0 ? ` / ${tasbihPreset.target}` : ' (tanpa batas)'}
+              </p>
+            </div>
           </div>
           <Button href="/app/tasbih" size="sm" variant="secondary" class="mt-4 w-full">
             Lanjutkan dzikir
@@ -411,46 +440,46 @@ export function DashboardView() {
           <div class="grid grid-cols-2 gap-2 text-xs">
             <a
               href="/app/favorit"
-              class="flex items-center justify-between rounded-xl border border-[var(--border)] p-3 text-[var(--foreground)] hover:border-[var(--primary)] no-underline"
+              class="tq-lift tq-press flex items-center justify-between rounded-xl border border-[var(--border)] p-3 text-[var(--foreground)] hover:border-[var(--primary)] no-underline"
             >
               <span class="flex items-center gap-2 font-medium">
                 <Heart class="size-4 text-[var(--primary)]" /> Favorit
               </span>
               <span class="font-semibold tabular-nums text-[var(--muted-foreground)]">
-                {favCount}
+                <CountUp value={favCount} />
               </span>
             </a>
             <a
               href="/app/catatan"
-              class="flex items-center justify-between rounded-xl border border-[var(--border)] p-3 text-[var(--foreground)] hover:border-[var(--primary)] no-underline"
+              class="tq-lift tq-press flex items-center justify-between rounded-xl border border-[var(--border)] p-3 text-[var(--foreground)] hover:border-[var(--primary)] no-underline"
             >
               <span class="flex items-center gap-2 font-medium">
                 <NotebookPen class="size-4 text-[var(--primary)]" /> Catatan
               </span>
               <span class="font-semibold tabular-nums text-[var(--muted-foreground)]">
-                {notesCount}
+                <CountUp value={notesCount} />
               </span>
             </a>
             <a
               href="/app/surah-pilihan"
-              class="flex items-center justify-between rounded-xl border border-[var(--border)] p-3 text-[var(--foreground)] hover:border-[var(--primary)] no-underline"
+              class="tq-lift tq-press flex items-center justify-between rounded-xl border border-[var(--border)] p-3 text-[var(--foreground)] hover:border-[var(--primary)] no-underline"
             >
               <span class="flex items-center gap-2 font-medium">
                 <Star class="size-4 text-[var(--primary)]" /> Surah pilihan
               </span>
               <span class="font-semibold tabular-nums text-[var(--muted-foreground)]">
-                {savedSurahsCount}
+                <CountUp value={savedSurahsCount} />
               </span>
             </a>
             <a
               href="/app/hafalan"
-              class="flex items-center justify-between rounded-xl border border-[var(--border)] p-3 text-[var(--foreground)] hover:border-[var(--primary)] no-underline"
+              class="tq-lift tq-press flex items-center justify-between rounded-xl border border-[var(--border)] p-3 text-[var(--foreground)] hover:border-[var(--primary)] no-underline"
             >
               <span class="flex items-center gap-2 font-medium">
                 <BookHeart class="size-4 text-[var(--primary)]" /> Hafalan
               </span>
               <span class="font-semibold tabular-nums text-[var(--muted-foreground)]">
-                {hifzAyahTotal}
+                <CountUp value={hifzAyahTotal} />
               </span>
             </a>
           </div>
@@ -470,7 +499,7 @@ export function DashboardView() {
                 <a
                   key={it.href}
                   href={it.href}
-                  class="flex items-center gap-2 rounded-xl border border-[var(--border)] p-3 font-medium text-[var(--foreground)] hover:border-[var(--primary)] no-underline"
+                  class="tq-lift tq-press flex items-center gap-2 rounded-xl border border-[var(--border)] p-3 font-medium text-[var(--foreground)] hover:border-[var(--primary)] no-underline"
                 >
                   <Icon class="size-4 text-[var(--primary)]" />
                   {it.label}

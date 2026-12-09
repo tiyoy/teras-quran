@@ -145,7 +145,7 @@ export function DoaHarianView() {
           <button
             type="button"
             onClick={() => updateDisplay({ showLatin: !activeDisplay.showLatin })}
-            class={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            class={`rounded-lg border px-2.5 py-1.5 tq-press text-xs font-semibold cursor-pointer ${
               activeDisplay.showLatin
                 ? 'border-[var(--primary)] bg-[var(--accent)] text-[var(--accent-foreground)]'
                 : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
@@ -156,7 +156,7 @@ export function DoaHarianView() {
           <button
             type="button"
             onClick={() => updateDisplay({ showTranslation: !activeDisplay.showTranslation })}
-            class={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            class={`rounded-lg border px-2.5 py-1.5 tq-press text-xs font-semibold cursor-pointer ${
               activeDisplay.showTranslation
                 ? 'border-[var(--primary)] bg-[var(--accent)] text-[var(--accent-foreground)]'
                 : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
@@ -199,7 +199,7 @@ export function DoaHarianView() {
           role="tab"
           aria-selected={category === 'all'}
           onClick={() => setCategory('all')}
-          class={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+          class={`rounded-xl border px-3 py-1.5 tq-press text-xs font-semibold cursor-pointer ${
             category === 'all'
               ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
               : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/50 hover:text-[var(--foreground)]'
@@ -213,7 +213,7 @@ export function DoaHarianView() {
           role="tab"
           aria-selected={category === 'saved'}
           onClick={() => setCategory('saved')}
-          class={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+          class={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 tq-press text-xs font-semibold cursor-pointer ${
             category === 'saved'
               ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
               : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/50 hover:text-[var(--foreground)]'
@@ -234,7 +234,7 @@ export function DoaHarianView() {
             role="tab"
             aria-selected={category === cat.id}
             onClick={() => setCategory(cat.id)}
-            class={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            class={`rounded-xl border px-3 py-1.5 tq-press text-xs font-semibold cursor-pointer ${
               category === cat.id
                 ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
                 : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/50 hover:text-[var(--foreground)]'

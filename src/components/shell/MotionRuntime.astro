@@ -1,0 +1,129 @@
+<script is:inline>
+  /* TERAS QUR'AN — motion runtime
+     Owns two things, both cheap:
+     1. the "enter" window that lets page sections animate in without replaying
+        during Astro's view transition hand-off;
+     2. a single IntersectionObserver that releases [data-reveal] blocks.
+     Motion is opt-in per element, never global, so nothing flashes. */
+  (function () {
+    var root = document.documentElement;
+    var mq = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var reduce = !!(mq && mq.matches);
+    var ENTER_MS = 1400;
+
+    var enterTimer;
+    function endEnter() {
+      clearTimeout(enterTimer);
+      root.classList.remove('tq-enter');
+    }
+    function startEnter() {
+      if (reduce) return;
+      root.classList.add('tq-enter');
+      clearTimeout(enterTimer);
+      enterTimer = setTimeout(endEnter, ENTER_MS);
+    }
+
+    startEnter();
+
+    /* Close the window as soon as the page itself finishes entering, so the
+       fallback timer is only a safety net. */
+    document.addEventListener(
+      'animationend',
+      function (event) {
+        var target = event.target;
+        if (target && target.classList && target.classList.contains('tq-page')) endEnter();
+      },
+      true
+    );
+
+    var navigated = false;
+    document.addEventListener('astro:after-swap', function () {
+      navigated = true;
+      root.classList.remove('tq-enter');
+    });
+    document.addEventListener('astro:page-load', function () {
+      if (navigated) {
+        navigated = false;
+        startEnter();
+      }
+      scan();
+    });
+
+    var io = null;
+    function ensureObserver() {
+      if (io || !('IntersectionObserver' in window)) return io;
+      io = new IntersectionObserver(
+        function (entries, obs) {
+          for (var i = 0; i < entries.length; i++) {
+            var entry = entries[i];
+            if (!entry.isIntersecting) continue;
+            var el = entry.target;
+            var delay = el.getAttribute('data-reveal-delay');
+            if (delay) el.style.setProperty('--tq-reveal-delay', delay + 'ms');
+            el.classList.remove('tq-pending');
+            el.classList.add('tq-in');
+            obs.unobserve(el);
+          }
+        },
+        { rootMargin: '0px 0px -8% 0px', threshold: 0.01 }
+      );
+      return io;
+    }
+
+    function scan() {
+      if (reduce) return;
+      var observer = ensureObserver();
+      if (!observer) return;
+      var nodes = document.querySelectorAll('[data-reveal]:not(.tq-in)');
+      var viewport = window.innerHeight || 800;
+      for (var i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        if (el.hasAttribute('data-reveal-observed')) continue;
+        el.setAttribute('data-reveal-observed', '');
+        /* Above the fold: let the enter animation handle it, never hide it. */
+        if (el.getBoundingClientRect().top > viewport * 0.92) {
+          el.classList.add('tq-pending');
+          observer.observe(el);
+        } else {
+          el.classList.add('tq-in');
+        }
+      }
+    }
+
+    var scanTimer;
+    function scheduleScan() {
+      clearTimeout(scanTimer);
+      scanTimer = setTimeout(scan, 120);
+    }
+
+    function boot() {
+      scan();
+      if ('MutationObserver' in window) {
+        /* Islands and async data can add reveal blocks after load. */
+        new MutationObserver(scheduleScan).observe(document.body, {
+          childList: true,
+          subtree: true,
+        });
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', boot, { once: true });
+    } else {
+      boot();
+    }
+
+    if (mq) {
+      var onMotionChange = function (event) {
+        reduce = event.matches;
+        var pending = document.querySelectorAll('.tq-pending');
+        for (var i = 0; i < pending.length; i++) {
+          pending[i].classList.remove('tq-pending');
+          pending[i].classList.add('tq-in');
+        }
+        if (!reduce) scan();
+      };
+      mq.addEventListener('change', onMotionChange);
+    }
+  })();
+</script>

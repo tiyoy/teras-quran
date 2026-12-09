@@ -18,6 +18,7 @@ import { useAuthGate } from '@/components/auth/LoginRequired';
 import { lastRead } from '@/stores/library';
 import { addDaysToDateKey, formatDateKey, TOTAL_AYAHS } from '@/lib/quran/meta';
 import { Button, Card, Modal, PageHeader } from '@/components/ui/Primitives';
+import { ProgressBar } from '@/components/ui/motion';
 
 const DAY_SHORT_ID = ['Mg', 'Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb'] as const;
 
@@ -79,7 +80,7 @@ export function ProgressView() {
     : [];
 
   return (
-    <div class="space-y-5">
+    <div class="space-y-5" data-stagger>
       <PageHeader
         title="Progres bacaan"
         description="Target harian, hari beruntun dan khatam."
@@ -198,7 +199,7 @@ export function ProgressView() {
           role="status"
           aria-busy="true"
           aria-label="Memuat khatam…"
-          class="h-36 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--card)]"
+          class="tq-skeleton h-36 rounded-2xl"
         />
       ) : !loggedIn ? (
         <Card key="khatam-guest" class="p-5 sm:p-6">
@@ -232,9 +233,11 @@ export function ProgressView() {
             </p>
           </div>
 
-          <div class="mt-2 h-2 w-full overflow-hidden rounded-full bg-[var(--muted)]">
-            <div class="h-full bg-[var(--primary)]" style={{ width: `${khatamPercent.value}%` }} />
-          </div>
+          <ProgressBar
+            class="mt-2 h-2"
+            value={khatamPercent.value}
+            label="Progres khatam"
+          />
 
           <p class="mt-2.5 text-xs text-[var(--muted-foreground)]">
             {khatam.completedAt
@@ -290,7 +293,7 @@ export function ProgressView() {
             role="status"
             aria-busy="true"
             aria-label="Memuat riwayat bacaan…"
-            class="h-28 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--card)]"
+            class="tq-skeleton h-28 rounded-2xl"
           />
         ) : history30.length === 0 ? (
           <section

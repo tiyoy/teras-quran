@@ -25,6 +25,7 @@ import { playAyah } from '@/stores/audio-player';
 import { showToast } from '@/stores/toast';
 import { AuthGateSkeleton, LoginRequired, useAuthGate } from '@/components/auth/LoginRequired';
 import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '@/components/ui/Primitives';
+import { Segmented } from '@/components/ui/motion';
 
 const STRENGTH_META = {
   weak: { label: 'Lemah', variant: 'destructive' as const },
@@ -121,7 +122,7 @@ export function HifzView() {
   }
 
   return (
-    <div>
+    <div data-stagger>
       <PageHeader
         title="Hafalan"
         description="Catat hafalan, murajaah tepat waktu, dan lihat progresmu."
@@ -140,28 +141,18 @@ export function HifzView() {
       />
 
       {/* 3 Tabs */}
-      <div class="mb-6 grid grid-cols-3 rounded-xl bg-[var(--muted)] p-1">
-        {(
-          [
-            ['today', `Hari ini (${due.length})`],
-            ['all', `Semua (${hifzItems.value.length})`],
-            ['progress', 'Progres'],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setTab(id)}
-            class={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
-              tab === id
-                ? 'bg-[var(--card)] text-[var(--foreground)]'
-                : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-      </div>
+      <Segmented
+        class="mb-6"
+        variant="fill"
+        ariaLabel="Filter hafalan"
+        value={tab}
+        onChange={(next) => setTab(next)}
+        items={[
+          { id: 'today', label: `Hari ini (${due.length})` },
+          { id: 'all', label: `Semua (${hifzItems.value.length})` },
+          { id: 'progress', label: 'Progres' },
+        ]}
+      />
 
       {/* TAB: HARI INI */}
       {tab === 'today' &&
@@ -351,7 +342,10 @@ export function HifzView() {
                         </span>
                       </div>
                       <div class="h-1.5 w-full overflow-hidden rounded-full bg-[var(--muted)]">
-                        <div class="h-full bg-[var(--primary)]" style={{ width: `${pct}%` }} />
+                        <div
+                          class="h-full w-full origin-left rounded-full bg-[var(--primary)] transition-transform duration-700 ease-[var(--tq-ease-out)]"
+                          style={{ transform: `scaleX(${Math.min(100, Math.max(0, pct)) / 100})` }}
+                        />
                       </div>
                     </div>
                   );
@@ -372,32 +366,20 @@ export function HifzView() {
         description="Untuk hafalan yang sudah kamu kuasai. Jadwal murajaah disebar bertahap dalam 30 hari."
       >
         <div class="space-y-4 text-sm">
-          <div class="grid grid-cols-2 rounded-xl bg-[var(--muted)] p-1">
-            <button
-              type="button"
-              onClick={() => {
-                setImportKind('surah');
-                setImportId(114);
-              }}
-              class={`rounded-lg py-1.5 text-xs font-semibold cursor-pointer ${
-                importKind === 'surah' ? 'bg-[var(--card)] text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'
-              }`}
-            >
-              Surah
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setImportKind('juz');
-                setImportId(30);
-              }}
-              class={`rounded-lg py-1.5 text-xs font-semibold cursor-pointer ${
-                importKind === 'juz' ? 'bg-[var(--card)] text-[var(--foreground)]' : 'text-[var(--muted-foreground)]'
-              }`}
-            >
-              Juz
-            </button>
-          </div>
+          <Segmented
+            variant="fill"
+            size="sm"
+            ariaLabel="Pilih satuan impor"
+            value={importKind}
+            onChange={(next) => {
+              setImportKind(next);
+              setImportId(next === 'surah' ? 114 : 30);
+            }}
+            items={[
+              { id: 'surah', label: 'Surah' },
+              { id: 'juz', label: 'Juz' },
+            ]}
+          />
 
           {importKind === 'surah' ? (
             <select

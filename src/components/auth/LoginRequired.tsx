@@ -29,7 +29,7 @@ export function AuthGateSkeleton() {
       role="status"
       aria-busy="true"
       aria-label="Memuat…"
-      class="h-52 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--card)]"
+      class="tq-skeleton h-52 rounded-2xl"
     />
   );
 }

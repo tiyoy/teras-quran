@@ -21,10 +21,12 @@ import { checkAndTriggerReminder } from '@/stores/reminders';
 import { todayLog } from '@/stores/progress';
 import { dueHifzItems } from '@/stores/hifz';
 import { autoOfflineStatus, isOnline } from '@/stores/offline';
+import { usePresence } from '@/lib/motion/use-presence';
 
 export function AppShellChrome({ initialPath }: { initialPath: string }) {
   const [pathname, setPathname] = useState(initialPath);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const drawerPresence = usePresence(drawerOpen, 200);
   const [commandOpen, setCommandOpen] = useState(false);
   const [mobileSheetId, setMobileSheetId] = useState<MobileNavGroupDef['id'] | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -165,14 +167,18 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
       </aside>
 
       {/* Mobile Drawer (Frosted Glass — scrim & drawer as siblings so backdrop-filter blurs page directly) */}
-      {drawerOpen && (
+      {drawerPresence.mounted && (
         <>
           <div
-            class="fixed inset-0 z-[58] bg-black/20 lg:hidden"
+            class="tq-backdrop fixed inset-0 z-[58] bg-black/20 lg:hidden"
+            data-state={drawerPresence.state === 'exiting' ? 'exit' : 'open'}
             onClick={() => setDrawerOpen(false)}
             aria-hidden="true"
           />
-          <aside class="tq-glass-drawer fixed inset-y-0 left-0 z-[60] h-full w-72 max-w-[85vw] border-r lg:hidden">
+          <aside
+            class="tq-glass-drawer tq-drawer fixed inset-y-0 left-0 z-[60] h-full w-72 max-w-[85vw] border-r lg:hidden"
+            data-state={drawerPresence.state === 'exiting' ? 'exit' : 'open'}
+          >
             {renderSidebarNav(true)}
           </aside>
         </>

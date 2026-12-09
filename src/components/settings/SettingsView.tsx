@@ -83,6 +83,7 @@ import { clearLocalUserSessionData } from '@/stores/sync';
 import { AuthGateSkeleton, useAuthGate } from '@/components/auth/LoginRequired';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Badge, Button, Card, Modal, PageHeader, Switch } from '@/components/ui/Primitives';
+import { Segmented } from '@/components/ui/motion';
 
 type SettingsTab = 'profil' | 'akun' | 'tampilan' | 'pengingat' | 'privasi' | 'bahaya';
 
@@ -233,40 +234,29 @@ export function SettingsView() {
   const downloadedCount = Object.keys(downloadedSurahs.value).length;
 
   return (
-    <div class="space-y-6">
+    <div class="space-y-6" data-stagger>
       <PageHeader
         title="Pengaturan"
         description="Kelola profil, keamanan akun, tampilan aplikasi, pengingat, dan privasi."
       />
 
       {/* 6-Tab Pill Rail matching screenshots */}
-      <div
-        role="tablist"
-        aria-label="Bagian pengaturan"
-        class="inline-flex max-w-full flex-wrap gap-1 rounded-2xl bg-[var(--muted)] p-1.5"
-      >
-        {TABS.map((item) => {
+      <Segmented
+        wrap
+        ariaLabel="Bagian pengaturan"
+        class="rounded-2xl p-1.5"
+        indicatorClass="rounded-xl"
+        value={tab}
+        onChange={(next) => setTab(next)}
+        items={TABS.map((item) => {
           const Icon = item.icon;
-          const active = tab === item.id;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              onClick={() => setTab(item.id)}
-              class={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                active
-                  ? 'bg-[var(--card)] text-[var(--foreground)]'
-                  : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-              }`}
-            >
-              <Icon class="size-3.5" />
-              {item.label}
-            </button>
-          );
+          return {
+            id: item.id,
+            label: item.label,
+            icon: <Icon class="size-3.5" />,
+          };
         })}
-      </div>
+      />
 
       {/* ================= TAB: PROFIL ================= */}
       {tab === 'profil' && (
@@ -879,8 +869,8 @@ export function SettingsView() {
                 </div>
                 <div class="h-2 w-full overflow-hidden rounded-full bg-[var(--muted)]">
                   <div
-                    class="h-full bg-[var(--primary)]"
-                    style={{ width: `${(offJob.done / Math.max(1, offJob.total)) * 100}%` }}
+                    class="h-full w-full origin-left bg-[var(--primary)] transition-transform duration-300 ease-[var(--tq-ease-out)]"
+                    style={{ transform: `scaleX(${offJob.done / Math.max(1, offJob.total)})` }}
                   />
                 </div>
               </div>
@@ -906,13 +896,13 @@ export function SettingsView() {
                 </div>
                 <div class="h-1.5 w-full overflow-hidden rounded-full bg-[var(--muted)]">
                   <div
-                    class="h-full bg-[var(--primary)] transition-all"
+                    class="h-full w-full origin-left bg-[var(--primary)] transition-transform duration-300 ease-[var(--tq-ease-out)]"
                     style={{
-                      width: `${
+                      transform: `scaleX(${
                         autoOfflineStatus.value.total > 0
-                          ? Math.min(100, (autoOfflineStatus.value.done / autoOfflineStatus.value.total) * 100)
-                          : 20
-                      }%`,
+                          ? Math.min(1, autoOfflineStatus.value.done / autoOfflineStatus.value.total)
+                          : 0.2
+                      })`,
                     }}
                   />
                 </div>

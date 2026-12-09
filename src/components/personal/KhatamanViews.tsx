@@ -26,6 +26,7 @@ import { fetchQuranMeta, type JuzRef } from '@/lib/quran/api';
 import { showToast } from '@/stores/toast';
 import { AuthGateSkeleton, LoginRequired, useAuthGate } from '@/components/auth/LoginRequired';
 import { Badge, Button, Card, EmptyState, PageHeader } from '@/components/ui/Primitives';
+import { ProgressBar } from '@/components/ui/motion';
 
 /* ======================== LIST KHATAMAN ======================== */
 export function KhatamanListView() {
@@ -211,7 +212,7 @@ export function KhatamanGroupView() {
   }
 
   if (loading) {
-    return <div class="h-64 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--card)]" />;
+    return <div class="tq-skeleton h-64 rounded-2xl" />;
   }
 
   if (!group) {
@@ -267,9 +268,7 @@ export function KhatamanGroupView() {
       />
 
       <Card class="p-4">
-        <div class="h-2.5 w-full overflow-hidden rounded-full bg-[var(--muted)]">
-          <div class="h-full bg-[var(--primary)] transition-all" style={{ width: `${pct}%` }} />
-        </div>
+        <ProgressBar class="h-2.5" value={pct} label="Progres khataman" />
         {group.doneCount >= 30 && (
           <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--primary)]/30 bg-[var(--accent)] p-3.5">
             <div>

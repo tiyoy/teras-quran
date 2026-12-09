@@ -6,6 +6,7 @@ import { reminderSettings } from '@/stores/reminders';
 import { showToast } from '@/stores/toast';
 import { useAuthGate } from '@/components/auth/LoginRequired';
 import { Button, Card, Modal } from '@/components/ui/Primitives';
+import { ProgressBar } from '@/components/ui/motion';
 
 function formatGoalSummary(goal: ReadingGoal): string {
   const unitLabel = goal.unit === 'ayah' ? 'ayat' : goal.unit === 'page' ? 'halaman' : 'juz';
@@ -33,7 +34,6 @@ export function GettingStartedCard() {
   const goalDone = Boolean(goal);
   const reminderDone = rem.enabled;
   const completedCount = (goalDone ? 1 : 0) + (reminderDone ? 1 : 0);
-  const pct = (completedCount / 2) * 100;
 
   function handleHide() {
     setOnboardingHidden(true);
@@ -77,19 +77,13 @@ export function GettingStartedCard() {
         </div>
 
         {/* Flat Solid Progress Bar */}
-        <div
-          class="mt-3.5 h-1 w-full overflow-hidden rounded-full bg-[var(--muted)]"
-          role="progressbar"
-          aria-valuenow={completedCount}
-          aria-valuemin={0}
-          aria-valuemax={2}
-          aria-label="Progres langkah awal"
-        >
-          <div
-            class="h-full rounded-full bg-[var(--primary)] transition-all duration-300"
-            style={{ width: `${pct}%` }}
-          />
-        </div>
+        <ProgressBar
+          class="mt-3.5"
+          value={completedCount}
+          max={2}
+          trackClass="h-1 rounded-full bg-[var(--muted)]"
+          label="Progres langkah awal"
+        />
 
         {/* Checklist Rows */}
         <div class="mt-1 divide-y divide-[var(--border)]">
@@ -97,7 +91,7 @@ export function GettingStartedCard() {
           <div class="flex items-center justify-between gap-3 py-3.5">
             <div class="flex min-w-0 items-center gap-3">
               {goalDone ? (
-                <CheckCircle2 class="size-5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+                <CheckCircle2 class="tq-check-pop size-5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
               ) : (
                 <Circle class="size-5 shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
               )}
@@ -124,7 +118,7 @@ export function GettingStartedCard() {
           <div class="flex items-center justify-between gap-3 py-3.5">
             <div class="flex min-w-0 items-center gap-3">
               {reminderDone ? (
-                <CheckCircle2 class="size-5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
+                <CheckCircle2 class="tq-check-pop size-5 shrink-0 text-[var(--primary)]" aria-hidden="true" />
               ) : (
                 <Circle class="size-5 shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
               )}

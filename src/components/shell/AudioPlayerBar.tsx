@@ -88,8 +88,8 @@ export function AudioPlayerBar() {
           }}
         >
           <div
-            class="h-full bg-[var(--primary)] transition-all duration-100"
-            style={{ width: `${progressPercent.value}%` }}
+            class="h-full w-full origin-left bg-[var(--primary)] transition-transform duration-100 ease-linear"
+            style={{ transform: `scaleX(${Math.min(1, Math.max(0, progressPercent.value / 100))})` }}
           />
         </div>
 
@@ -129,7 +129,11 @@ export function AudioPlayerBar() {
               class="inline-flex size-9 items-center justify-center rounded-full bg-[var(--primary)] text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] cursor-pointer"
             >
               {isBuffering.value ? (
-                <span class="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                <span class="flex h-4 items-end gap-[3px]" aria-hidden="true">
+                  <span class="tq-eq-bar" style="--tq-eq-i: 0" />
+                  <span class="tq-eq-bar" style="--tq-eq-i: 1" />
+                  <span class="tq-eq-bar" style="--tq-eq-i: 2" />
+                </span>
               ) : isPlaying.value ? (
                 <Pause class="size-4" />
               ) : (
@@ -370,8 +374,8 @@ export function AudioPlayerBar() {
                 </div>
                 <div class="h-2 w-full overflow-hidden rounded-full bg-[var(--muted)]">
                   <div
-                    class="h-full bg-[var(--primary)]"
-                    style={{ width: `${(activeJob.done / Math.max(1, activeJob.total)) * 100}%` }}
+                    class="h-full w-full origin-left bg-[var(--primary)] transition-transform duration-300 ease-[var(--tq-ease-out)]"
+                    style={{ transform: `scaleX(${activeJob.done / Math.max(1, activeJob.total)})` }}
                   />
                 </div>
               </div>

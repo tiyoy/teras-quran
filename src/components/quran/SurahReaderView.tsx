@@ -404,9 +404,9 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
   if (loading) {
     return (
       <div class="space-y-4">
-        <div class="h-32 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--card)]" />
-        <div class="h-44 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--card)]" />
-        <div class="h-44 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--card)]" />
+        <div class="tq-skeleton h-32 rounded-2xl" />
+        <div class="tq-skeleton h-44 rounded-2xl" />
+        <div class="tq-skeleton h-44 rounded-2xl" />
       </div>
     );
   }

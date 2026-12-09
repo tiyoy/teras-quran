@@ -4,6 +4,7 @@ import { fetchQuranMeta, type SurahMeta } from '@/lib/quran/api';
 import { isSurahSaved, toggleSavedSurah } from '@/stores/library';
 import { Rosette } from '@/components/ui/Rosette';
 import { Button, EmptyState, PageHeader } from '@/components/ui/Primitives';
+import { Segmented } from '@/components/ui/motion';
 
 export function SurahListView() {
   const [surahs, setSurahs] = useState<SurahMeta[]>([]);
@@ -35,7 +36,7 @@ export function SurahListView() {
   }, [surahs, query, filter]);
 
   return (
-    <div>
+    <div data-stagger>
       <PageHeader
         title="Surah"
         description="114 surah Al-Qur'an lengkap dengan teks Arab, latin, terjemahan, tafsir, dan audio murottal."
@@ -66,28 +67,23 @@ export function SurahListView() {
           )}
         </div>
 
-        <div class="inline-flex rounded-xl bg-[var(--muted)] p-1">
-          {(['all', 'Makkiyah', 'Madaniyah'] as const).map((tab) => (
-            <button
-              key={tab}
-              type="button"
-              onClick={() => setFilter(tab)}
-              class={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                filter === tab
-                  ? 'bg-[var(--card)] text-[var(--foreground)]'
-                  : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-              }`}
-            >
-              {tab === 'all' ? 'Semua' : tab}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          size="sm"
+          ariaLabel="Filter pewahyuan"
+          value={filter}
+          onChange={(next) => setFilter(next)}
+          items={[
+            { id: 'all', label: 'Semua' },
+            { id: 'Makkiyah', label: 'Makkiyah' },
+            { id: 'Madaniyah', label: 'Madaniyah' },
+          ]}
+        />
       </div>
 
       {loading ? (
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {Array.from({ length: 12 }).map((_, i) => (
-            <div key={i} class="h-20 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--card)]" />
+            <div key={i} class="tq-skeleton h-20 rounded-xl" />
           ))}
         </div>
       ) : filtered.length === 0 ? (

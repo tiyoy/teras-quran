@@ -21,7 +21,7 @@ export function QuranIndexView({
     return (
       <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {Array.from({ length: 9 }).map((_, i) => (
-          <div key={i} class="h-20 animate-pulse rounded-xl border border-[var(--border)] bg-[var(--card)]" />
+          <div key={i} class="tq-skeleton h-20 rounded-xl" />
         ))}
       </div>
     );

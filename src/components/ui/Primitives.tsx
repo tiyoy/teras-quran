@@ -2,6 +2,7 @@ import type { ComponentChildren, JSX } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { X } from 'lucide-preact';
 import { dismissToast, toasts } from '@/stores/toast';
+import { useExitingItems, usePresence } from '@/lib/motion/use-presence';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
@@ -44,7 +45,7 @@ export function Button({
   children,
   ...rest
 }: ButtonProps) {
-  const classes = `inline-flex items-center justify-center font-medium transition-colors cursor-pointer disabled:opacity-50 disabled:pointer-events-none select-none ${BTN_VARIANTS[variant]} ${BTN_SIZES[size]} ${className}`;
+  const classes = `tq-btn inline-flex items-center justify-center font-medium cursor-pointer disabled:opacity-50 disabled:pointer-events-none select-none ${BTN_VARIANTS[variant]} ${BTN_SIZES[size]} ${className}`;
   if (href) {
     return (
       <a href={href} class={`${classes} no-underline`}>
@@ -62,13 +63,20 @@ export function Button({
 export function Card({
   children,
   class: className = '',
+  interactive = false,
+  ...rest
 }: {
   children: ComponentChildren;
   class?: string;
-}) {
+  /** Adds hover lift + press feedback. Use for cards that act as links/buttons. */
+  interactive?: boolean;
+} & Omit<JSX.IntrinsicElements['div'], 'class' | 'children'>) {
   return (
     <div
-      class={`rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--card-foreground)] ${className}`}
+      class={`rounded-xl border border-[var(--border)] bg-[var(--card)] text-[var(--card-foreground)] ${
+        interactive ? 'tq-lift tq-press' : ''
+      } ${className}`}
+      {...rest}
     >
       {children}
     </div>
@@ -123,14 +131,14 @@ export function Switch({
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      class={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-colors ${
+      class={`tq-press group relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition-[background-color,border-color] duration-200 ease-out ${
         checked
           ? 'border-[var(--primary)] bg-[var(--primary)]'
           : 'border-[#94a3b8] bg-[#cbd5e1] hover:border-[var(--primary)]/70 dark:border-[#4b6284] dark:bg-[#24344d]'
       }`}
     >
       <span
-        class={`inline-block size-4 rounded-full transition-transform ${
+        class={`inline-block size-4 rounded-full shadow-sm transition-transform duration-[260ms] [transition-timing-function:var(--tq-ease-out)] group-active:[transition-duration:120ms] ${
           checked
             ? 'translate-x-5 bg-[var(--primary-foreground)]'
             : 'translate-x-1 bg-white dark:bg-[#cbd8ec]'
@@ -155,6 +163,8 @@ export function Modal({
   children: ComponentChildren;
   maxWidth?: string;
 }) {
+  const { mounted, state } = usePresence(open, 200);
+
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
@@ -164,11 +174,12 @@ export function Modal({
     return () => window.removeEventListener('keydown', onKey);
   }, [open, onClose]);
 
-  if (!open) return null;
+  if (!mounted) return null;
 
   return (
     <div
-      class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      class="tq-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4"
+      data-state={state === 'exiting' ? 'exit' : 'open'}
       role="dialog"
       aria-modal="true"
       aria-label={title}
@@ -177,7 +188,8 @@ export function Modal({
       }}
     >
       <div
-        class={`w-full ${maxWidth} max-h-[88dvh] overflow-y-auto rounded-2xl border border-[var(--border)] bg-[var(--popover)] p-5 text-[var(--popover-foreground)]`}
+        class={`tq-dialog w-full ${maxWidth} max-h-[88dvh] overflow-y-auto overscroll-contain rounded-2xl border border-[var(--border)] bg-[var(--popover)] p-5 text-[var(--popover-foreground)] shadow-[0_24px_64px_-24px_rgba(12,23,38,0.45)]`}
+        data-state={state === 'exiting' ? 'exit' : 'open'}
       >
         <div class="mb-4 flex items-start justify-between gap-3">
           <div>
@@ -248,7 +260,8 @@ export function EmptyState({
 
 export function ToastContainer() {
   const list = toasts.value;
-  if (!list.length) return null;
+  const { exiting } = useExitingItems(list, 200);
+  if (!list.length && !exiting.length) return null;
 
   return (
     <div
@@ -258,7 +271,7 @@ export function ToastContainer() {
       {list.map((item) => (
         <div
           key={item.id}
-          class={`pointer-events-auto flex items-start justify-between gap-3 rounded-xl border p-3.5 text-sm ${
+          class={`tq-toast pointer-events-auto flex items-start justify-between gap-3 rounded-xl border p-3.5 text-sm shadow-[0_12px_32px_-16px_rgba(12,23,38,0.35)] ${
             item.variant === 'error'
               ? 'border-[var(--destructive)]/40 bg-[var(--destructive-surface)] text-[var(--destructive)]'
               : item.variant === 'success'
@@ -303,6 +316,24 @@ export function ToastContainer() {
           >
             <X class="size-3.5" />
           </button>
+        </div>
+      ))}
+      {exiting.map((item) => (
+        <div
+          key={item.id}
+          data-state="exit"
+          aria-hidden="true"
+          class={`tq-toast pointer-events-none flex items-start justify-between gap-3 rounded-xl border p-3.5 text-sm ${
+            item.variant === 'error'
+              ? 'border-[var(--destructive)]/40 bg-[var(--destructive-surface)] text-[var(--destructive)]'
+              : item.variant === 'success'
+                ? 'border-[var(--primary)]/35 bg-[var(--card)] text-[var(--foreground)]'
+                : 'border-[var(--border)] bg-[var(--card)] text-[var(--foreground)]'
+          }`}
+        >
+          <div class="min-w-0 flex-1">
+            <p class="font-medium leading-snug">{item.message}</p>
+          </div>
         </div>
       ))}
     </div>

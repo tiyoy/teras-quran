@@ -172,7 +172,7 @@ export function MushafPageView({ pageNumber: initialPage }: { pageNumber: number
       </div>
 
       {loading ? (
-        <div class="h-96 animate-pulse rounded-2xl border border-[var(--border)] bg-[var(--card)]" />
+        <div class="tq-skeleton h-96 rounded-2xl" />
       ) : loadError ? (
         <Card class="p-8 text-center">
           <p class="font-semibold">Halaman {pageNumber} belum tersimpan di perangkat</p>

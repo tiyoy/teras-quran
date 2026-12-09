@@ -39,6 +39,7 @@ import { AuthGateSkeleton, LoginRequired, useAuthGate } from '@/components/auth/
 import { AyahCard } from '@/components/quran/AyahCard';
 import { Rosette } from '@/components/ui/Rosette';
 import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '@/components/ui/Primitives';
+import { Segmented } from '@/components/ui/motion';
 
 /* ======================== BACAANKU ======================== */
 export function LastReadView() {
@@ -173,30 +174,17 @@ export function FavoritesView() {
         }
       />
 
-      <div class="mb-6 grid grid-cols-2 rounded-xl bg-[var(--muted)] p-1">
-        <button
-          type="button"
-          onClick={() => setTab('favorites')}
-          class={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
-            tab === 'favorites'
-              ? 'bg-[var(--card)] text-[var(--foreground)]'
-              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-          }`}
-        >
-          Favorit ({favList.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setTab('collections')}
-          class={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
-            tab === 'collections'
-              ? 'bg-[var(--card)] text-[var(--foreground)]'
-              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-          }`}
-        >
-          Koleksi ({colList.length})
-        </button>
-      </div>
+      <Segmented
+        class="mb-6"
+        variant="fill"
+        ariaLabel="Bagian perpustakaan"
+        value={tab}
+        onChange={(next) => setTab(next)}
+        items={[
+          { id: 'favorites', label: `Favorit (${favList.length})` },
+          { id: 'collections', label: `Koleksi (${colList.length})` },
+        ]}
+      />
 
       {tab === 'favorites' ? (
         favList.length === 0 ? (

@@ -37,6 +37,7 @@ import {
   upsertCustomTasbihPreset,
 } from '@/stores/tasbih';
 import { Badge, Button, Card, Modal, PageHeader, Switch } from '@/components/ui/Primitives';
+import { Segmented } from '@/components/ui/motion';
 
 const RING_RADIUS = 104;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
@@ -162,7 +163,7 @@ export function TasbihView() {
   const presetList = mounted ? tasbihPresets.value : DEFAULT_TASBIH_PRESETS;
 
   return (
-    <div class="space-y-6">
+    <div class="space-y-6" data-stagger>
       <PageHeader
         title="Tasbih Digital"
         description="Penghitung dzikir dengan ketukan cepat, target jumlah custom, dan rangkaian dzikir ba'da sholat."
@@ -175,34 +176,20 @@ export function TasbihView() {
       />
 
       {/* Mode Selector: Dzikir Tunggal vs Rangkaian Ba'da Sholat */}
-      <div class="grid grid-cols-2 rounded-xl bg-[var(--muted)] p-1">
-        <button
-          type="button"
-          onClick={() => selectTasbihMode('single')}
-          class={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
-            !isSequence
-              ? 'bg-[var(--card)] text-[var(--foreground)]'
-              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-          }`}
-        >
-          Dzikir Pilihan &amp; Custom
-        </button>
-        <button
-          type="button"
-          onClick={() => selectTasbihMode('bada-sholat')}
-          class={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
-            isSequence
-              ? 'bg-[var(--card)] text-[var(--foreground)]'
-              : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-          }`}
-        >
-          Rangkaian Ba&apos;da Sholat (100×)
-        </button>
-      </div>
+      <Segmented
+        variant="fill"
+        ariaLabel="Mode tasbih"
+        value={isSequence ? 'bada-sholat' : 'single'}
+        onChange={(next) => selectTasbihMode(next)}
+        items={[
+          { id: 'single', label: 'Dzikir Pilihan & Custom' },
+          { id: 'bada-sholat', label: "Rangkaian Ba'da Sholat (100×)" },
+        ]}
+      />
 
       <div class="grid gap-5 lg:grid-cols-12">
         {/* MAIN TAP COUNTER STAGE */}
-        <Card class="flex flex-col items-center p-5 sm:p-7 lg:col-span-7">
+        <Card class="relative isolate flex flex-col items-center overflow-hidden p-5 sm:p-7 lg:col-span-7">
           {/* Sequence Stepper when in Ba'da Sholat mode */}
           {isSequence && (
             <div class="mb-4 flex w-full items-center justify-between gap-1.5">
@@ -237,10 +224,12 @@ export function TasbihView() {
                 </Badge>
               )}
               {isSequence && seqState.completed && (
-                <Badge variant="success">
-                  <CheckCircle2 class="size-3" />
-                  Selesai 100×
-                </Badge>
+                <span class="tq-complete inline-flex rounded-md">
+                  <Badge variant="success">
+                    <CheckCircle2 class="size-3" />
+                    Selesai 100×
+                  </Badge>
+                </span>
               )}
             </div>
             {activeArabic && (
@@ -259,6 +248,14 @@ export function TasbihView() {
               <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">{activeMeaning}</p>
             )}
           </div>
+
+          {/* Subtle completion halo — only while the target is exactly met */}
+          {activeTarget > 0 && activeCount === activeTarget && (
+            <span
+              class="tq-complete pointer-events-none absolute size-60 rounded-full bg-[var(--primary)]/10 sm:size-64"
+              aria-hidden="true"
+            />
+          )}
 
           {/* Flat Sapphire Circular Tap Button */}
           <button
@@ -292,13 +289,16 @@ export function TasbihView() {
                   stroke-linecap="round"
                   stroke-dasharray={RING_CIRCUMFERENCE}
                   stroke-dashoffset={strokeOffset}
-                  class="transition-[stroke-dashoffset] duration-150"
+                  class="transition-[stroke-dashoffset] duration-[260ms] [transition-timing-function:var(--tq-ease-out)]"
                 />
               )}
             </svg>
 
             <div class="relative z-10 flex flex-col items-center text-center" aria-live="polite">
-              <span class="text-6xl font-bold tracking-tight tabular-nums text-[var(--foreground)]">
+              <span
+                key={activeCount}
+                class="tq-count-pop text-6xl font-bold tracking-tight tabular-nums text-[var(--foreground)]"
+              >
                 {activeCount}
               </span>
               <span class="mt-1 inline-flex items-center gap-1 text-sm font-medium text-[var(--muted-foreground)] tabular-nums">

@@ -16,6 +16,7 @@ import {
   type SearchLang,
 } from '@/lib/quran/search-logic';
 import { Badge, Button, Card, EmptyState, PageHeader } from '@/components/ui/Primitives';
+import { Segmented } from '@/components/ui/motion';
 
 const LANG_OPTIONS: Array<{ id: SearchLang; label: string }> = [
   { id: 'id', label: 'Indonesia' },
@@ -124,22 +125,13 @@ export function SearchView() {
         </div>
 
         <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="inline-flex rounded-xl bg-[var(--muted)] p-1">
-            {LANG_OPTIONS.map((opt) => (
-              <button
-                key={opt.id}
-                type="button"
-                onClick={() => setLang(opt.id)}
-                class={`rounded-lg px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
-                  lang === opt.id
-                    ? 'bg-[var(--card)] text-[var(--foreground)]'
-                    : 'text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+          <Segmented
+            size="sm"
+            ariaLabel="Bahasa terjemahan"
+            value={lang}
+            onChange={(next) => setLang(next)}
+            items={LANG_OPTIONS.map((opt) => ({ id: opt.id, label: opt.label }))}
+          />
 
           {!parsed.tooShort && !loadingIdx && (
             <span class="text-xs text-[var(--muted-foreground)] tabular-nums">

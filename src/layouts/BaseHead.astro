@@ -1,5 +1,6 @@
 ---
 import '@/styles/global.css';
+import MotionRuntime from '@/components/shell/MotionRuntime.astro';
 
 interface Props {
   title: string;
@@ -30,6 +31,7 @@ const {
 <meta property="og:site_name" content="Al-Qur'an Digital — Teras Qur'an" />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
+<MotionRuntime />
 <script is:inline>
   (function () {
     function applySavedTheme(root) {

@@ -315,9 +315,50 @@ export function LandingContent() {
   return (
     <div class="mx-auto w-full max-w-5xl overflow-x-clip border-x border-[var(--border)] bg-[var(--background)]">
       {/* HERO */}
-      <section class="px-5 py-12 sm:px-10 sm:py-16">
+      <section class="relative overflow-hidden px-5 py-12 sm:px-10 sm:py-16">
+        {/* Decorative ambience: crescent, geometry and drifting specks.
+            Purely ornamental, so it stays out of the accessibility tree. */}
+        <div class="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+          <div class="tq-ambient" style="--tq-ambient-min: 0.35; --tq-ambient-max: 0.7;"></div>
+
+          <svg
+            class="tq-crescent absolute -right-6 top-2 size-32 text-[var(--gold)] opacity-[0.13] sm:right-8 sm:size-40"
+            viewBox="0 0 100 100"
+            fill="none"
+          >
+            <path
+              d="M68 18a34 34 0 1 0 0 64 29 29 0 1 1 0-64Z"
+              fill="currentColor"
+            />
+          </svg>
+
+          <svg
+            class="tq-ornament absolute -left-16 bottom-0 size-56 text-[var(--primary)] opacity-[0.07] sm:size-72"
+            viewBox="0 0 100 100"
+            fill="none"
+          >
+            <path
+              d="M50 2 64 36 98 50 64 64 50 98 36 64 2 50 36 36Z"
+              stroke="currentColor"
+              stroke-width="1.2"
+            />
+            <path
+              d="M50 18 59 41 82 50 59 59 50 82 41 59 18 50 41 41Z"
+              stroke="currentColor"
+              stroke-width="0.9"
+            />
+            <circle cx="50" cy="50" r="6" stroke="currentColor" stroke-width="0.9" />
+          </svg>
+
+          <span class="tq-particle" style="left: 12%; top: 68%; width: 3px; height: 3px; --tq-particle-dur: 26s; --tq-particle-delay: -4s;" />
+          <span class="tq-particle" style="left: 32%; top: 82%; width: 2px; height: 2px; --tq-particle-dur: 31s; --tq-particle-delay: -12s;" />
+          <span class="tq-particle" style="left: 58%; top: 74%; width: 4px; height: 4px; --tq-particle-dur: 28s; --tq-particle-delay: -7s;" />
+          <span class="tq-particle" style="left: 76%; top: 88%; width: 2px; height: 2px; --tq-particle-dur: 34s; --tq-particle-delay: -18s;" />
+          <span class="tq-particle" style="left: 88%; top: 58%; width: 3px; height: 3px; --tq-particle-dur: 24s; --tq-particle-delay: -3s;" />
+        </div>
+
         <div class="grid items-center gap-10 lg:grid-cols-12">
-          <div class="min-w-0 lg:col-span-7">
+          <div class="relative min-w-0 lg:col-span-7" data-stagger>
             <div class="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--border)] bg-[var(--card)] px-3 py-1 text-xs font-medium text-[var(--muted-foreground)]">
               <span class="size-2 rounded-full bg-[var(--primary)]" />
               {c.badge}
@@ -362,8 +403,8 @@ export function LandingContent() {
           </div>
 
           {/* Preview Card of Al-Fatihah */}
-          <div class="min-w-0 lg:col-span-5">
-            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5">
+          <div class="min-w-0 lg:col-span-5" data-stagger>
+            <div class="rounded-2xl border border-[var(--border)] bg-[var(--card)] p-5" data-stagger-late>
               <div class="mb-4 flex items-center justify-between border-b border-[var(--border)] pb-3">
                 <div>
                   <p class="text-sm font-bold text-[var(--foreground)]">Al-Fatihah</p>

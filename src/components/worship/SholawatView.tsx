@@ -220,7 +220,7 @@ export function SholawatView() {
           <button
             type="button"
             onClick={() => updateDisplay({ showLatin: !activeDisplay.showLatin })}
-            class={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            class={`rounded-lg border px-2.5 py-1.5 tq-press text-xs font-semibold cursor-pointer ${
               activeDisplay.showLatin
                 ? 'border-[var(--primary)] bg-[var(--accent)] text-[var(--accent-foreground)]'
                 : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
@@ -231,7 +231,7 @@ export function SholawatView() {
           <button
             type="button"
             onClick={() => updateDisplay({ showTranslation: !activeDisplay.showTranslation })}
-            class={`rounded-lg border px-2.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            class={`rounded-lg border px-2.5 py-1.5 tq-press text-xs font-semibold cursor-pointer ${
               activeDisplay.showTranslation
                 ? 'border-[var(--primary)] bg-[var(--accent)] text-[var(--accent-foreground)]'
                 : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
@@ -257,7 +257,7 @@ export function SholawatView() {
           role="tab"
           aria-selected={category === 'all'}
           onClick={() => setCategory('all')}
-          class={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+          class={`rounded-xl border px-3 py-1.5 tq-press text-xs font-semibold cursor-pointer ${
             category === 'all'
               ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
               : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/50 hover:text-[var(--foreground)]'
@@ -271,7 +271,7 @@ export function SholawatView() {
           role="tab"
           aria-selected={category === 'saved'}
           onClick={() => setCategory('saved')}
-          class={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+          class={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-1.5 tq-press text-xs font-semibold cursor-pointer ${
             category === 'saved'
               ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
               : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/50 hover:text-[var(--foreground)]'
@@ -292,7 +292,7 @@ export function SholawatView() {
             role="tab"
             aria-selected={category === cat.id}
             onClick={() => setCategory(cat.id)}
-            class={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+            class={`rounded-xl border px-3 py-1.5 tq-press text-xs font-semibold cursor-pointer ${
               category === cat.id
                 ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
                 : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/50 hover:text-[var(--foreground)]'
@@ -433,7 +433,7 @@ export function SholawatView() {
                     <button
                       type="button"
                       onClick={() => handleIncrement(item)}
-                      class="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold tabular-nums text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] active:scale-[0.98] transition-all cursor-pointer"
+                      class="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--primary)] px-3 text-xs font-semibold tabular-nums text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] active:scale-[0.98] transition-[background-color,transform] duration-150 ease-[var(--tq-ease-out)] cursor-pointer"
                     >
                       {reached ? (
                         <CheckCircle2 class="size-3.5" />

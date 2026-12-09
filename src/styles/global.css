@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "@fontsource-variable/plus-jakarta-sans";
+@import "./motion.css";
 @custom-variant dark (&:where(.dark, .dark *));
 
 @font-face {
@@ -350,12 +351,4 @@ html.tq-splash-skip #tq-splash {
   contain-intrinsic-size: auto 84px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  #tq-splash,
-  #tq-splash-bar {
-    transition: none;
-  }
-  .tq-sheet-up {
-    animation: none;
-  }
-}
+/* Splash + sheet reduced-motion handling lives in motion.css */
