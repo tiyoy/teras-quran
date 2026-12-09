@@ -26,6 +26,7 @@ import { fetchQuranMeta, type JuzRef } from '@/lib/quran/api';
 import { showToast } from '@/stores/toast';
 import { AuthGateSkeleton, LoginRequired, useAuthGate } from '@/components/auth/LoginRequired';
 import { Badge, Button, Card, EmptyState, PageHeader } from '@/components/ui/Primitives';
+import { t } from '@/stores/locale';
 import { ProgressBar } from '@/components/ui/motion';
 
 /* ======================== LIST KHATAMAN ======================== */
@@ -40,13 +41,13 @@ export function KhatamanListView() {
     return (
       <div>
         <PageHeader
-          title="Khataman bersama"
-          description="Khatam Al-Qur'an bersama keluarga, komunitas, atau teman: setiap orang mengambil jatah juz."
+          title={t('page.khataman.title')}
+          description={t('page.khataman.desc')}
         />
         {gate === 'loading' ? (
           <AuthGateSkeleton />
         ) : (
-          <LoginRequired description="Masuk untuk membuat atau ikut khataman bersama." />
+          <LoginRequired description={t('khataman.loginHint')} />
         )}
       </div>
     );
@@ -70,14 +71,14 @@ export function KhatamanListView() {
   return (
     <div class="space-y-6">
       <PageHeader
-        title="Khataman bersama"
-        description="Khatam Al-Qur'an bersama keluarga, komunitas, atau teman: setiap orang mengambil jatah juz."
+        title={t('page.khataman.title')}
+        description={t('page.khataman.desc')}
       />
 
       <Card class="p-5 sm:p-6">
         <form onSubmit={onCreate} class="space-y-3">
           <label class="block text-sm font-semibold" for="khataman-name">
-            Nama khataman
+            {t('khataman.nameLabel')}
           </label>
           <input
             id="khataman-name"
@@ -86,26 +87,26 @@ export function KhatamanListView() {
             required
             value={title}
             onInput={(e) => setTitle((e.target as HTMLInputElement).value)}
-            placeholder="Misalnya: ODOJ Keluarga Bani Ahmad"
+            placeholder={t('khataman.namePlaceholder')}
             class="h-10 w-full rounded-xl border border-[var(--input)] bg-[var(--background)] px-3.5 text-sm focus:border-[var(--primary)] focus:outline-none"
           />
           <p class="text-xs text-[var(--muted-foreground)]">
-            Setelah dibuat, bagikan tautannya agar yang lain bisa ikut mengambil juz.
+            {t('khataman.nameHint')}
           </p>
           <Button type="submit" size="sm" disabled={busy || !title.trim()}>
             <Plus class="size-4" />
-            Buat khataman
+            {t('khataman.create')}
           </Button>
         </form>
       </Card>
 
       <div>
-        <h2 class="mb-3 text-sm font-semibold">Khatamanku</h2>
+        <h2 class="mb-3 text-sm font-semibold">{t('khataman.mine')}</h2>
         {groups.length === 0 ? (
           <EmptyState
             icon={<Users class="size-5" />}
-            title="Belum ikut khataman"
-            description="Buat satu grup khataman di atas, lalu bagikan tautannya kepada keluarga atau teman."
+            title={t('khataman.emptyTitle')}
+            description={t('khataman.emptyDesc')}
           />
         ) : (
           <div class="grid gap-3 sm:grid-cols-2">
@@ -118,7 +119,7 @@ export function KhatamanListView() {
                 <div class="min-w-0">
                   <p class="truncate font-semibold text-[var(--foreground)]">{g.title}</p>
                   <p class="mt-0.5 text-xs text-[var(--muted-foreground)] tabular-nums">
-                    Putaran ke-{g.round} · {g.doneCount} dari 30 juz selesai
+                    {t('khataman.groupMeta', { round: g.round, done: g.doneCount })}
                   </p>
                 </div>
                 <ArrowRight class="size-4 shrink-0 text-[var(--muted-foreground)]" />
@@ -169,13 +170,13 @@ export function KhatamanGroupView() {
           class="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--primary)] hover:underline no-underline"
         >
           <ArrowLeft class="size-3.5" />
-          Kembali ke daftar khataman
+          {t('khataman.backToList')}
         </a>
-        <PageHeader title="Khataman bersama" />
+        <PageHeader title={t('page.khataman.title')} />
         {gate === 'loading' ? (
           <AuthGateSkeleton />
         ) : (
-          <LoginRequired description="Masuk untuk membuat atau ikut khataman bersama." />
+          <LoginRequired description={t('khataman.loginHint')} />
         )}
       </div>
     );
@@ -186,16 +187,16 @@ export function KhatamanGroupView() {
     try {
       if (navigator.share) {
         await navigator.share({
-          title: group?.title || 'Khataman bersama',
-          text: `Ayo ikut khataman "${group?.title}". Ambil satu juz di sini:`,
+          title: group?.title || t('page.khataman.title'),
+          text: t('khataman.shareText', { title: group?.title ?? '' }),
           url,
         });
       } else {
         await navigator.clipboard.writeText(url);
-        showToast('Tautan khataman disalin.', { variant: 'success' });
+        showToast(t('khataman.linkCopied'), { variant: 'success' });
       }
     } catch {
-      showToast('Gagal menyalin tautan.', { variant: 'error' });
+      showToast(t('khataman.linkCopyFailed'), { variant: 'error' });
     }
   }
 
@@ -204,9 +205,7 @@ export function KhatamanGroupView() {
       const updated = await fn();
       if (updated) setGroup(updated);
     } catch (err) {
-      const msg = (err as Error)?.message === 'taken'
-        ? 'Juz ini baru saja diambil orang lain.'
-        : 'Gagal menyimpan perubahan.';
+      const msg = (err as Error)?.message === 'taken' ? t('khataman.taken') : t('khataman.saveFailed');
       showToast(msg, { variant: 'error' });
     }
   }
@@ -219,12 +218,12 @@ export function KhatamanGroupView() {
     return (
       <EmptyState
         icon={<Users class="size-5" />}
-        title="Khataman tidak ditemukan"
-        description="Tautannya mungkin salah, atau grup khataman ini sudah tidak ada."
+        title={t('khataman.notFound')}
+        description={t('khataman.notFoundDesc')}
         action={
           <Button href="/app/khataman" size="sm" variant="outline">
             <ArrowLeft class="size-4" />
-            Kembali ke Khataman
+            {t('khataman.backToKhataman')}
           </Button>
         }
       />
@@ -240,17 +239,17 @@ export function KhatamanGroupView() {
         class="inline-flex items-center gap-1.5 text-xs font-medium text-[var(--primary)] hover:underline no-underline"
       >
         <ArrowLeft class="size-3.5" />
-        Kembali ke daftar khataman
+        {t('khataman.backToList')}
       </a>
 
       <PageHeader
         title={group.title}
-        description={`Putaran ke-${group.round} · ${group.doneCount} dari 30 juz selesai (${pct}%)`}
+        description={t('page.khataman.round', { round: group.round, done: group.doneCount, pct })}
         actions={
           <>
             <Button size="sm" variant="outline" onClick={shareLink}>
               <Share2 class="size-3.5" />
-              Bagikan tautan
+              {t('khataman.share')}
             </Button>
             <Button
               size="sm"
@@ -261,25 +260,25 @@ export function KhatamanGroupView() {
               }}
             >
               <LogOut class="size-3.5" />
-              Keluar
+              {t('khataman.leave')}
             </Button>
           </>
         }
       />
 
       <Card class="p-4">
-        <ProgressBar class="h-2.5" value={pct} label="Progres khataman" />
+        <ProgressBar class="h-2.5" value={pct} label={t('khataman.progressLabel')} />
         {group.doneCount >= 30 && (
           <div class="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[var(--primary)]/30 bg-[var(--accent)] p-3.5">
             <div>
-              <p class="text-sm font-bold text-[var(--accent-foreground)]">Alhamdulillah, khatam!</p>
+              <p class="text-sm font-bold text-[var(--accent-foreground)]">{t('khataman.completeTitle')}</p>
               <p class="text-xs text-[var(--accent-foreground)]/80">
-                Ke-30 juz sudah selesai dibaca. Mulai putaran baru untuk khatam berikutnya.
+                {t('khataman.completeDesc')}
               </p>
             </div>
             <Button size="sm" onClick={() => act(() => startNextKhatamanRound(groupId))}>
               <RefreshCw class="size-3.5" />
-              Mulai putaran baru
+              {t('khataman.startNewRound')}
             </Button>
           </div>
         )}
@@ -305,24 +304,24 @@ export function KhatamanGroupView() {
             >
               <div class="mb-3 flex items-start justify-between gap-2">
                 <div>
-                  <p class="text-sm font-bold tabular-nums">Juz {juz}</p>
+                  <p class="text-sm font-bold tabular-nums">{t('khataman.juzN', { juz })}</p>
                   {ref && (
                     <p class="text-[11px] text-[var(--muted-foreground)]">
-                      Mulai {ref.surahName}:{ref.ayah}
+                      {t('khataman.startsAt', { ref: `${ref.surahName}:${ref.ayah}` })}
                     </p>
                   )}
                 </div>
                 {!slot ? (
-                  <Badge>Kosong</Badge>
+                  <Badge>{t('khataman.empty')}</Badge>
                 ) : isDone ? (
                   <Badge variant="success">
                     <Check class="size-3" />
-                    Selesai
+                    {t('khataman.done')}
                   </Badge>
                 ) : isMine ? (
-                  <Badge variant="primary">Bagianmu</Badge>
+                  <Badge variant="primary">{t('khataman.yours')}</Badge>
                 ) : (
-                  <Badge variant="gold">{slot.name || 'Pembaca'}</Badge>
+                  <Badge variant="gold">{slot.name || t('settings.readerFallback')}</Badge>
                 )}
               </div>
 
@@ -334,7 +333,7 @@ export function KhatamanGroupView() {
                     class="w-full"
                     onClick={() => act(() => claimKhatamanJuz(groupId, juz))}
                   >
-                    Ambil Juz {juz}
+                    {t('khataman.claim', { juz })}
                   </Button>
                 )}
 
@@ -347,21 +346,21 @@ export function KhatamanGroupView() {
                         href={`/app/baca/${ref.surah}?ayat=${ref.ayah}`}
                       >
                         <BookOpen class="size-3.5" />
-                        Baca
+                        {t('khataman.read')}
                       </Button>
                     )}
                     <Button
                       size="sm"
                       onClick={() => act(() => toggleKhatamanJuzDone(groupId, juz, true))}
                     >
-                      Selesai
+                      {t('khataman.done')}
                     </Button>
                     <Button
                       size="sm"
                       variant="ghost"
                       onClick={() => act(() => releaseKhatamanJuz(groupId, juz))}
                     >
-                      Lepas
+                      {t('khataman.release')}
                     </Button>
                   </>
                 )}
@@ -373,13 +372,13 @@ export function KhatamanGroupView() {
                     class="w-full"
                     onClick={() => act(() => toggleKhatamanJuzDone(groupId, juz, false))}
                   >
-                    Batal selesai
+                    {t('khataman.undoDone')}
                   </Button>
                 )}
 
                 {slot && !isMine && (
                   <p class="text-xs text-[var(--muted-foreground)]">
-                    Diambil oleh {slot.name || 'Pembaca'}
+                    {t('khataman.claimedBy', { name: slot.name || t('settings.readerFallback') })}
                   </p>
                 )}
               </div>

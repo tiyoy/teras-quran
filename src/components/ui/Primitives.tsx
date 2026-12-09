@@ -3,6 +3,7 @@ import { useEffect } from 'preact/hooks';
 import { X } from 'lucide-preact';
 import { dismissToast, toasts } from '@/stores/toast';
 import { useExitingItems, usePresence } from '@/lib/motion/use-presence';
+import { t } from '@/stores/locale';
 
 export type ButtonVariant = 'primary' | 'secondary' | 'outline' | 'ghost' | 'destructive';
 export type ButtonSize = 'sm' | 'md' | 'lg' | 'icon';
@@ -201,7 +202,7 @@ export function Modal({
           <button
             type="button"
             onClick={onClose}
-            aria-label="Tutup"
+            aria-label={t('common.close')}
             class="inline-flex size-8 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
           >
             <X class="size-4" />
@@ -311,7 +312,7 @@ export function ToastContainer() {
           <button
             type="button"
             onClick={() => dismissToast(item.id)}
-            aria-label="Tutup pemberitahuan"
+            aria-label={t('common.dismiss')}
             class="shrink-0 rounded-md p-1 text-[var(--muted-foreground)] hover:bg-[var(--muted)] cursor-pointer"
           >
             <X class="size-3.5" />

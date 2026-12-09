@@ -10,6 +10,7 @@ import {
   resendVerification,
   sendResetEmail,
 } from '@/lib/firebase/auth';
+import { t } from '@/stores/locale';
 import { authUser, initAuthListener } from '@/stores/auth';
 import { Button, Card } from '@/components/ui/Primitives';
 
@@ -32,12 +33,12 @@ function FirebaseNotice() {
       <div class="mb-4 flex gap-2.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-3.5 text-xs text-[var(--secondary-foreground)]">
         <WifiOff class="mt-0.5 size-4 shrink-0 text-[var(--primary)]" />
         <div class="space-y-1">
-          <p class="font-semibold">Sedang dalam Mode Offline</p>
+          <p class="font-semibold">{t('auth.offlineTitle')}</p>
           <p class="leading-relaxed">
-            Masuk atau membuat akun membutuhkan koneksi internet. Kamu tetap bisa langsung membaca Al-Qur&apos;an, tafsir, jadwal sholat, kiblat, dan tasbih digital tanpa internet.
+            {t('auth.offlineBody')}
           </p>
           <a href="/app/surah" class="inline-block pt-1 font-semibold text-[var(--primary)] underline">
-            Lanjut baca Al-Qur&apos;an offline →
+            {t('auth.offlineCta')}
           </a>
         </div>
       </div>
@@ -49,12 +50,12 @@ function FirebaseNotice() {
     <div class="mb-4 flex gap-2.5 rounded-xl border border-[var(--primary)]/30 bg-[var(--accent)] p-3.5 text-xs text-[var(--accent-foreground)]">
       <Info class="mt-0.5 size-4 shrink-0 text-[var(--primary)]" />
       <div class="space-y-1">
-        <p class="font-semibold">Mode Lokal Aktif (Firebase belum diisi)</p>
+        <p class="font-semibold">{t('auth.localTitle')}</p>
         <p class="leading-relaxed">
-          Salin <code class="font-mono">.env.example</code> menjadi <code class="font-mono">.env</code> dan isi kredensial Firebase kamu untuk mengaktifkan login Google/Email serta sinkronisasi cloud. Sementara ini, semua fitur tetap dapat digunakan langsung di perangkat ini.
+          {t('auth.localBody')}
         </p>
         <a href="/app" class="inline-block pt-1 font-semibold text-[var(--primary)] underline">
-          Lanjut ke aplikasi tanpa akun →
+          {t('auth.localCta')}
         </a>
       </div>
     </div>
@@ -106,7 +107,7 @@ export function LoginForm() {
     e.preventDefault();
     setError('');
     if (!email.trim()) {
-      setError('Email wajib diisi.');
+      setError(t('auth.emailRequired'));
       return;
     }
     setBusy(true);
@@ -136,9 +137,9 @@ export function LoginForm() {
   return (
     <Card class="p-6">
       <div class="mb-5">
-        <h1 class="text-xl font-bold tracking-tight">Masuk</h1>
+        <h1 class="text-xl font-bold tracking-tight">{t('auth.signInTitle')}</h1>
         <p class="mt-1 text-sm text-[var(--muted-foreground)]">
-          Lanjutkan bacaan, hafalan, dan dzikir Al-Qur&apos;an kamu.
+          {t('auth.signInSubtitle')}
         </p>
       </div>
 
@@ -158,19 +159,19 @@ export function LoginForm() {
         onClick={onGoogle}
       >
         <GoogleIcon />
-        Masuk dengan Google
+        {t('auth.googleSignIn')}
       </Button>
 
       <div class="my-4 flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
         <span class="h-px flex-1 bg-[var(--border)]" />
-        atau
+        {t('auth.or')}
         <span class="h-px flex-1 bg-[var(--border)]" />
       </div>
 
       <form onSubmit={onSubmit} class="space-y-4">
         <div>
           <label class="mb-1.5 block text-xs font-medium" for="login-email">
-            Email
+            {t('auth.email')}
           </label>
           <input
             id="login-email"
@@ -180,7 +181,7 @@ export function LoginForm() {
             required
             value={email}
             onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
-            placeholder="nama@contoh.com"
+            placeholder={t('auth.emailPlaceholder')}
             class="h-10 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)] focus:border-[var(--primary)] focus:outline-none"
           />
         </div>
@@ -188,13 +189,13 @@ export function LoginForm() {
         <div>
           <div class="mb-1.5 flex items-center justify-between">
             <label class="text-xs font-medium" for="login-password">
-              Kata sandi
+              {t('auth.password')}
             </label>
             <a
               href="/auth/reset-password"
               class="text-xs font-medium text-[var(--primary)] hover:underline"
             >
-              Lupa kata sandi?
+              {t('auth.forgotPassword')}
             </a>
           </div>
           <div class="relative">
@@ -211,7 +212,7 @@ export function LoginForm() {
             <button
               type="button"
               onClick={() => setShowPw(!showPw)}
-              aria-label={showPw ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+              aria-label={showPw ? t('auth.hidePassword') : t('auth.showPassword')}
               class="absolute top-1/2 right-2.5 -translate-y-1/2 p-1 text-[var(--muted-foreground)] cursor-pointer"
             >
               {showPw ? <EyeOff class="size-4" /> : <Eye class="size-4" />}
@@ -220,14 +221,14 @@ export function LoginForm() {
         </div>
 
         <Button type="submit" class="w-full" disabled={busy || !isFirebaseConfigured}>
-          {busy ? 'Memproses…' : 'Masuk'}
+          {busy ? t('auth.processing') : t('auth.signInTitle')}
         </Button>
       </form>
 
       <p class="mt-5 text-center text-xs text-[var(--muted-foreground)]">
-        Belum punya akun?{' '}
+        {t('auth.noAccount')}{' '}
         <a href="/auth/register" class="font-semibold text-[var(--primary)] hover:underline">
-          Buat akun
+          {t('auth.createAccount')}
         </a>
       </p>
     </Card>
@@ -249,9 +250,9 @@ export function RegisterForm() {
   async function onSubmit(e: Event) {
     e.preventDefault();
     setError('');
-    if (!name.trim()) return setError('Nama lengkap wajib diisi.');
-    if (password.length < 8) return setError('Kata sandi minimal 8 karakter.');
-    if (password !== confirm) return setError('Konfirmasi kata sandi tidak sama.');
+    if (!name.trim()) return setError(t('auth.nameRequired'));
+    if (password.length < 8) return setError(t('auth.passwordTooShort'));
+    if (password !== confirm) return setError(t('auth.passwordMismatch'));
     setBusy(true);
     try {
       await registerWithEmail(name, email, password);
@@ -279,9 +280,9 @@ export function RegisterForm() {
   return (
     <Card class="p-6">
       <div class="mb-5">
-        <h1 class="text-xl font-bold tracking-tight">Buat akun</h1>
+        <h1 class="text-xl font-bold tracking-tight">{t('auth.registerTitle')}</h1>
         <p class="mt-1 text-sm text-[var(--muted-foreground)]">
-          Simpan bacaan terakhir, favorit, catatan, hafalan, dan tasbih di semua perangkatmu.
+          {t('auth.registerSubtitle')}
         </p>
       </div>
 
@@ -301,19 +302,19 @@ export function RegisterForm() {
         onClick={onGoogle}
       >
         <GoogleIcon />
-        Daftar dengan Google
+        {t('auth.googleSignUp')}
       </Button>
 
       <div class="my-4 flex items-center gap-3 text-xs text-[var(--muted-foreground)]">
         <span class="h-px flex-1 bg-[var(--border)]" />
-        atau
+        {t('auth.or')}
         <span class="h-px flex-1 bg-[var(--border)]" />
       </div>
 
       <form onSubmit={onSubmit} class="space-y-3.5">
         <div>
           <label class="mb-1 block text-xs font-medium" for="reg-name">
-            Nama lengkap
+            {t('auth.fullName')}
           </label>
           <input
             id="reg-name"
@@ -323,7 +324,7 @@ export function RegisterForm() {
             required
             value={name}
             onInput={(e) => setName((e.target as HTMLInputElement).value)}
-            placeholder="Nama kamu"
+            placeholder={t('auth.namePlaceholder')}
             class="h-10 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm focus:border-[var(--primary)] focus:outline-none"
           />
         </div>
@@ -339,13 +340,13 @@ export function RegisterForm() {
             required
             value={email}
             onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
-            placeholder="nama@contoh.com"
+            placeholder={t('auth.emailPlaceholder')}
             class="h-10 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm focus:border-[var(--primary)] focus:outline-none"
           />
         </div>
         <div>
           <label class="mb-1 block text-xs font-medium" for="reg-pw">
-            Kata sandi (minimal 8 karakter)
+            {t('auth.passwordMin')}
           </label>
           <input
             id="reg-pw"
@@ -361,7 +362,7 @@ export function RegisterForm() {
         </div>
         <div>
           <label class="mb-1 block text-xs font-medium" for="reg-confirm">
-            Ulangi kata sandi
+            {t('auth.repeatPassword')}
           </label>
           <input
             id="reg-confirm"
@@ -376,21 +377,21 @@ export function RegisterForm() {
         </div>
 
         <Button type="submit" class="w-full" disabled={busy || !isFirebaseConfigured}>
-          {busy ? 'Membuat akun…' : 'Buat akun'}
+          {busy ? t('auth.creatingAccount') : t('auth.createAccount')}
         </Button>
       </form>
 
       <p class="mt-4 text-center text-[11px] text-[var(--muted-foreground)]">
-        Dengan mendaftar, kamu menyetujui{' '}
+        {t('auth.agreePrefix')}{' '}
         <a href="/privacy-policy" class="underline hover:text-[var(--foreground)]">
-          Kebijakan Privasi
+          {t('auth.privacyPolicy')}
         </a>{' '}
-        kami.
+        {t('auth.agreeSuffix')}
       </p>
       <p class="mt-3 text-center text-xs text-[var(--muted-foreground)]">
-        Sudah punya akun?{' '}
+        {t('auth.hasAccount')}{' '}
         <a href="/auth/login" class="font-semibold text-[var(--primary)] hover:underline">
-          Masuk
+          {t('auth.signInTitle')}
         </a>
       </p>
     </Card>
@@ -419,9 +420,9 @@ export function ResetPasswordForm() {
 
   return (
     <Card class="p-6">
-      <h1 class="text-xl font-bold tracking-tight">Atur ulang kata sandi</h1>
+      <h1 class="text-xl font-bold tracking-tight">{t('auth.resetTitle')}</h1>
       <p class="mt-1 text-sm text-[var(--muted-foreground)]">
-        Masukkan email akun kamu. Kami akan mengirim tautan untuk membuat kata sandi baru.
+        {t('auth.resetSubtitle')}
       </p>
 
       <div class="mt-4">
@@ -433,14 +434,14 @@ export function ResetPasswordForm() {
           <div class="flex items-start gap-2.5 rounded-xl border border-[var(--success)]/30 bg-[var(--success-surface)] p-3.5 text-xs text-[var(--success)]">
             <CheckCircle2 class="mt-0.5 size-4 shrink-0" />
             <div>
-              <p class="font-semibold">Periksa email kamu</p>
+              <p class="font-semibold">{t('auth.checkEmailTitle')}</p>
               <p class="mt-0.5">
-                Jika email terdaftar, tautan atur ulang sudah dikirim. Periksa kotak masuk dan folder spam kamu.
+                {t('auth.resetSentBody')}
               </p>
             </div>
           </div>
           <Button href="/auth/login" class="w-full">
-            Kembali ke halaman masuk
+            {t('auth.backToSignIn')}
           </Button>
         </div>
       ) : (
@@ -453,7 +454,7 @@ export function ResetPasswordForm() {
           )}
           <div>
             <label class="mb-1.5 block text-xs font-medium" for="reset-email">
-              Email
+              {t('auth.email')}
             </label>
             <input
               id="reset-email"
@@ -463,16 +464,16 @@ export function ResetPasswordForm() {
               required
               value={email}
               onInput={(e) => setEmail((e.target as HTMLInputElement).value)}
-              placeholder="nama@contoh.com"
+              placeholder={t('auth.emailPlaceholder')}
               class="h-10 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm focus:border-[var(--primary)] focus:outline-none"
             />
           </div>
           <Button type="submit" class="w-full" disabled={busy || !isFirebaseConfigured}>
-            {busy ? 'Mengirim…' : 'Kirim tautan'}
+            {busy ? t('auth.sending') : t('auth.sendLink')}
           </Button>
           <p class="text-center text-xs text-[var(--muted-foreground)]">
             <a href="/auth/login" class="font-medium text-[var(--primary)] hover:underline">
-              Kembali ke halaman masuk
+              {t('auth.backToSignIn')}
             </a>
           </p>
         </form>
@@ -499,10 +500,10 @@ export function VerifyEmailView() {
       if (u?.emailVerified) {
         window.location.href = '/app';
       } else {
-        setStatus('Belum terverifikasi. Cek folder spam atau kirim ulang email.');
+        setStatus(t('auth.notVerified'));
       }
     } catch {
-      setStatus('Gagal memeriksa status verifikasi.');
+      setStatus(t('auth.verifyCheckFailed'));
     } finally {
       setBusy(false);
     }
@@ -513,9 +514,9 @@ export function VerifyEmailView() {
     setStatus('');
     try {
       await resendVerification();
-      setStatus('Tautan verifikasi baru sudah dikirim.');
+      setStatus(t('auth.verifyResent'));
     } catch {
-      setStatus('Email verifikasi belum terkirim. Coba lagi sebentar lagi.');
+      setStatus(t('auth.verifySendFailed'));
     } finally {
       setBusy(false);
     }
@@ -526,10 +527,10 @@ export function VerifyEmailView() {
       <div class="mx-auto mb-3 flex size-11 items-center justify-center rounded-xl bg-[var(--accent)] text-[var(--primary)]">
         <Mail class="size-5" />
       </div>
-      <h1 class="text-xl font-bold tracking-tight">Cek email kamu</h1>
+      <h1 class="text-xl font-bold tracking-tight">{t('auth.verifyTitle')}</h1>
       <p class="mt-1.5 text-sm text-[var(--muted-foreground)]">
-        Kami mengirim tautan verifikasi ke{' '}
-        <span class="font-medium text-[var(--foreground)]">{user?.email || 'email kamu'}</span>. Buka tautan tersebut untuk mulai menyimpan data di akun.
+        {t('auth.verifySentPrefix')}{' '}
+        <span class="font-medium text-[var(--foreground)]">{user?.email || t('auth.yourEmail')}</span>{t('auth.verifySentSuffix')}
       </p>
       {status && (
         <p class="mt-3 rounded-lg bg-[var(--muted)] px-3 py-2 text-xs text-[var(--foreground)]">
@@ -538,13 +539,13 @@ export function VerifyEmailView() {
       )}
       <div class="mt-5 space-y-2">
         <Button class="w-full" disabled={busy || !user} onClick={onRecheck}>
-          Saya sudah verifikasi
+          {t('auth.iVerified')}
         </Button>
         <Button variant="outline" class="w-full" disabled={busy || !user} onClick={onResend}>
-          Kirim ulang email
+          {t('auth.resendEmail')}
         </Button>
         <Button href="/app" variant="ghost" class="w-full">
-          Lanjut tanpa verifikasi
+          {t('auth.skipVerification')}
         </Button>
       </div>
     </Card>

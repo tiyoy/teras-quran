@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { NotesView } from '@/components/personal/PersonalLibraryViews';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Catatan">
+<AppLayout title={t('pageTitle.catatan')}>
   <NotesView client:load />
 </AppLayout>

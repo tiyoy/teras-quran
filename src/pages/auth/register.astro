@@ -1,8 +1,9 @@
 ---
 import AuthLayout from '@/layouts/AuthLayout.astro';
 import { RegisterForm } from '@/components/auth/AuthForms';
+import { t } from '@/stores/locale';
 ---
 
-<AuthLayout title="Buat akun">
+<AuthLayout title={t('pageTitle.daftar')}>
   <RegisterForm client:load />
 </AuthLayout>

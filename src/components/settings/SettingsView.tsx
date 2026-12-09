@@ -83,20 +83,21 @@ import { clearLocalUserSessionData } from '@/stores/sync';
 import { AuthGateSkeleton, useAuthGate } from '@/components/auth/LoginRequired';
 import { UserAvatar } from '@/components/ui/UserAvatar';
 import { Badge, Button, Card, Modal, PageHeader, Switch } from '@/components/ui/Primitives';
+import { t } from '@/stores/locale';
 import { Segmented } from '@/components/ui/motion';
 
 type SettingsTab = 'profil' | 'akun' | 'tampilan' | 'pengingat' | 'privasi' | 'bahaya';
 
-const TABS: Array<{ id: SettingsTab; label: string; icon: typeof User }> = [
-  { id: 'profil', label: 'Profil', icon: User },
-  { id: 'akun', label: 'Akun', icon: Shield },
-  { id: 'tampilan', label: 'Tampilan', icon: Palette },
-  { id: 'pengingat', label: 'Pengingat', icon: Bell },
-  { id: 'privasi', label: 'Privasi', icon: Lock },
-  { id: 'bahaya', label: 'Zona bahaya', icon: AlertTriangle },
+const TABS: Array<{ id: SettingsTab; labelKey: string; icon: typeof User }> = [
+  { id: 'profil', labelKey: 'settings.tab.profile', icon: User },
+  { id: 'akun', labelKey: 'settings.tab.account', icon: Shield },
+  { id: 'tampilan', labelKey: 'settings.tab.display', icon: Palette },
+  { id: 'pengingat', labelKey: 'settings.tab.reminders', icon: Bell },
+  { id: 'privasi', labelKey: 'settings.tab.privacy', icon: Lock },
+  { id: 'bahaya', labelKey: 'settings.tab.danger', icon: AlertTriangle },
 ];
 
-const DAY_LABELS = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
 
 export function SettingsView() {
   const [tab, setTab] = useState<SettingsTab>('profil');
@@ -120,6 +121,7 @@ export function SettingsView() {
   const authGate = useAuthGate();
   const user = authUser.value;
   const signedIn = authGate === 'authenticated' && Boolean(user);
+  const deleteWord = locale.value === 'en' ? 'DELETE' : 'HAPUS';
   const profile = userProfile.value;
   const rs = readerSettings.value;
   const rem = reminderSettings.value;
@@ -166,7 +168,7 @@ export function SettingsView() {
       await updateDisplayName(nextName);
       await upsertUserProfile(user.uid, { displayName: nextName });
       userProfile.value = { ...(userProfile.value ?? {}), displayName: nextName };
-      showToast('Profil berhasil disimpan.', { variant: 'success' });
+      showToast(t('settings.toastProfileSaved'), { variant: 'success' });
     } catch (err) {
       showToast(mapAuthError(err), { variant: 'error' });
     } finally {
@@ -202,14 +204,14 @@ export function SettingsView() {
       a.download = `teras-quran-data-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('Data kamu sudah diunduh.', { variant: 'success' });
+      showToast(t('settings.toastDataExported'), { variant: 'success' });
     } catch {
-      showToast('Data gagal diunduh. Coba lagi.', { variant: 'error' });
+      showToast(t('settings.toastExportFailed'), { variant: 'error' });
     }
   }
 
   async function executeAccountDelete() {
-    if (confirmWord.trim() !== 'HAPUS') return;
+    if (confirmWord.trim() !== deleteWord) return;
     setDeleting(true);
     try {
       if (user) {
@@ -223,7 +225,7 @@ export function SettingsView() {
         await removeOfflineQuran().catch(() => {});
         await removeAllAudioDownloads().catch(() => {});
       }
-      showToast('Data dan akun berhasil dihapus.');
+      showToast(t('settings.toastDeleted'));
       window.location.href = '/';
     } catch (err) {
       showToast(mapAuthError(err), { variant: 'error' });
@@ -236,14 +238,14 @@ export function SettingsView() {
   return (
     <div class="space-y-6" data-stagger>
       <PageHeader
-        title="Pengaturan"
-        description="Kelola profil, keamanan akun, tampilan aplikasi, pengingat, dan privasi."
+        title={t('page.settings.title')}
+        description={t('page.settings.desc')}
       />
 
       {/* 6-Tab Pill Rail matching screenshots */}
       <Segmented
         wrap
-        ariaLabel="Bagian pengaturan"
+        ariaLabel={t('settings.sections')}
         class="rounded-2xl p-1.5"
         indicatorClass="rounded-xl"
         value={tab}
@@ -252,7 +254,7 @@ export function SettingsView() {
           const Icon = item.icon;
           return {
             id: item.id,
-            label: item.label,
+            label: t(item.labelKey),
             icon: <Icon class="size-3.5" />,
           };
         })}
@@ -271,17 +273,15 @@ export function SettingsView() {
                     TQ
                   </div>
                   <div>
-                    <p class="font-bold">Mode Tamu (Lokal)</p>
+                    <p class="font-bold">{t('settings.guestMode')}</p>
                     <p class="text-xs text-[var(--muted-foreground)]">
-                      {isFirebaseConfigured
-                        ? 'Masuk untuk menyinkronkan profil, bacaan, hafalan, dan tasbih di semua perangkat.'
-                        : 'Firebase belum dikonfigurasi (.env). Semua datamu aman tersimpan di perangkat ini.'}
+                      {isFirebaseConfigured ? t('settings.guestSignInHint') : t('settings.guestLocalHint')}
                     </p>
                   </div>
                 </div>
                 <Button href="/auth/login?redirect=%2Fapp%2Fpengaturan" size="sm">
                   <LogIn class="size-4" />
-                  Masuk akun
+                  {t('settings.signIn')}
                 </Button>
               </div>
             </Card>
@@ -291,16 +291,16 @@ export function SettingsView() {
                 <UserAvatar
                   src={userPhotoUrl.value}
                   initials={userInitials.value}
-                  alt={profile?.displayName || user?.displayName || 'Foto profil'}
+                  alt={profile?.displayName || user?.displayName || t('settings.photoAlt')}
                   class="size-16 border border-[var(--border)] text-xl font-bold"
                 />
                 <div>
-                  <p class="text-base font-bold">{profile?.displayName || user?.displayName || 'Pembaca'}</p>
+                  <p class="text-base font-bold">{profile?.displayName || user?.displayName || t('settings.readerFallback')}</p>
                   <p class="text-sm text-[var(--muted-foreground)]">{user?.email}</p>
                   {profile?.createdAt && (
                     <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">
-                      Bergabung sejak{' '}
-                      {new Intl.DateTimeFormat('id-ID', { dateStyle: 'long' }).format(
+                      {t('settings.joinedSince')}{' '}
+                      {new Intl.DateTimeFormat(locale.value === 'en' ? 'en-US' : 'id-ID', { dateStyle: 'long' }).format(
                         new Date(profile.createdAt)
                       )}
                     </p>
@@ -309,9 +309,9 @@ export function SettingsView() {
               </Card>
 
               <Card class="p-5 sm:p-6">
-                <h2 class="text-base font-semibold">Data diri</h2>
+                <h2 class="text-base font-semibold">{t('settings.profileSection')}</h2>
                 <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">
-                  Kami hanya menyimpan nama tampilan dan email akun. Kami tidak meminta data pribadi lain.
+                  {t('settings.profilePrivacyHint')}
                 </p>
 
                 <form onSubmit={saveProfile} class="mt-4 space-y-4">
@@ -345,14 +345,14 @@ export function SettingsView() {
                         class="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--muted)] px-3 text-sm text-[var(--muted-foreground)]"
                       />
                       <p class="mt-1 text-[11px] text-[var(--muted-foreground)]">
-                        Ubah email dari tab Akun.
+                        {t('settings.editEmailHint')}
                       </p>
                     </div>
                   </div>
                   <div class="flex justify-end border-t border-[var(--border)] pt-4">
                     <Button type="submit" size="sm" disabled={savingProfile || !fullName.trim()}>
                       <Save class="size-3.5" />
-                      {savingProfile ? 'Menyimpan…' : 'Simpan perubahan'}
+                      {savingProfile ? t('settings.saving') : t('settings.saveChanges')}
                     </Button>
                   </div>
                 </form>
@@ -369,15 +369,15 @@ export function SettingsView() {
             <>
               <Card class="space-y-3 p-5">
                 <div>
-                  <h2 class="text-base font-semibold">Email &amp; metode masuk</h2>
+                  <h2 class="text-base font-semibold">{t('settings.emailMethods')}</h2>
                   <p class="text-xs text-[var(--muted-foreground)]">
-                    Alamat email dan cara kamu masuk ke akun ini.
+                    {t('settings.emailMethodsHint')}
                   </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2 text-sm">
                   <span class="font-medium">{user.email}</span>
                   <Badge variant={user.emailVerified ? 'success' : 'gold'}>
-                    {user.emailVerified ? 'Terverifikasi' : 'Belum terverifikasi'}
+                    {user.emailVerified ? t('settings.verified') : t('settings.unverified')}
                   </Badge>
                 </div>
                 {!user.emailVerified && (
@@ -386,18 +386,18 @@ export function SettingsView() {
                     variant="outline"
                     onClick={async () => {
                       await resendVerification().catch(() => {});
-                      showToast('Email verifikasi sudah dikirim.', { variant: 'success' });
+                      showToast(t('settings.toastVerifySent'), { variant: 'success' });
                     }}
                   >
-                    Kirim ulang email verifikasi
+                    {t('settings.resendVerification')}
                   </Button>
                 )}
                 <div class="pt-1">
-                  <p class="text-xs text-[var(--muted-foreground)]">Metode masuk yang terhubung</p>
+                  <p class="text-xs text-[var(--muted-foreground)]">{t('settings.linkedMethods')}</p>
                   <div class="mt-1.5 flex flex-wrap gap-1.5">
                     {user.providerData.map((p) => (
                       <Badge key={p.providerId}>
-                        {p.providerId === 'google.com' ? 'Google' : 'Email & kata sandi'}
+                        {p.providerId === 'google.com' ? 'Google' : t('settings.emailPassword')}
                       </Badge>
                     ))}
                   </div>
@@ -408,23 +408,23 @@ export function SettingsView() {
                 <Card class="flex items-start gap-3 p-5 text-sm">
                   <Info class="mt-0.5 size-4 shrink-0 text-[var(--primary)]" />
                   <div>
-                    <p class="font-semibold">Akun ini masuk dengan Google</p>
+                    <p class="font-semibold">{t('settings.googleOnlyTitle')}</p>
                     <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">
-                      Akun kamu tidak memiliki kata sandi terpisah, jadi email dan kata sandi dikelola melalui akun Google kamu.
+                      {t('settings.googleOnlyBody')}
                     </p>
                   </div>
                 </Card>
               ) : (
                 <>
                   <Card class="space-y-3 p-5">
-                    <h2 class="text-sm font-semibold">Ubah email</h2>
+                    <h2 class="text-sm font-semibold">{t('settings.changeEmail')}</h2>
                     <form
                       class="flex flex-wrap gap-2"
                       onSubmit={async (e) => {
                         e.preventDefault();
                         try {
                           await requestEmailChange(newEmail);
-                          showToast('Tautan konfirmasi dikirim ke email baru.', { variant: 'success' });
+                          showToast(t('settings.toastEmailChangeSent'), { variant: 'success' });
                           setNewEmail('');
                         } catch (err) {
                           showToast(mapAuthError(err), { variant: 'error' });
@@ -436,28 +436,28 @@ export function SettingsView() {
                         name="new-email"
                         type="email"
                         autoComplete="email"
-                        aria-label="Alamat email baru"
+                        aria-label={t('settings.newEmailAria')}
                         required
                         value={newEmail}
                         onInput={(e) => setNewEmail((e.target as HTMLInputElement).value)}
-                        placeholder="email-baru@contoh.com"
+                        placeholder={t('settings.emailPlaceholder')}
                         class="h-9 flex-1 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
                       />
-                      <Button size="sm" type="submit">Kirim tautan konfirmasi</Button>
+                      <Button size="sm" type="submit">{t('settings.sendConfirmLink')}</Button>
                     </form>
                   </Card>
 
                   <Card class="space-y-3 p-5">
-                    <h2 class="text-sm font-semibold">Ubah kata sandi</h2>
+                    <h2 class="text-sm font-semibold">{t('settings.changePassword')}</h2>
                     <form
                       class="grid gap-2.5 sm:grid-cols-2"
                       onSubmit={async (e) => {
                         e.preventDefault();
-                        if (newPw.length < 8) return showToast('Minimal 8 karakter.', { variant: 'error' });
-                        if (newPw !== confirmPw) return showToast('Konfirmasi tidak sama.', { variant: 'error' });
+                        if (newPw.length < 8) return showToast(t('auth.passwordMin'), { variant: 'error' });
+                        if (newPw !== confirmPw) return showToast(t('auth.passwordMismatch'), { variant: 'error' });
                         try {
                           await changeAccountPassword(newPw);
-                          showToast('Kata sandi berhasil diubah.', { variant: 'success' });
+                          showToast(t('settings.toastPasswordChanged'), { variant: 'success' });
                           setNewPw('');
                           setConfirmPw('');
                         } catch (err) {
@@ -481,12 +481,12 @@ export function SettingsView() {
                         name="new-password"
                         type="password"
                         autoComplete="new-password"
-                        aria-label="Kata sandi baru"
+                        aria-label={t('settings.newPasswordAria')}
                         required
                         minLength={8}
                         value={newPw}
                         onInput={(e) => setNewPw((e.target as HTMLInputElement).value)}
-                        placeholder="Kata sandi baru (min. 8)"
+                        placeholder={t('settings.newPasswordPlaceholder')}
                         class="h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
                       />
                       <input
@@ -494,15 +494,15 @@ export function SettingsView() {
                         name="confirm-password"
                         type="password"
                         autoComplete="new-password"
-                        aria-label="Ulangi kata sandi baru"
+                        aria-label={t('settings.repeatNewPasswordAria')}
                         required
                         value={confirmPw}
                         onInput={(e) => setConfirmPw((e.target as HTMLInputElement).value)}
-                        placeholder="Ulangi kata sandi baru"
+                        placeholder={t('settings.repeatPasswordPlaceholder')}
                         class="h-9 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
                       />
                       <div class="sm:col-span-2">
-                        <Button size="sm" type="submit">Simpan kata sandi</Button>
+                        <Button size="sm" type="submit">{t('settings.savePassword')}</Button>
                       </div>
                     </form>
                   </Card>
@@ -513,23 +513,23 @@ export function SettingsView() {
 
           <Card class="space-y-3 p-5">
             <div>
-              <h2 class="text-base font-semibold">Data saya</h2>
+              <h2 class="text-base font-semibold">{t('settings.myData')}</h2>
               <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">
-                Unduh salinan data akunmu sebagai berkas JSON: profil, favorit, progres bacaan, hafalan, catatan, koleksi, tasbih, dan notifikasi.
+                {t('settings.exportDesc')}
               </p>
             </div>
             <Button size="sm" variant="outline" onClick={exportMyData}>
               <Download class="size-4" />
-              Unduh data saya
+              {t('settings.exportData')}
             </Button>
           </Card>
 
           {signedIn && user && (
             <Card class="space-y-3 p-5">
               <div>
-                <h2 class="text-base font-semibold">Keluar</h2>
+                <h2 class="text-base font-semibold">{t('settings.signOut')}</h2>
                 <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">
-                  Akhiri sesi di perangkat ini. Data bacaan kamu tetap tersimpan di akun.
+                  {t('settings.signOutHint')}
                 </p>
               </div>
               <Button
@@ -538,7 +538,7 @@ export function SettingsView() {
                 onClick={async () => {
                   await logoutAccount();
                   clearLocalUserSessionData();
-                  showToast('Kamu sudah keluar.');
+                  showToast(t('settings.toastSignedOut'));
                   window.location.href = '/app';
                 }}
               >
@@ -556,44 +556,44 @@ export function SettingsView() {
           {/* App Appearance */}
           <Card class="space-y-4 p-5">
             <div>
-              <h2 class="text-base font-semibold">Tampilan aplikasi</h2>
+              <h2 class="text-base font-semibold">{t('settings.displaySection')}</h2>
               <p class="text-xs text-[var(--muted-foreground)]">
-                Pengaturan ini disimpan di perangkat ini saja.
+                {t('settings.deviceOnly')}
               </p>
             </div>
 
             <div>
-              <p class="mb-2 text-xs font-semibold">Tema</p>
+              <p class="mb-2 text-xs font-semibold">{t('settings.theme')}</p>
               <div class="flex flex-wrap gap-1.5">
                 <Button
                   size="sm"
                   variant={themeMode.value === 'light' ? 'primary' : 'outline'}
                   onClick={() => setThemeMode('light')}
                 >
-                  <Sun class="size-3.5" /> Terang
+                  <Sun class="size-3.5" /> {t('settings.themeLight')}
                 </Button>
                 <Button
                   size="sm"
                   variant={themeMode.value === 'dark' ? 'primary' : 'outline'}
                   onClick={() => setThemeMode('dark')}
                 >
-                  <Moon class="size-3.5" /> Gelap
+                  <Moon class="size-3.5" /> {t('settings.themeDark')}
                 </Button>
                 <Button
                   size="sm"
                   variant={themeMode.value === 'system' ? 'primary' : 'outline'}
                   onClick={() => setThemeMode('system')}
                 >
-                  <Monitor class="size-3.5" /> Sistem
+                  <Monitor class="size-3.5" /> {t('settings.themeSystem')}
                 </Button>
               </div>
               <p class="mt-1.5 text-xs text-[var(--muted-foreground)]">
-                &ldquo;Sistem&rdquo; mengikuti pengaturan terang/gelap perangkat kamu.
+                {t('settings.themeSystemHint')}
               </p>
             </div>
 
             <div>
-              <p class="mb-2 text-xs font-semibold">Bahasa aplikasi</p>
+              <p class="mb-2 text-xs font-semibold">{t('settings.language')}</p>
               <div class="flex gap-1.5">
                 <Button
                   size="sm"
@@ -614,16 +614,16 @@ export function SettingsView() {
 
             <div class="flex items-center justify-between gap-4 border-t border-[var(--border)] pt-4">
               <div>
-                <p class="text-xs font-semibold">Kartu Langkah awal di Beranda</p>
+                <p class="text-xs font-semibold">{t('settings.onboardingCard')}</p>
                 <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">
-                  Tampilkan daftar cepat target harian dan pengingat di bagian atas Beranda.
+                  {t('settings.onboardingHint')}
                 </p>
               </div>
               <Switch
                 id="settings-show-onboarding"
                 checked={!onboardingHidden.value}
                 onChange={(show) => setOnboardingHidden(!show)}
-                label="Tampilkan kartu Langkah awal di Beranda"
+                label={t('settings.onboardingAria')}
               />
             </div>
           </Card>
@@ -631,9 +631,9 @@ export function SettingsView() {
           {/* Reading Preferences */}
           <Card class="space-y-5 p-5">
             <div>
-              <h2 class="text-base font-semibold">Preferensi bacaan</h2>
+              <h2 class="text-base font-semibold">{t('settings.readingSection')}</h2>
               <p class="text-xs text-[var(--muted-foreground)]">
-                Berlaku di semua halaman baca Al-Qur&apos;an pada perangkat ini.
+                {t('settings.readingHint')}
               </p>
             </div>
 
@@ -741,12 +741,12 @@ export function SettingsView() {
 
             <div class="flex items-start justify-between gap-4">
               <div>
-                <p class="text-sm font-medium">Warna tajwid</p>
+                <p class="text-sm font-medium">{t('settings.tajwidColors')}</p>
                 <p class="text-xs text-[var(--muted-foreground)]">
-                  Teks Arab berwarna sesuai hukum tajwid (rasm Utsmani).
+                  {t('settings.tajwidColorsDesc')}
                 </p>
                 <a href="/app/tajwid" class="text-xs font-medium text-[var(--primary)] hover:underline">
-                  Keterangan tajwid
+                  {t('settings.tajwidLegend')}
                 </a>
               </div>
               <Switch checked={rs.tajwid} onChange={(v) => updateReaderSettings({ tajwid: v })} />
@@ -755,8 +755,8 @@ export function SettingsView() {
             <div class="space-y-2.5">
               <div class="flex items-start justify-between gap-4">
                 <div>
-                  <p class="text-sm font-medium">Terjemahan</p>
-                  <p class="text-xs text-[var(--muted-foreground)]">Tampilkan arti ayat.</p>
+                  <p class="text-sm font-medium">{t('reader.translation')}</p>
+                  <p class="text-xs text-[var(--muted-foreground)]">{t('reader.translationHint')}</p>
                 </div>
                 <Switch
                   checked={rs.showTranslation}
@@ -785,8 +785,8 @@ export function SettingsView() {
 
             <div class="flex items-start justify-between gap-4">
               <div>
-                <p class="text-sm font-medium">Transliterasi</p>
-                <p class="text-xs text-[var(--muted-foreground)]">Tampilkan bacaan latin.</p>
+                <p class="text-sm font-medium">{t('reader.transliteration')}</p>
+                <p class="text-xs text-[var(--muted-foreground)]">{t('reader.transliterationHint')}</p>
               </div>
               <Switch
                 checked={rs.showTransliteration}
@@ -796,9 +796,9 @@ export function SettingsView() {
 
             <div class="flex items-start justify-between gap-4">
               <div>
-                <p class="text-sm font-medium">Sembunyikan teks Arab</p>
+                <p class="text-sm font-medium">{t('settings.hideArabic')}</p>
                 <p class="text-xs text-[var(--muted-foreground)]">
-                  Teks Arab diburamkan sampai diketuk.
+                  {t('settings.hideArabicDesc')}
                 </p>
               </div>
               <Switch
@@ -810,7 +810,7 @@ export function SettingsView() {
             <div class="border-t border-[var(--border)] pt-3">
               <Button size="sm" variant="outline" onClick={resetReaderSettings}>
                 <RotateCcw class="size-3.5" />
-                Kembalikan bawaan
+                {t('settings.resetDefaults')}
               </Button>
             </div>
           </Card>
@@ -822,9 +822,9 @@ export function SettingsView() {
                 <Smartphone class="size-4" />
               </div>
               <div>
-                <h2 class="text-base font-semibold">Pasang aplikasi (PWA)</h2>
+                <h2 class="text-base font-semibold">{t('settings.pwa')}</h2>
                 <p class="text-xs text-[var(--muted-foreground)]">
-                  Buka Teras Qur&apos;an langsung dari layar utama seperti aplikasi native, lebih cepat dan bisa diakses offline.
+                  {t('settings.pwaHint')}
                 </p>
               </div>
             </div>
@@ -832,22 +832,29 @@ export function SettingsView() {
             {isStandalonePwa.value ? (
               <div class="flex items-center gap-2 rounded-xl border border-[var(--primary)]/30 bg-[var(--accent)]/40 px-3.5 py-2.5 text-xs font-medium text-[var(--foreground)]">
                 <CheckCircle2 class="size-4 shrink-0 text-[var(--primary)]" />
-                Teras Qur&apos;an sudah terpasang dan berjalan sebagai aplikasi.
+                {t('settings.pwaInstalled')}
               </div>
             ) : canInstallPwa.value ? (
               <div>
                 <Button size="sm" onClick={() => promptPwaInstall()}>
                   <Download class="size-4" />
-                  Pasang Teras Qur&apos;an
+                  {t('settings.installApp')}
                 </Button>
               </div>
             ) : isIosSafari.value ? (
               <p class="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-xs text-[var(--muted-foreground)]">
-                Di Safari iPhone/iPad: ketuk tombol <strong class="text-[var(--foreground)]">Bagikan</strong> lalu pilih <strong class="text-[var(--foreground)]">Tambahkan ke Layar Utama</strong>.
+                {t('settings.pwaIosPrefix')}{' '}
+                <strong class="text-[var(--foreground)]">{t('settings.pwaIosShare')}</strong>{' '}
+                {t('settings.pwaIosMiddle')}{' '}
+                <strong class="text-[var(--foreground)]">{t('settings.pwaIosAdd')}</strong>.
               </p>
             ) : (
               <p class="rounded-xl border border-[var(--border)] bg-[var(--background)] px-3.5 py-2.5 text-xs text-[var(--muted-foreground)]">
-                Buka menu browser lalu pilih <strong class="text-[var(--foreground)]">Pasang aplikasi</strong> atau <strong class="text-[var(--foreground)]">Tambahkan ke layar utama</strong> untuk memasang Teras Qur&apos;an.
+                {t('settings.pwaBrowserPrefix')}{' '}
+                <strong class="text-[var(--foreground)]">{t('settings.pwaInstallApp')}</strong>{' '}
+                {t('settings.pwaOr')}{' '}
+                <strong class="text-[var(--foreground)]">{t('settings.pwaAddHome')}</strong>{' '}
+                {t('settings.pwaBrowserSuffix')}
               </p>
             )}
           </Card>
@@ -855,17 +862,17 @@ export function SettingsView() {
           {/* Al-Qur'an Offline */}
           <Card class="space-y-3 p-5">
             <div>
-              <h2 class="text-base font-semibold">Al-Qur&apos;an offline (PWA otomatis)</h2>
+              <h2 class="text-base font-semibold">{t('settings.offline')}</h2>
               <p class="text-xs text-[var(--muted-foreground)]">
-                Semua menu, halaman, dan 114 surah otomatis disimpan di latar belakang agar tetap bisa dibuka saat tidak ada internet.
+                {t('settings.offlineDesc')}
               </p>
             </div>
 
             {offJob ? (
               <div class="space-y-2">
                 <div class="flex items-center justify-between text-xs tabular-nums">
-                  <span>Menyimpan… {offJob.done} dari {offJob.total} berkas</span>
-                  <Button size="sm" variant="ghost" onClick={cancelOfflineQuran}>Batal</Button>
+                  <span>{t('settings.offlineProgress', { done: offJob.done, total: offJob.total })}</span>
+                  <Button size="sm" variant="ghost" onClick={cancelOfflineQuran}>{t('common.cancel')}</Button>
                 </div>
                 <div class="h-2 w-full overflow-hidden rounded-full bg-[var(--muted)]">
                   <div
@@ -879,14 +886,14 @@ export function SettingsView() {
                 <div class="flex items-center justify-between text-xs tabular-nums">
                   <span class="font-medium text-[var(--foreground)]">
                     {autoOfflineStatus.value.phase === 'shell'
-                      ? 'Menyimpan halaman & menu aplikasi…'
+                      ? t('settings.offlineSavingShell')
                       : autoOfflineStatus.value.phase === 'surah'
-                        ? `Menyimpan surah (${autoOfflineStatus.value.surahsCached}/114)…`
+                        ? t('settings.offlineSavingSurah', { done: autoOfflineStatus.value.surahsCached })
                         : autoOfflineStatus.value.phase === 'extra'
-                          ? 'Menyimpan indeks pencarian & tajwid…'
+                          ? t('settings.offlineSavingIndex')
                           : autoOfflineStatus.value.phase === 'tafsir'
-                            ? `Menyimpan Tafsir Kemenag RI (${autoOfflineStatus.value.tafsirCached}/114)…`
-                            : `Menyiapkan mode offline otomatis… (${autoOfflineStatus.value.surahsCached}/114 surah)`}
+                            ? t('settings.offlineSavingTafsir', { done: autoOfflineStatus.value.tafsirCached })
+                            : t('settings.offlinePreparing', { done: autoOfflineStatus.value.surahsCached })}
                   </span>
                   <span class="text-[var(--muted-foreground)]">
                     {autoOfflineStatus.value.total > 0
@@ -913,13 +920,13 @@ export function SettingsView() {
                   <span class="flex items-center gap-2 font-medium text-[var(--foreground)]">
                     <CheckCircle2 class="size-4 shrink-0 text-[var(--primary)]" />
                     <span>
-                      Offline-First siap · {Math.max(autoOfflineStatus.value.surahsCached, 114)}/114 surah, semua menu &amp; 604 halaman
+                      {t('settings.offlineReady', { cached: Math.max(autoOfflineStatus.value.surahsCached, 114) })}
                       {autoOfflineStatus.value.tafsirCached >= 114
-                        ? ' · 114/114 tafsir'
+                        ? ` · ${t('settings.offlineTafsirFull')}`
                         : autoOfflineStatus.value.tafsirCached > 0
-                          ? ` · ${autoOfflineStatus.value.tafsirCached}/114 tafsir`
+                          ? ` · ${t('settings.offlineTafsirPartial', { cached: autoOfflineStatus.value.tafsirCached })}`
                           : ''}
-                      {autoOfflineStatus.value.persisted ? ' · Penyimpanan dilindungi' : ''}
+                      {autoOfflineStatus.value.persisted ? ` · ${t('settings.offlineProtected')}` : ''}
                     </span>
                   </span>
                   <div class="flex items-center gap-1.5">
@@ -931,10 +938,10 @@ export function SettingsView() {
                         inspectOfflineStatus();
                       }}
                     >
-                      Perbarui
+                      {t('settings.offlineUpdate')}
                     </Button>
                     <Button size="sm" variant="outline" onClick={removeOfflineQuran}>
-                      Hapus
+                      {t('common.delete')}
                     </Button>
                   </div>
                 </div>
@@ -946,7 +953,7 @@ export function SettingsView() {
                   >
                     <span class="flex items-center gap-2">
                       <Download class="size-3.5 text-[var(--primary)]" />
-                      Lengkapi Tafsir Kemenag RI sekarang ({autoOfflineStatus.value.tafsirCached}/114 surah)
+                      {t('settings.completeTafsir', { cached: autoOfflineStatus.value.tafsirCached })}
                     </span>
                     <span class="text-[var(--muted-foreground)]">~11 MB</span>
                   </button>
@@ -960,41 +967,41 @@ export function SettingsView() {
               >
                 <span class="flex items-center gap-2">
                   <Download class="size-4 text-[var(--primary)]" />
-                  Simpan Al-Qur&apos;an sekarang ({autoOfflineStatus.value.surahsCached}/114 surah)
+                  {t('settings.saveQuranNow', { cached: autoOfflineStatus.value.surahsCached })}
                 </span>
-                <span class="text-xs text-[var(--muted-foreground)]">Otomatis / manual</span>
+                <span class="text-xs text-[var(--muted-foreground)]">{t('settings.autoManual')}</span>
               </button>
             )}
             <p class="text-xs text-[var(--muted-foreground)]">
-              Mencakup seluruh menu aplikasi, teks 114 surah (604 halaman), terjemahan ID/EN, warna tajwid, dan indeks pencarian. Audio murottal dapat diunduh terpisah per surah di pemutar.
+              {t('settings.offlineIncludes')}
             </p>
           </Card>
 
           {/* Audio Qari & Downloads */}
           <Card class="space-y-4 p-5">
             <div>
-              <h2 class="text-base font-semibold">Audio</h2>
+              <h2 class="text-base font-semibold">{t('settings.audio')}</h2>
               <p class="text-xs text-[var(--muted-foreground)]">
-                Qari dan unduhan disimpan di perangkat ini saja.
+                {t('settings.audioDeviceOnly')}
               </p>
             </div>
 
             <div class="flex items-start justify-between gap-4">
               <div>
-                <p class="text-sm font-medium">Ikuti ayat otomatis (Auto-scroll)</p>
+                <p class="text-sm font-medium">{t('audio.autoScroll')}</p>
                 <p class="text-xs text-[var(--muted-foreground)]">
-                  Halaman otomatis menggulir mengikuti ayat yang sedang dibacakan qari.
+                  {t('audio.autoScrollHint')}
                 </p>
               </div>
               <Switch
                 checked={audioPrefs.value.autoScroll}
                 onChange={(v) => updateAudioPrefs({ autoScroll: v })}
-                label="Ikuti ayat otomatis saat audio diputar"
+                label={t('audio.autoScrollLabel')}
               />
             </div>
 
             <div class="space-y-1.5">
-              <p class="text-xs font-semibold">Qari</p>
+              <p class="text-xs font-semibold">{t('audio.reciter')}</p>
               {RECITERS.map((r) => {
                 const selected = audioPrefs.value.reciter === r.id;
                 return (
@@ -1027,21 +1034,21 @@ export function SettingsView() {
             <div class="border-t border-[var(--border)] pt-3">
               <div class="flex items-center justify-between">
                 <div>
-                  <p class="text-xs font-semibold">Kelola unduhan audio</p>
+                  <p class="text-xs font-semibold">{t('settings.manageAudioDownloads')}</p>
                   <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">
                     {downloadedCount > 0
-                      ? `${downloadedCount} surah tersimpan offline di perangkat ini.`
-                      : 'Belum ada surah yang diunduh. Unduh lewat tombol opsi audio di pemutar.'}
+                      ? t('settings.audioSavedCount', { count: downloadedCount })
+                      : t('settings.audioNoneDownloaded')}
                   </p>
                   {freeSpaceMB !== null && (
                     <p class="mt-0.5 text-[11px] text-[var(--muted-foreground)] tabular-nums">
-                      Sisa ruang perangkat: sekitar {(freeSpaceMB / 1024).toFixed(1)} GB.
+                      {t('settings.freeSpace', { size: (freeSpaceMB / 1024).toFixed(1) })}
                     </p>
                   )}
                 </div>
                 {downloadedCount > 0 && (
                   <Button size="sm" variant="destructive" onClick={removeAllAudioDownloads}>
-                    Hapus semua
+                    {t('settings.removeAllDownloads')}
                   </Button>
                 )}
               </div>
@@ -1054,17 +1061,17 @@ export function SettingsView() {
       {tab === 'pengingat' && (
         <Card class="space-y-5 p-5 sm:p-6">
           <div>
-            <h2 class="text-base font-semibold">Pengingat harian</h2>
+            <h2 class="text-base font-semibold">{t('settings.reminders')}</h2>
             <p class="text-xs text-[var(--muted-foreground)]">
-              Ingatkan aku membaca Al-Qur&apos;an setiap hari pada waktu yang aku pilih.
+              {t('settings.reminderIntro')}
             </p>
           </div>
 
           <div class="flex items-center justify-between gap-4">
             <div>
-              <p class="text-sm font-medium">Aktifkan pengingat harian</p>
+              <p class="text-sm font-medium">{t('settings.reminderEnable')}</p>
               <p class="text-xs text-[var(--muted-foreground)]">
-                Muncul sebagai notifikasi browser dan pemberitahuan di dalam aplikasi.
+                {t('settings.reminderEnableDesc')}
               </p>
             </div>
             <Switch
@@ -1080,7 +1087,7 @@ export function SettingsView() {
             <div class="space-y-4 border-t border-[var(--border)] pt-4">
               <div>
                 <label class="mb-1.5 block text-xs font-semibold" for="rem-time">
-                  Waktu pengingat
+                  {t('settings.reminderTime')}
                 </label>
                 <input
                   id="rem-time"
@@ -1092,9 +1099,9 @@ export function SettingsView() {
               </div>
 
               <div>
-                <p class="mb-1.5 text-xs font-semibold">Hari aktif</p>
+                <p class="mb-1.5 text-xs font-semibold">{t('settings.activeDays')}</p>
                 <div class="flex flex-wrap gap-1.5">
-                  {DAY_LABELS.map((lbl, idx) => {
+                  {DAY_KEYS.map((lbl, idx) => {
                     const active = rem.days.includes(idx);
                     return (
                       <button
@@ -1112,7 +1119,7 @@ export function SettingsView() {
                             : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]'
                         }`}
                       >
-                        {lbl}
+                        {t(`day.${lbl}`)}
                       </button>
                     );
                   })}
@@ -1120,7 +1127,7 @@ export function SettingsView() {
               </div>
 
               <div class="flex items-center justify-between gap-4">
-                <span class="text-xs">Lewati jika target harian sudah tercapai</span>
+                <span class="text-xs">{t('settings.skipIfGoalMet')}</span>
                 <Switch
                   checked={rem.skipIfGoalMet}
                   onChange={(v) => updateReminderSettings({ skipIfGoalMet: v })}
@@ -1128,7 +1135,7 @@ export function SettingsView() {
               </div>
 
               <div class="flex items-center justify-between gap-4">
-                <span class="text-xs">Sertakan murajaah hafalan yang jatuh tempo</span>
+                <span class="text-xs">{t('settings.includeHifz')}</span>
                 <Switch
                   checked={rem.includeHifz}
                   onChange={(v) => updateReminderSettings({ includeHifz: v })}
@@ -1137,14 +1144,14 @@ export function SettingsView() {
 
               <Button size="sm" variant="outline" onClick={sendTestReminder}>
                 <Bell class="size-3.5" />
-                Kirim notifikasi uji
+                {t('settings.sendTestNotification')}
               </Button>
             </div>
           )}
 
           <div class="space-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--muted)]/50 p-3.5 text-xs text-[var(--muted-foreground)]">
-            <p>• Pengingat muncul saat aplikasi sedang terbuka, atau ketika aplikasi dibuka berikutnya setelah waktu pengingat.</p>
-            <p>• Pengguna iPhone/iPad: notifikasi sistem bekerja jika aplikasi dipasang ke Layar Utama (iOS 16.4+).</p>
+            <p>• {t('settings.reminderNote1')}</p>
+            <p>• {t('settings.reminderNote2')}</p>
           </div>
         </Card>
       )}
@@ -1153,33 +1160,33 @@ export function SettingsView() {
       {tab === 'privasi' && (
         <Card class="space-y-4 p-5 sm:p-6">
           <div>
-            <h2 class="text-base font-semibold">Data yang kami simpan</h2>
+            <h2 class="text-base font-semibold">{t('settings.storedData')}</h2>
             <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">
-              Hanya data yang dipakai aplikasi. Semuanya bisa kamu unduh atau hapus sendiri kapan saja.
+              {t('settings.privacyIntro')}
             </p>
           </div>
 
           <ul class="list-disc space-y-1.5 pl-5 text-sm text-[var(--foreground)]">
-            <li>Akun: email dan nama tampilan</li>
-            <li>Bacaan: bacaan terakhir, hari membaca, target harian, dan progres khatam</li>
-            <li>Hafalan: rentang ayat yang dihafal dan jadwal murajaahnya</li>
-            <li>Favorit, koleksi ayat, surah pilihan, catatan, dan pengaturan pengingat</li>
-            <li>Tasbih Digital: daftar dzikir custom beserta target dan riwayat harian</li>
-            <li>Di perangkat ini saja: tampilan, qari, lokasi sholat, dan unduhan offline</li>
+            <li>{t('settings.storedAccount')}</li>
+            <li>{t('settings.storedReading')}</li>
+            <li>{t('settings.storedHifz')}</li>
+            <li>{t('settings.storedFavourites')}</li>
+            <li>{t('settings.storedTasbih')}</li>
+            <li>{t('settings.storedDevice')}</li>
           </ul>
 
           <p class="text-xs text-[var(--muted-foreground)]">
-            Kami tidak meminta nomor telepon, tanggal lahir, alamat, atau jenis kelamin.
+            {t('settings.privacyNotRequested')}
           </p>
 
           <div class="flex flex-wrap gap-2 border-t border-[var(--border)] pt-4">
             <Button size="sm" variant="outline" onClick={exportMyData}>
               <Download class="size-3.5" />
-              Unduh data saya
+              {t('settings.exportData')}
             </Button>
             <Button size="sm" variant="outline" href="/privacy-policy">
               <FileText class="size-3.5" />
-              Kebijakan privasi
+              {t('nav.privacy')}
             </Button>
           </div>
         </Card>
@@ -1190,12 +1197,10 @@ export function SettingsView() {
         <Card class="space-y-4 p-5 sm:p-6">
           <div>
             <h2 class="text-base font-semibold">
-              {signedIn ? 'Hapus akun' : 'Hapus seluruh data lokal'}
+              {signedIn ? t('settings.deleteAccount') : t('settings.deleteLocal')}
             </h2>
             <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">
-              {signedIn
-                ? 'Menghapus akun dan seluruh data pribadimu secara permanen. Tindakan ini tidak bisa dibatalkan.'
-                : 'Menghapus seluruh data bacaan, favorit, catatan, hafalan, progres, tasbih, dan cache offline di perangkat ini.'}
+              {signedIn ? t('settings.deleteAccountHint') : t('settings.deleteLocalHint')}
             </p>
           </div>
 
@@ -1210,7 +1215,7 @@ export function SettingsView() {
             }}
           >
             <Trash2 class="size-4" />
-            {signedIn ? 'Hapus akun' : 'Hapus data perangkat'}
+            {signedIn ? t('settings.deleteAccount') : t('settings.deleteLocalButton')}
           </Button>
         </Card>
       )}
@@ -1219,17 +1224,17 @@ export function SettingsView() {
       <Modal
         open={deleteOpen}
         onClose={() => setDeleteOpen(false)}
-        title={user ? `Hapus akun · Langkah ${deleteStep} dari 3` : 'Hapus data perangkat'}
+        title={user ? t('settings.deleteTitle', { step: deleteStep }) : t('settings.deleteDeviceTitle')}
       >
         {deleteStep === 1 && (
           <div class="space-y-4 text-sm">
             <p class="text-xs text-[var(--muted-foreground)]">
-              Data berikut akan dihapus permanen dan tidak bisa dikembalikan: profil, ayat favorit, surah pilihan, catatan, koleksi, progres khatam, hafalan, riwayat tasbih, dan notifikasi.
+              {t('settings.deleteStep1Body')}
             </p>
             <div class="flex justify-end gap-2">
-              <Button size="sm" variant="outline" onClick={() => setDeleteOpen(false)}>Batal</Button>
+              <Button size="sm" variant="outline" onClick={() => setDeleteOpen(false)}>{t('common.cancel')}</Button>
               <Button size="sm" variant="destructive" onClick={() => setDeleteStep(user ? 2 : 3)}>
-                Lanjut
+                {t('settings.continue')}
               </Button>
             </div>
           </div>
@@ -1249,7 +1254,7 @@ export function SettingsView() {
             }}
           >
             <p class="text-xs text-[var(--muted-foreground)]">
-              Demi keamanan, konfirmasi identitasmu terlebih dahulu.
+              {t('settings.confirmIdentity')}
             </p>
             {hasPasswordProvider && (
               <>
@@ -1269,18 +1274,18 @@ export function SettingsView() {
                   name="current-password"
                   type="password"
                   autoComplete="current-password"
-                  aria-label="Kata sandi saat ini"
+                  aria-label={t('settings.currentPasswordAria')}
                   value={reauthPw}
                   onInput={(e) => setReauthPw((e.target as HTMLInputElement).value)}
-                  placeholder="Kata sandi saat ini"
+                  placeholder={t('settings.currentPasswordPlaceholder')}
                   class="h-10 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
                 />
               </>
             )}
             <div class="flex justify-end gap-2">
-              <Button size="sm" variant="outline" onClick={() => setDeleteStep(1)}>Kembali</Button>
+              <Button size="sm" variant="outline" onClick={() => setDeleteStep(1)}>{t('common.back')}</Button>
               <Button size="sm" type="submit">
-                {hasPasswordProvider ? 'Konfirmasi sandi' : 'Masuk ulang dengan Google'}
+                {hasPasswordProvider ? t('settings.confirmPassword') : t('settings.reauthGoogle')}
               </Button>
             </div>
           </form>
@@ -1289,17 +1294,19 @@ export function SettingsView() {
         {deleteStep === 3 && (
           <div class="space-y-4 text-sm">
             <p class="text-xs text-[var(--muted-foreground)]">
-              Ketik <strong class="text-[var(--destructive)]">HAPUS</strong> untuk mengonfirmasi penghapusan permanen.
+              {t('settings.deleteConfirmPrefix')}{' '}
+              <strong class="text-[var(--destructive)]">{deleteWord}</strong>{' '}
+              {t('settings.deleteConfirmSuffix')}
             </p>
             <input
               id="settings-confirm-delete"
               name="confirmDelete"
               type="text"
               autoComplete="off"
-              aria-label="Ketik HAPUS untuk konfirmasi"
+              aria-label={t('settings.typeDeleteAria')}
               value={confirmWord}
               onInput={(e) => setConfirmWord((e.target as HTMLInputElement).value)}
-              placeholder="Ketik HAPUS"
+              placeholder={t('settings.typeDeletePlaceholder')}
               class="h-10 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm font-semibold"
             />
             <label for="settings-clear-device" class="flex items-center gap-2 text-xs text-[var(--muted-foreground)]">
@@ -1310,17 +1317,17 @@ export function SettingsView() {
                 checked={clearDevice}
                 onChange={(e) => setClearDevice((e.target as HTMLInputElement).checked)}
               />
-              Hapus juga pengaturan &amp; data offline di perangkat ini
+              {t('settings.clearDeviceToo')}
             </label>
             <div class="flex justify-end gap-2">
-              <Button size="sm" variant="outline" onClick={() => setDeleteOpen(false)}>Batal</Button>
+              <Button size="sm" variant="outline" onClick={() => setDeleteOpen(false)}>{t('common.cancel')}</Button>
               <Button
                 size="sm"
                 variant="destructive"
-                disabled={deleting || confirmWord.trim() !== 'HAPUS'}
+                disabled={deleting || confirmWord.trim() !== deleteWord}
                 onClick={executeAccountDelete}
               >
-                {deleting ? 'Menghapus…' : 'Hapus permanen'}
+                {deleting ? t('settings.deleting') : t('settings.deletePermanent')}
               </Button>
             </div>
           </div>

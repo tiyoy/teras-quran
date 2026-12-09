@@ -8,6 +8,7 @@ import {
   updateReaderSettings,
 } from '@/stores/reader-settings';
 import { Button, Modal, Switch } from '@/components/ui/Primitives';
+import { t } from '@/stores/locale';
 
 export function ReaderSettingsSheet({
   open,
@@ -22,8 +23,8 @@ export function ReaderSettingsSheet({
     <Modal
       open={open}
       onClose={onClose}
-      title="Tampilan bacaan"
-      description="Ukuran teks Arab, Latin, terjemahan, warna tajwid, dan mode hafalan."
+      title={t('reader.sheetTitle')}
+      description={t('reader.sheetDesc')}
     >
       <div class="space-y-5 text-sm">
         {/* Live Preview */}
@@ -51,7 +52,7 @@ export function ReaderSettingsSheet({
             >
               {s.translationLang === 'en'
                 ? 'In the name of Allah, the Entirely Merciful, the Especially Merciful.'
-                : 'Dengan nama Allah Yang Maha Pengasih, Maha Penyayang.'}
+                : t('reader.basmalahTranslation')}
             </p>
           )}
         </div>
@@ -61,7 +62,7 @@ export function ReaderSettingsSheet({
           <div>
             <div class="mb-1.5 flex items-center justify-between">
               <label for="reader-arabic-size" class="font-medium">
-                Ukuran teks Arab
+                {t('reader.arabicSize')}
               </label>
               <span class="text-xs font-semibold tabular-nums text-[var(--primary)]">
                 {s.arabicSize}px
@@ -84,7 +85,7 @@ export function ReaderSettingsSheet({
           <div>
             <div class="mb-1.5 flex items-center justify-between">
               <label for="reader-latin-size" class="font-medium">
-                Ukuran teks Latin
+                {t('reader.latinSize')}
               </label>
               <span class="text-xs font-semibold tabular-nums text-[var(--primary)]">
                 {s.latinSize}px
@@ -107,7 +108,7 @@ export function ReaderSettingsSheet({
           <div>
             <div class="mb-1.5 flex items-center justify-between">
               <label for="reader-translation-size" class="font-medium">
-                Ukuran teks Terjemahan
+                {t('reader.translationSize')}
               </label>
               <span class="text-xs font-semibold tabular-nums text-[var(--primary)]">
                 {s.translationSize}px
@@ -133,21 +134,21 @@ export function ReaderSettingsSheet({
         {/* Tajwid */}
         <div class="flex items-start justify-between gap-4">
           <div>
-            <p class="font-medium">Warna tajwid</p>
+            <p class="font-medium">{t('reader.tajwid')}</p>
             <p class="text-xs text-[var(--muted-foreground)]">
-              Teks Arab berwarna sesuai 12 hukum tajwid (rasm Utsmani).
+              {t('reader.tajwidHint')}
             </p>
             <a
               href="/app/tajwid"
               class="mt-1 inline-block text-xs font-medium text-[var(--primary)] hover:underline"
             >
-              Pelajari keterangan tajwid →
+              {t('reader.learnTajwid')}
             </a>
           </div>
           <Switch
             checked={s.tajwid}
             onChange={(v) => updateReaderSettings({ tajwid: v })}
-            label="Warna tajwid"
+            label={t('reader.tajwid')}
           />
         </div>
 
@@ -155,13 +156,13 @@ export function ReaderSettingsSheet({
         <div class="space-y-2.5">
           <div class="flex items-start justify-between gap-4">
             <div>
-              <p class="font-medium">Terjemahan</p>
-              <p class="text-xs text-[var(--muted-foreground)]">Tampilkan arti ayat.</p>
+              <p class="font-medium">{t('reader.translation')}</p>
+              <p class="text-xs text-[var(--muted-foreground)]">{t('reader.translationHint')}</p>
             </div>
             <Switch
               checked={s.showTranslation}
               onChange={(v) => updateReaderSettings({ showTranslation: v })}
-              label="Tampilkan terjemahan"
+              label={t('reader.translationLabel')}
             />
           </div>
           {s.showTranslation && (
@@ -187,35 +188,35 @@ export function ReaderSettingsSheet({
         {/* Transliteration */}
         <div class="flex items-start justify-between gap-4">
           <div>
-            <p class="font-medium">Transliterasi</p>
-            <p class="text-xs text-[var(--muted-foreground)]">Tampilkan bacaan latin.</p>
+            <p class="font-medium">{t('reader.transliteration')}</p>
+            <p class="text-xs text-[var(--muted-foreground)]">{t('reader.transliterationHint')}</p>
           </div>
           <Switch
             checked={s.showTransliteration}
             onChange={(v) => updateReaderSettings({ showTransliteration: v })}
-            label="Tampilkan transliterasi"
+            label={t('reader.transliterationLabel')}
           />
         </div>
 
         {/* Hide Arabic / Hifz Mode */}
         <div class="flex items-start justify-between gap-4">
           <div>
-            <p class="font-medium">Sembunyikan teks Arab (Mode hafalan)</p>
+            <p class="font-medium">{t('reader.hideArabic')}</p>
             <p class="text-xs text-[var(--muted-foreground)]">
-              Teks Arab diburamkan sampai diketuk untuk melatih hafalan.
+              {t('reader.hideArabicHint')}
             </p>
           </div>
           <Switch
             checked={s.hideArabic}
             onChange={(v) => updateReaderSettings({ hideArabic: v })}
-            label="Sembunyikan teks Arab"
+            label={t('reader.hideArabicLabel')}
           />
         </div>
 
         <div class="border-t border-[var(--border)] pt-3">
           <Button size="sm" variant="outline" onClick={resetReaderSettings}>
             <RotateCcw class="size-3.5" />
-            Kembalikan bawaan
+            {t('reader.resetDefaults')}
           </Button>
         </div>
       </div>

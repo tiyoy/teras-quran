@@ -9,6 +9,7 @@ import {
 import { DEFAULT_CITY } from '@/data/cities-id';
 import { userLocation, type SavedLocation } from '@/stores/location';
 import { Badge, Button, Card, PageHeader } from '@/components/ui/Primitives';
+import { locale, t } from '@/stores/locale';
 import { LocationBar } from './LocationBar';
 
 const SSR_LOCATION: SavedLocation = {
@@ -22,6 +23,7 @@ const SSR_LOCATION: SavedLocation = {
 };
 
 export function QiblaView() {
+  const numLocale = locale.value === 'en' ? 'en-US' : 'id-ID';
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -76,8 +78,8 @@ export function QiblaView() {
   return (
     <div class="space-y-5">
       <PageHeader
-        title="Kiblat"
-        description="Arah Ka'bah dihitung secara lokal dari koordinat lokasimu."
+        title={t('page.qibla.title')}
+        description={t('page.qibla.desc')}
       />
 
       <LocationBar />
@@ -93,7 +95,7 @@ export function QiblaView() {
               viewBox="0 0 240 240"
               class="size-full transition-transform duration-150"
               style={{ transform: `rotate(${dialRotation}deg)` }}
-              aria-label={`Kompas: kiblat ${Math.round(bearing)} derajat dari utara`}
+              aria-label={t('qibla.compassAria', { degrees: Math.round(bearing) })}
             >
               {/* Outer circle */}
               <circle
@@ -163,36 +165,36 @@ export function QiblaView() {
             {sensorStatus === 'idle' && (
               <Button size="sm" onClick={enableCompass}>
                 <Compass class="size-4" />
-                Aktifkan kompas perangkat
+                {t('qibla.enableCompass')}
               </Button>
             )}
             {sensorStatus === 'active' && heading === null && (
               <p class="text-xs text-[var(--muted-foreground)]">
-                Menunggu sensor kompas… (kompas langsung hanya aktif di perangkat dengan magnetometer).
+                {t('qibla.waitingSensor')}
               </p>
             )}
             {sensorStatus === 'active' && delta !== null && (
               <div class="space-y-1">
                 <Badge variant={facingQibla ? 'success' : 'primary'}>
                   {facingQibla
-                    ? 'Kamu menghadap kiblat'
+                    ? t('qibla.facing')
                     : delta > 0
-                      ? `Putar ke kanan ${Math.round(delta)}°`
-                      : `Putar ke kiri ${Math.round(Math.abs(delta))}°`}
+                      ? t('qibla.turnRight', { deg: Math.round(delta) })
+                      : t('qibla.turnLeft', { deg: Math.round(Math.abs(delta)) })}
                 </Badge>
                 <p class="text-xs text-[var(--muted-foreground)] tabular-nums">
-                  Ponsel menghadap {Math.round(heading!)}°
+                  {t('qibla.phoneHeading', { deg: Math.round(heading!) })}
                 </p>
               </div>
             )}
             {sensorStatus === 'denied' && (
               <p class="text-xs text-[var(--destructive)]">
-                Izin sensor gerak ditolak. Gunakan sudut derajat di samping dengan kompas biasa.
+                {t('qibla.motionDenied')}
               </p>
             )}
             {sensorStatus === 'unsupported' && (
               <p class="text-xs text-[var(--muted-foreground)]">
-                Kompas tidak tersedia di perangkat ini. Gunakan sudut derajat di samping dengan kompas biasa.
+                {t('qibla.compassUnavailable')}
               </p>
             )}
           </div>
@@ -202,33 +204,33 @@ export function QiblaView() {
         <div class="space-y-4 lg:col-span-5">
           <Card class="p-5">
             <p class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
-              Arah kiblat
+              {t('qibla.heading')}
             </p>
             <p class="mt-2 text-4xl font-bold tracking-tight tabular-nums text-[var(--foreground)]">
               {bearing.toFixed(1)}°
             </p>
             <p class="mt-1 text-xs text-[var(--muted-foreground)]">
-              dari utara sejati, searah jarum jam
+              {t('qibla.bearingNote')}
             </p>
             <div class="mt-4 border-t border-[var(--border)] pt-3 text-sm">
-              <span class="text-[var(--muted-foreground)]">Jarak ke Ka&apos;bah: </span>
-              <strong class="tabular-nums">{distanceKm.toLocaleString('id-ID')} km</strong>
+              <span class="text-[var(--muted-foreground)]">{t('qibla.distanceTo')}</span>
+              <strong class="tabular-nums">{distanceKm.toLocaleString(numLocale)} km</strong>
             </div>
           </Card>
 
           <Card class="space-y-2.5 p-5 text-xs leading-relaxed text-[var(--muted-foreground)]">
             <p class="flex items-center gap-1.5 font-semibold text-[var(--foreground)]">
               <Info class="size-4 text-[var(--primary)]" />
-              Tips akurasi kompas
+              {t('qibla.tipsTitle')}
             </p>
             <p>
-              • Jika arah terasa meleset, kalibrasi kompas dengan menggerakkan ponsel membentuk angka 8.
+              • {t('qibla.tip1')}
             </p>
             <p>
-              • Jauhkan ponsel dari benda logam, magnet, atau casing bermagnet saat menggunakan kompas.
+              • {t('qibla.tip2')}
             </p>
             <p>
-              • Derajat dihitung dari utara sejati menggunakan rumus lingkaran besar (great-circle) ke Ka&apos;bah (21,4225° LU, 39,8262° BT).
+              • {t('qibla.tip3')}
             </p>
           </Card>
         </div>

@@ -26,6 +26,7 @@ import {
   type ShareSize,
   type ShareStyle,
 } from '@/lib/quran/share-image';
+import { t } from '@/stores/locale';
 import { getTranslationText, readerSettings } from '@/stores/reader-settings';
 import { currentAyah, isPlaying, playAyah } from '@/stores/audio-player';
 import {
@@ -208,9 +209,9 @@ export function AyahCard({
     const text = `${ayah.ar}\n\n${ayah.tr}\n\n"${translation}"\n— QS. ${surahName}: ${ayah.n} (Teras Qur'an)`;
     try {
       await navigator.clipboard.writeText(text);
-      showToast('Ayat disalin.', { variant: 'success' });
+      showToast(t('ayah.copied'), { variant: 'success' });
     } catch {
-      showToast('Tidak bisa menyalin ayat.', { variant: 'error' });
+      showToast(t('ayah.copyFailed'), { variant: 'error' });
     }
     setMenuOpen(false);
   }
@@ -235,7 +236,7 @@ export function AyahCard({
     a.href = sharePreviewUrl;
     a.download = `teras-quran-${ayah.surahId}-${ayah.n}.png`;
     a.click();
-    showToast('Gambar diunduh.', { variant: 'success' });
+    showToast(t('ayah.imageDownloaded'), { variant: 'success' });
   }
 
   return (
@@ -263,11 +264,11 @@ export function AyahCard({
             <span>·</span>
             <span>Hizb {formatHizb(ayah.hizb)}</span>
           </div>
-          {isLastRead && <Badge variant="primary">Bacaan terakhir</Badge>}
+          {isLastRead && <Badge variant="primary">{t('ayah.lastRead')}</Badge>}
           {ayah.sajda && (
             <Badge variant="gold">
               <Sparkles class="size-3" />
-              Ayat sajdah
+              {t('ayah.sajdah')}
             </Badge>
           )}
           {existingNote && (
@@ -289,8 +290,8 @@ export function AyahCard({
           <button
             type="button"
             onClick={() => playAyah(ayah, queue ?? [ayah], surahName)}
-            aria-label={playingThis ? 'Jeda audio' : 'Putar audio'}
-            title={playingThis ? 'Jeda audio' : 'Putar audio'}
+            aria-label={playingThis ? t('reader.pauseAudio') : t('ayah.playAudio')}
+            title={playingThis ? t('reader.pauseAudio') : t('ayah.playAudio')}
             class={`inline-flex size-8 items-center justify-center rounded-lg transition-colors cursor-pointer ${
               playingThis
                 ? 'bg-[var(--primary)] text-[var(--primary-foreground)]'
@@ -303,8 +304,8 @@ export function AyahCard({
           <button
             type="button"
             onClick={() => toggleFavoriteAyah(ayah.i, ayah.surahId, ayah.n)}
-            aria-label={fav ? 'Hapus dari favorit' : 'Tambah ke favorit'}
-            title={fav ? 'Hapus dari favorit' : 'Tambah ke favorit'}
+            aria-label={fav ? t('ayah.unfavorite') : t('ayah.favorite')}
+            title={fav ? t('ayah.unfavorite') : t('ayah.favorite')}
             class={`inline-flex size-8 items-center justify-center rounded-lg transition-colors cursor-pointer ${
               fav
                 ? 'text-[var(--destructive)] bg-[var(--destructive-surface)]'
@@ -323,7 +324,7 @@ export function AyahCard({
                 return !prev;
               });
             }}
-            aria-label="Aksi lainnya"
+            aria-label={t('ayah.moreActions')}
             aria-expanded={menuOpen}
             class="inline-flex size-8 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
           >
@@ -361,7 +362,7 @@ export function AyahCard({
                   class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-[var(--muted)] dark:hover:bg-[var(--border)] cursor-pointer"
                 >
                   <Bookmark class="size-4 text-[var(--primary)]" />
-                  Tandai bacaan terakhir
+                  {t('ayah.markLastRead')}
                 </button>
                 <a
                   href={`/app/tafsir?surah=${ayah.surahId}&ayat=${ayah.n}`}
@@ -369,7 +370,7 @@ export function AyahCard({
                   class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-[var(--foreground)] hover:bg-[var(--muted)] dark:hover:bg-[var(--border)] no-underline"
                 >
                   <BookOpen class="size-4 text-[var(--muted-foreground)]" />
-                  Buka tafsir
+                  {t('ayah.openTafsir')}
                 </a>
                 <button
                   type="button"
@@ -381,7 +382,7 @@ export function AyahCard({
                   class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-[var(--muted)] dark:hover:bg-[var(--border)] cursor-pointer"
                 >
                   <NotebookPen class="size-4 text-[var(--muted-foreground)]" />
-                  Catatan
+                  {t('ayah.note')}
                 </button>
                 <button
                   type="button"
@@ -392,7 +393,7 @@ export function AyahCard({
                   class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-[var(--muted)] dark:hover:bg-[var(--border)] cursor-pointer"
                 >
                   <FolderPlus class="size-4 text-[var(--muted-foreground)]" />
-                  Tambah ke koleksi
+                  {t('ayah.addToCollection')}
                 </button>
                 <button
                   type="button"
@@ -405,7 +406,7 @@ export function AyahCard({
                   class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-[var(--muted)] dark:hover:bg-[var(--border)] cursor-pointer"
                 >
                   <BookHeart class="size-4 text-[var(--muted-foreground)]" />
-                  Tandai hafalan
+                  {t('ayah.markHifz')}
                 </button>
                 <div class="my-1 h-px bg-[var(--border)]" />
                 <button
@@ -414,7 +415,7 @@ export function AyahCard({
                   class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-[var(--muted)] dark:hover:bg-[var(--border)] cursor-pointer"
                 >
                   <Copy class="size-4 text-[var(--muted-foreground)]" />
-                  Salin ayat
+                  {t('ayah.copyVerse')}
                 </button>
                 <button
                   type="button"
@@ -422,7 +423,7 @@ export function AyahCard({
                   class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-[var(--muted)] dark:hover:bg-[var(--border)] cursor-pointer"
                 >
                   <Share2 class="size-4 text-[var(--muted-foreground)]" />
-                  Bagikan teks
+                  {t('ayah.shareText')}
                 </button>
                 <button
                   type="button"
@@ -433,7 +434,7 @@ export function AyahCard({
                   class="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left hover:bg-[var(--muted)] dark:hover:bg-[var(--border)] cursor-pointer"
                 >
                   <ImageIcon class="size-4 text-[var(--muted-foreground)]" />
-                  Bagikan gambar
+                  {t('ayah.shareImage')}
                 </button>
               </div>
             </>
@@ -450,7 +451,7 @@ export function AyahCard({
           }
         }}
         class={`relative ${settings.hideArabic ? 'cursor-pointer select-none' : ''}`}
-        title={settings.hideArabic ? 'Ketuk untuk menampilkan teks Arab' : undefined}
+        title={settings.hideArabic ? t('reader.tapToReveal') : undefined}
       >
         <p
           dir="rtl"
@@ -521,19 +522,19 @@ export function AyahCard({
       <Modal
         open={noteOpen}
         onClose={() => setNoteOpen(false)}
-        title={`Catatan · ${surahName}:${ayah.n}`}
-        description="Hanya kamu yang bisa melihat catatan ini."
+        title={t('lib.noteTitle', { ref: `${surahName}:${ayah.n}` })}
+        description={t('ayah.noteDialogDesc')}
       >
         <div class="space-y-3">
           <textarea
             id={`ayah-note-${ayah.i}`}
             name="ayahNote"
-            aria-label="Catatan ayat"
+            aria-label={t('ayah.noteAria')}
             rows={5}
             maxLength={2000}
             value={noteDraft}
             onInput={(e) => setNoteDraft((e.target as HTMLTextAreaElement).value)}
-            placeholder="Tulis renungan, pelajaran, atau pengingat tentang ayat ini…"
+            placeholder={t('ayah.notePlaceholder')}
             class="w-full rounded-xl border border-[var(--input)] bg-[var(--background)] p-3 text-sm text-[var(--foreground)] focus:border-[var(--primary)] focus:outline-none"
           />
           <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
@@ -548,7 +549,7 @@ export function AyahCard({
                     setNoteOpen(false);
                   }}
                 >
-                  Hapus
+                  {t('common.delete')}
                 </Button>
               )}
               <Button
@@ -558,7 +559,7 @@ export function AyahCard({
                   setNoteOpen(false);
                 }}
               >
-                Simpan catatan
+                {t('ayah.saveNote')}
               </Button>
             </div>
           </div>
@@ -569,13 +570,13 @@ export function AyahCard({
       <Modal
         open={colOpen}
         onClose={() => setColOpen(false)}
-        title="Tambah ke koleksi"
-        description={`Pilih koleksi untuk QS. ${surahName}:${ayah.n}`}
+        title={t('ayah.addToCollection')}
+        description={t('ayah.collectionDialogDesc', { ref: `QS. ${surahName}:${ayah.n}` })}
       >
         <div class="space-y-4">
           {collections.value.length === 0 ? (
             <p class="text-sm text-[var(--muted-foreground)]">
-              Belum ada koleksi. Buat koleksi pertamamu di bawah.
+              {t('ayah.noCollections')}
             </p>
           ) : (
             <div class="space-y-1.5">
@@ -595,7 +596,7 @@ export function AyahCard({
                     <span>
                       {col.name}{' '}
                       <span class="text-xs text-[var(--muted-foreground)]">
-                        ({col.ayahIds.length} ayat)
+                        ({t('common.ayahCount', { count: col.ayahIds.length })})
                       </span>
                     </span>
                     {checked && <Check class="size-4 text-[var(--primary)]" />}
@@ -619,16 +620,16 @@ export function AyahCard({
             <input
               id={`ayah-new-col-${ayah.i}`}
               name="newCollectionName"
-              aria-label="Nama koleksi baru"
+              aria-label={t('lib.newCollectionName')}
               type="text"
               maxLength={60}
               value={newColName}
               onInput={(e) => setNewColName((e.target as HTMLInputElement).value)}
-              placeholder="Nama koleksi baru (mis. Doa)"
+              placeholder={t('ayah.newCollectionPlaceholder')}
               class="h-9 flex-1 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm focus:border-[var(--primary)] focus:outline-none"
             />
             <Button size="sm" type="submit" disabled={!newColName.trim()}>
-              Buat
+              {t('lib.create')}
             </Button>
           </form>
         </div>
@@ -638,13 +639,13 @@ export function AyahCard({
       <Modal
         open={hifzOpen}
         onClose={() => setHifzOpen(false)}
-        title="Tandai hafalan"
-        description={`Pilih rentang ayat ${surahName} yang sudah kamu hafal.`}
+        title={t('ayah.markHifz')}
+        description={t('ayah.hifzDialogDesc', { surah: surahName })}
       >
         <div class="space-y-4">
           <div class="grid grid-cols-2 gap-3">
             <label class="text-xs font-medium text-[var(--muted-foreground)]">
-              Dari ayat
+              {t('ayah.hifzFrom')}
               <input
                 id={`ayah-hifz-from-${ayah.i}`}
                 name="hifzFrom"
@@ -657,7 +658,7 @@ export function AyahCard({
               />
             </label>
             <label class="text-xs font-medium text-[var(--muted-foreground)]">
-              Sampai ayat
+              {t('ayah.hifzTo')}
               <input
                 id={`ayah-hifz-to-${ayah.i}`}
                 name="hifzTo"
@@ -672,12 +673,12 @@ export function AyahCard({
           </div>
           <p class="text-xs text-[var(--muted-foreground)]">
             {hifzFrom <= hifzTo && hifzFrom >= 1 && hifzTo <= maxSurahAyah
-              ? `${hifzTo - hifzFrom + 1} ayat. Murajaah pertama dijadwalkan besok.`
-              : `Pilih ayat 1 sampai ${maxSurahAyah} dengan ayat awal tidak melebihi ayat akhir.`}
+              ? t('ayah.hifzRangeOk', { count: hifzTo - hifzFrom + 1 })
+              : t('ayah.hifzRangeInvalid', { max: maxSurahAyah })}
           </p>
           <div class="flex justify-end gap-2">
             <Button variant="outline" size="sm" onClick={() => setHifzOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button
               size="sm"
@@ -687,7 +688,7 @@ export function AyahCard({
                 setHifzOpen(false);
               }}
             >
-              Simpan hafalan
+              {t('ayah.saveHifz')}
             </Button>
           </div>
         </div>
@@ -697,13 +698,13 @@ export function AyahCard({
       <Modal
         open={shareOpen}
         onClose={() => setShareOpen(false)}
-        title="Bagikan sebagai gambar"
-        description="Gambar dibuat langsung di perangkatmu tanpa diunggah ke server."
+        title={t('ayah.shareImageTitle')}
+        description={t('ayah.shareImageDesc')}
       >
         <div class="space-y-4">
           <div class="flex flex-wrap gap-3 text-xs">
             <div class="space-y-1">
-              <p class="font-medium text-[var(--muted-foreground)]">Gaya</p>
+              <p class="font-medium text-[var(--muted-foreground)]">{t('ayah.shareStyle')}</p>
               <div class="flex gap-1">
                 {(['terang', 'gelap', 'polos'] as ShareStyle[]).map((st) => (
                   <Button
@@ -712,28 +713,28 @@ export function AyahCard({
                     variant={shareStyle === st ? 'primary' : 'outline'}
                     onClick={() => setShareStyle(st)}
                   >
-                    {st[0].toUpperCase() + st.slice(1)}
+                    {t(`ayah.style.${st}`)}
                   </Button>
                 ))}
               </div>
             </div>
 
             <div class="space-y-1">
-              <p class="font-medium text-[var(--muted-foreground)]">Ukuran</p>
+              <p class="font-medium text-[var(--muted-foreground)]">{t('ayah.shareSize')}</p>
               <div class="flex gap-1">
                 <Button
                   size="sm"
                   variant={shareSize === 'square' ? 'primary' : 'outline'}
                   onClick={() => setShareSize('square')}
                 >
-                  Persegi
+                  {t('ayah.shareSquare')}
                 </Button>
                 <Button
                   size="sm"
                   variant={shareSize === 'story' ? 'primary' : 'outline'}
                   onClick={() => setShareSize('story')}
                 >
-                  Story
+                  {t('ayah.shareStory')}
                 </Button>
               </div>
             </div>
@@ -751,7 +752,7 @@ export function AyahCard({
                   if (v || shareTr) setShareAr(v);
                 }}
               />
-              Arab
+              {t('common.arabic')}
             </label>
             <label class="inline-flex items-center gap-1.5">
               <input
@@ -761,7 +762,7 @@ export function AyahCard({
                 checked={shareLat}
                 onChange={(e) => setShareLat((e.target as HTMLInputElement).checked)}
               />
-              Latin
+              {t('common.latin')}
             </label>
             <label class="inline-flex items-center gap-1.5">
               <input
@@ -774,17 +775,17 @@ export function AyahCard({
                   if (v || shareAr) setShareTr(v);
                 }}
               />
-              Terjemahan
+              {t('common.translation')}
             </label>
           </div>
 
           <div class="flex items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--muted)]/50 p-3">
             {shareBusy || !sharePreviewUrl ? (
-              <p class="py-12 text-xs text-[var(--muted-foreground)]">Menyiapkan gambar…</p>
+              <p class="py-12 text-xs text-[var(--muted-foreground)]">{t('ayah.preparingImage')}</p>
             ) : (
               <img
                 src={sharePreviewUrl}
-                alt={`Pratinjau gambar QS. ${surahName}:${ayah.n}`}
+                alt={t('ayah.previewAlt', { ref: `QS. ${surahName}:${ayah.n}` })}
                 class="max-h-72 rounded-lg border border-[var(--border)] object-contain"
               />
             )}
@@ -792,11 +793,11 @@ export function AyahCard({
 
           <div class="flex justify-end gap-2">
             <Button variant="outline" size="sm" onClick={() => setShareOpen(false)}>
-              Tutup
+              {t('common.close')}
             </Button>
             <Button size="sm" disabled={!sharePreviewUrl} onClick={downloadShareImage}>
               <Download class="size-4" />
-              Unduh gambar
+              {t('ayah.downloadImage')}
             </Button>
           </div>
         </div>

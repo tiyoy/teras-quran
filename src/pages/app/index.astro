@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { DashboardView } from '@/components/quran/DashboardView';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Beranda">
+<AppLayout title={t('pageTitle.beranda')}>
   <DashboardView client:load />
 </AppLayout>

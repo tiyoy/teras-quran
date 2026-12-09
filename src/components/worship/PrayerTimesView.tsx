@@ -11,6 +11,7 @@ import { formatHijriDate, getRamadanStatus, HIJRI_OFFSETS } from '@/lib/worship/
 import { DEFAULT_CITY } from '@/data/cities-id';
 import { setHijriOffset, userLocation, type SavedLocation } from '@/stores/location';
 import { Button, Card, PageHeader } from '@/components/ui/Primitives';
+import { locale, t } from '@/stores/locale';
 import { LocationBar } from './LocationBar';
 
 const SSR_LOCATION: SavedLocation = {
@@ -23,29 +24,30 @@ const SSR_LOCATION: SavedLocation = {
   hijriOffset: 0,
 };
 
-const PRAYER_META: Array<{ key: PrayerName; label: string; icon: typeof Sun }> = [
-  { key: 'imsak', label: 'Imsak', icon: Moon },
-  { key: 'fajr', label: 'Subuh', icon: Sunrise },
-  { key: 'sunrise', label: 'Terbit', icon: Sun },
-  { key: 'dhuhr', label: 'Dzuhur', icon: Sun },
-  { key: 'asr', label: 'Ashar', icon: Sun },
-  { key: 'maghrib', label: 'Maghrib', icon: Sunset },
-  { key: 'isha', label: 'Isya', icon: Moon },
+const PRAYER_META: Array<{ key: PrayerName; labelKey: string; icon: typeof Sun }> = [
+  { key: 'imsak', labelKey: 'prayer.imsak', icon: Moon },
+  { key: 'fajr', labelKey: 'prayer.fajr', icon: Sunrise },
+  { key: 'sunrise', labelKey: 'prayer.sunrise', icon: Sun },
+  { key: 'dhuhr', labelKey: 'prayer.dhuhr', icon: Sun },
+  { key: 'asr', labelKey: 'prayer.asr', icon: Sun },
+  { key: 'maghrib', labelKey: 'prayer.maghrib', icon: Sunset },
+  { key: 'isha', labelKey: 'prayer.isha', icon: Moon },
 ];
 
-const DAY_SHORT_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'] as const;
+const DAY_SHORT_KEYS = ['day.sun', 'day.mon', 'day.tue', 'day.wed', 'day.thu', 'day.fri', 'day.sat'] as const;
 
 function formatCountdown(ms: number): string {
   const totalMin = Math.max(0, Math.floor(ms / 60_000));
-  if (totalMin < 1) return 'kurang dari 1 menit';
+  if (totalMin < 1) return t('prayer.lessThanMinute');
   const h = Math.floor(totalMin / 60);
   const m = totalMin % 60;
-  if (h === 0) return `${m} menit`;
-  if (m === 0) return `${h} jam`;
-  return `${h} jam ${m} menit`;
+  if (h === 0) return t('prayer.minutes', { m });
+  if (m === 0) return t('prayer.hours', { h });
+  return t('prayer.hoursMinutes', { h, m });
 }
 
 export function PrayerTimesView() {
+  const numLocale = locale.value === 'en' ? 'en-US' : 'id-ID';
   const [now, setNow] = useState(() => new Date());
   const [mounted, setMounted] = useState(false);
 
@@ -68,14 +70,15 @@ export function PrayerTimesView() {
 
   const hijriToday = mounted ? formatHijriDate(now, loc.hijriOffset, 'id', loc.timezone, 'long') : '—';
   const ramadan = mounted ? getRamadanStatus(now, loc.hijriOffset, loc.timezone) : null;
-  const nextLabel = next ? (PRAYER_META.find((p) => p.key === next.name)?.label ?? next.name) : '—';
+  const nextLabelKey = PRAYER_META.find((p) => p.key === next?.name)?.labelKey;
+  const nextLabel = nextLabelKey ? t(nextLabelKey) : (next?.name ?? '—');
   const todayNum = mounted ? now.getDate() : -1;
 
   return (
     <div class="space-y-5">
       <PageHeader
-        title="Jadwal sholat"
-        description="Waktu sholat dan imsak dihitung langsung di perangkatmu mengikuti kriteria Kemenag RI."
+        title={t('page.prayer.title')}
+        description={t('page.prayer.desc')}
       />
 
       <LocationBar />
@@ -85,7 +88,7 @@ export function PrayerTimesView() {
         <Card class="p-5">
           <div class="flex items-center justify-between">
             <p class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
-              Sholat berikutnya
+              {t('prayer.nextPrayer')}
             </p>
             <Clock class="size-4 text-[var(--primary)]" />
           </div>
@@ -94,27 +97,27 @@ export function PrayerTimesView() {
           </p>
           <p class="mt-1 text-xs text-[var(--muted-foreground)]">
             {next
-              ? `${next.isTomorrow ? `${nextLabel} besok, ` : ''}dalam ${formatCountdown(next.diffMs)}`
-              : 'Menghitung jadwal sholat…'}
+              ? t('prayer.countdown', { label: next.isTomorrow ? t('prayer.tomorrowPrefix', { label: nextLabel }) : nextLabel, time: formatCountdown(next.diffMs) })
+              : t('prayer.calculating')}
           </p>
         </Card>
 
         <Card class="p-5">
           <p class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
-            Tanggal Hijriah
+            {t('prayer.hijriDate')}
           </p>
           <p class="mt-2 text-xl font-bold tracking-tight">{hijriToday}</p>
           {ramadan && (
             <p class="mt-1 text-xs font-medium text-[var(--gold-ink)] dark:text-[var(--gold)]">
               {ramadan.kind === 'during'
-                ? `Hari ke-${ramadan.day} Ramadan ${ramadan.year} H`
+                ? t('prayer.ramadanDay', { day: ramadan.day, year: ramadan.year })
                 : ramadan.days === 1
-                  ? `Ramadan ${ramadan.year} H dimulai besok`
-                  : `${ramadan.days} hari menuju Ramadan ${ramadan.year} H`}
+                  ? t('prayer.ramadanTomorrow', { year: ramadan.year })
+                  : t('prayer.ramadanCountdown', { days: ramadan.days, year: ramadan.year })}
             </p>
           )}
           <div class="mt-3 flex flex-wrap items-center gap-1">
-            <span class="mr-1 text-[11px] text-[var(--muted-foreground)]">Koreksi:</span>
+            <span class="mr-1 text-[11px] text-[var(--muted-foreground)]">{t('prayer.hijriCorrection')}</span>
             {HIJRI_OFFSETS.map((off) => (
               <Button
                 key={off}
@@ -133,9 +136,9 @@ export function PrayerTimesView() {
       {/* Today's 7 Times */}
       <Card class="p-5">
         <div class="mb-3 flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-          <h2 class="text-sm font-semibold">Jadwal sholat hari ini</h2>
+          <h2 class="text-sm font-semibold">{t('prayer.todaySchedule')}</h2>
           <span class="text-xs text-[var(--muted-foreground)]">
-            {mounted ? new Intl.DateTimeFormat('id-ID', { dateStyle: 'full' }).format(now) : '—'}
+            {mounted ? new Intl.DateTimeFormat(numLocale, { dateStyle: 'full' }).format(now) : '—'}
           </span>
         </div>
         <div class="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
@@ -158,7 +161,7 @@ export function PrayerTimesView() {
                     }`}
                   />
                   <div class="min-w-0">
-                    <p class="truncate text-sm font-medium leading-tight">{item.label}</p>
+                    <p class="truncate text-sm font-medium leading-tight">{t(item.labelKey)}</p>
                     {isNext && (
                       <span class="mt-1 inline-block rounded bg-[var(--primary)]/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--primary)]">
                         Berikutnya
@@ -179,8 +182,7 @@ export function PrayerTimesView() {
       <Card class="overflow-hidden">
         <div class="border-b border-[var(--border)] px-5 py-4">
           <h2 class="text-sm font-semibold">
-            Jadwal bulan{' '}
-            {mounted ? new Intl.DateTimeFormat('id-ID', { month: 'long', year: 'numeric' }).format(now) : 'ini'}
+            {t('prayer.monthSchedule', { month: mounted ? new Intl.DateTimeFormat(numLocale, { month: 'long', year: 'numeric' }).format(now) : '' })}
           </h2>
         </div>
         <div class="overflow-x-auto">
@@ -197,14 +199,14 @@ export function PrayerTimesView() {
             </colgroup>
             <thead class="border-b border-[var(--border)] bg-[var(--muted)]/60 text-[var(--muted-foreground)]">
               <tr>
-                <th class="py-2.5 pl-5 pr-3 text-left font-semibold">Tanggal</th>
-                <th class="px-2 py-2.5 text-center font-semibold">Imsak</th>
-                <th class="px-2 py-2.5 text-center font-semibold">Subuh</th>
-                <th class="px-2 py-2.5 text-center font-semibold">Terbit</th>
-                <th class="px-2 py-2.5 text-center font-semibold">Dzuhur</th>
-                <th class="px-2 py-2.5 text-center font-semibold">Ashar</th>
-                <th class="px-2 py-2.5 text-center font-semibold">Maghrib</th>
-                <th class="py-2.5 pl-2 pr-5 text-center font-semibold">Isya</th>
+                <th class="py-2.5 pl-5 pr-3 text-left font-semibold">{t('prayer.colDate')}</th>
+                <th class="px-2 py-2.5 text-center font-semibold">{t('prayer.imsak')}</th>
+                <th class="px-2 py-2.5 text-center font-semibold">{t('prayer.fajr')}</th>
+                <th class="px-2 py-2.5 text-center font-semibold">{t('prayer.sunrise')}</th>
+                <th class="px-2 py-2.5 text-center font-semibold">{t('prayer.dhuhr')}</th>
+                <th class="px-2 py-2.5 text-center font-semibold">{t('prayer.asr')}</th>
+                <th class="px-2 py-2.5 text-center font-semibold">{t('prayer.maghrib')}</th>
+                <th class="py-2.5 pl-2 pr-5 text-center font-semibold">{t('prayer.isha')}</th>
               </tr>
             </thead>
             <tbody class="divide-y divide-[var(--border)]">
@@ -232,7 +234,7 @@ export function PrayerTimesView() {
                               : 'text-[var(--muted-foreground)]'
                           }
                         >
-                          {DAY_SHORT_ID[row.date.getDay()]}
+                          {t(DAY_SHORT_KEYS[row.date.getDay()])}
                         </span>
                       </span>
                     </td>
@@ -266,7 +268,7 @@ export function PrayerTimesView() {
       </Card>
 
       <p class="text-xs leading-relaxed text-[var(--muted-foreground)]">
-        Dihitung di perangkatmu dengan kriteria Kemenag RI: Subuh 20°, Isya 18°, Ashar mazhab Syafi&apos;i, ihtiyat 2 menit, dan imsak 10 menit sebelum Subuh.
+        {t('prayer.methodNote')}
       </p>
     </div>
   );

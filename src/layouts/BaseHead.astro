@@ -1,18 +1,34 @@
 ---
 import '@/styles/global.css';
 import MotionRuntime from '@/components/shell/MotionRuntime.astro';
+import { DICT } from '@/data/i18n';
 
 interface Props {
   title: string;
   description?: string;
+  localizedTitle?: string;
 }
 
 const {
   title,
+  localizedTitle: localizedTitleProp,
   description = "Baca Al-Qur'an 30 juz dengan teks Arab, latin, terjemahan, tafsir Kemenag RI, audio murottal per ayat, jadwal murajaah hafalan, jadwal sholat, kiblat, dan tasbih digital. Gratis, tanpa akun.",
 } = Astro.props;
----
 
+const SEP = ' \u00B7 Al-Qur\'an Digital \u2014 Teras Qur\'an';
+const SEP_EN = ' \u00B7 Digital Qur\'an \u2014 Teras Qur\'an';
+const hasSuffix = title.endsWith(SEP);
+const baseTitle = hasSuffix ? title.slice(0, -SEP.length) : title;
+const reverseKeys: Record<string, string> = {};
+for (const [key, value] of Object.entries(DICT.id)) {
+  if (!(value in reverseKeys)) reverseKeys[value] = key;
+}
+const lookupEn = (value: string): string => {
+  const key = reverseKeys[value];
+  return key ? DICT.en[key] ?? value : value;
+};
+const localizedTitle = localizedTitleProp ?? `${lookupEn(baseTitle)}${hasSuffix ? SEP_EN : ''}`;
+---
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
 <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
@@ -25,7 +41,8 @@ const {
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="Teras Qur'an" />
 <meta name="application-name" content="Teras Qur'an" />
-<title>{title}</title>
+<title data-tq-title-base>{title}</title>
+{localizedTitle && <title data-tq-title-localized hidden>{localizedTitle}</title>}
 <meta name="description" content={description} />
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Al-Qur'an Digital — Teras Qur'an" />
@@ -47,6 +64,26 @@ const {
       } catch (e) {}
     }
 
+    function applySavedLocale(root) {
+      try {
+        var raw = localStorage.getItem('tq:locale');
+        var value = raw ? JSON.parse(raw) : 'id';
+        (root || document.documentElement).lang = value === 'en' ? 'en' : 'id';
+      } catch (e) {}
+    }
+
+    function applyLocalizedTitle() {
+      try {
+        var raw = localStorage.getItem('tq:locale');
+        var en = (raw ? JSON.parse(raw) : 'id') === 'en';
+        var base = document.querySelector('title[data-tq-title-base]');
+        var localized = document.querySelector('title[data-tq-title-localized]');
+        if (!base || !localized) return;
+        base.toggleAttribute('hidden', en);
+        localized.toggleAttribute('hidden', !en);
+      } catch (e) {}
+    }
+
     function applySplashSkip(root) {
       try {
         if (sessionStorage.getItem('tq:splash-seen') === '1') {
@@ -56,17 +93,22 @@ const {
     }
 
     applySavedTheme();
+    applySavedLocale();
     applySplashSkip();
+    applyLocalizedTitle();
 
     document.addEventListener('astro:before-swap', function (ev) {
       if (ev && ev.newDocument && ev.newDocument.documentElement) {
         applySavedTheme(ev.newDocument.documentElement);
+        applySavedLocale(ev.newDocument.documentElement);
         ev.newDocument.documentElement.classList.add('tq-splash-skip');
       }
     });
 
     document.addEventListener('astro:after-swap', function () {
       applySavedTheme();
+      applySavedLocale();
+      applyLocalizedTitle();
       applySplashSkip();
     });
 

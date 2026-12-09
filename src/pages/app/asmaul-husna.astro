@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { AsmaulHusnaView } from '@/components/worship/AsmaulHusnaView';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Asmaul Husna — 99 Nama Allah">
+<AppLayout title={t('pageTitle.asmaul')}>
   <AsmaulHusnaView client:load />
 </AppLayout>

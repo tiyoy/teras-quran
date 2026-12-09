@@ -37,6 +37,7 @@ import { getTranslationText } from '@/stores/reader-settings';
 import { Badge, Button, Card } from '@/components/ui/Primitives';
 import { CountUp, ProgressBar, ProgressRing } from '@/components/ui/motion';
 import { GettingStartedCard } from './GettingStartedCard';
+import { locale, t } from '@/stores/locale';
 
 const SSR_LOCATION: SavedLocation = {
   name: DEFAULT_CITY.name,
@@ -48,32 +49,32 @@ const SSR_LOCATION: SavedLocation = {
   hijriOffset: 0,
 };
 
-const PRAYER_LABELS: Record<PrayerName, string> = {
-  imsak: 'Imsak',
-  fajr: 'Subuh',
-  sunrise: 'Terbit',
-  dhuhr: 'Dzuhur',
-  asr: 'Ashar',
-  maghrib: 'Maghrib',
-  isha: 'Isya',
+const PRAYER_LABEL_KEYS: Record<PrayerName, string> = {
+  imsak: 'prayer.imsak',
+  fajr: 'prayer.fajr',
+  sunrise: 'prayer.sunrise',
+  dhuhr: 'prayer.dhuhr',
+  asr: 'prayer.asr',
+  maghrib: 'prayer.maghrib',
+  isha: 'prayer.isha',
 };
 
 function getGreeting(): string {
   const h = new Date().getHours();
-  if (h < 11) return 'Selamat pagi';
-  if (h < 15) return 'Selamat siang';
-  if (h < 18) return 'Selamat sore';
-  return 'Selamat malam';
+  if (h < 11) return t('greeting.morning');
+  if (h < 15) return t('greeting.midday');
+  if (h < 18) return t('greeting.afternoon');
+  return t('greeting.evening');
 }
 
 function formatCountdown(ms: number): string {
   const mins = Math.max(0, Math.floor(ms / 60_000));
-  if (mins < 1) return 'kurang dari 1 menit';
+  if (mins < 1) return t('dash.lessThanMinute');
   const h = Math.floor(mins / 60);
   const m = mins % 60;
-  if (h === 0) return `${m} menit`;
-  if (m === 0) return `${h} jam`;
-  return `${h} jam ${m} menit`;
+  if (h === 0) return t('dash.minutes', { m });
+  if (m === 0) return t('dash.hours', { h });
+  return t('dash.hoursMinutes', { h, m });
 }
 
 export function DashboardView() {
@@ -85,13 +86,13 @@ export function DashboardView() {
   useEffect(() => {
     setMounted(true);
     initAuthListener();
-    const t = setInterval(() => setNow(new Date()), 30_000);
+    const timer = setInterval(() => setNow(new Date()), 30_000);
     fetchQuranMeta().then((m) => setSurahs(m.surahs)).catch(() => {});
     const dailyId = getDailyAyahGlobalId();
     fetchAyahsByGlobalIds([dailyId])
       .then((list) => setDailyAyah(list[0] ?? null))
       .catch(() => {});
-    return () => clearInterval(t);
+    return () => clearInterval(timer);
   }, []);
 
   const name = mounted
@@ -129,7 +130,9 @@ export function DashboardView() {
         const key = addDaysToDateKey(todayKey, i - 6);
         const [y, m, d] = key.split('-').map(Number);
         const dt = new Date(y, m - 1, d);
-        const dayLabel = new Intl.DateTimeFormat('id-ID', { weekday: 'short' }).format(dt);
+        const dayLabel = new Intl.DateTimeFormat(locale.value === 'en' ? 'en-US' : 'id-ID', {
+          weekday: 'short',
+        }).format(dt);
         const log = readingDays.value[key];
         return { key, dayLabel, count: log?.ayahCount ?? 0, met: log?.goalMet ?? false, isToday: i === 6 };
       })
@@ -148,11 +151,11 @@ export function DashboardView() {
       {/* Header Greeting */}
       <div>
         <h1 class="text-2xl font-bold tracking-tight">
-          {mounted ? getGreeting() : 'Assalamu\u2019alaikum'}
+          {mounted ? getGreeting() : t('dash.assalam')}
           {name ? `, ${name}` : ''}
         </h1>
         <p class="mt-0.5 text-sm text-[var(--muted-foreground)]">
-          Semoga hari ini penuh keberkahan bersama Al-Qur&apos;an.
+          {t('dash.blessing')}
         </p>
       </div>
 
@@ -168,34 +171,37 @@ export function DashboardView() {
             </div>
             <div>
               <p class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
-                Lanjutkan membaca
+                {t('dash.continue')}
               </p>
               <p class="mt-0.5 text-lg font-bold tabular-nums text-[var(--foreground)]">
-                {lrSurah?.name ?? `Surah ${lr.surahId}`} · Ayat {lr.ayahNumber}
-                {lrTotalAyahs > 0 ? ` dari ${lrTotalAyahs}` : ''}
+                {t('dash.surahVerse', {
+                  surah: lrSurah?.name ?? t('common.surah', { number: lr.surahId }),
+                  ayah: lr.ayahNumber,
+                })}
+                {lrTotalAyahs > 0 ? ` ${t('dash.ofTotal', { total: lrTotalAyahs })}` : ''}
               </p>
               <p class="text-xs text-[var(--muted-foreground)] tabular-nums">
-                Juz {lr.juz} · Halaman {lr.page}
+                {t('dash.juzPage', { juz: lr.juz, page: lr.page })}
               </p>
             </div>
           </div>
           <Button href={`/app/baca/${lr.surahId}?ayat=${lr.ayahNumber}`} size="sm">
-            Lanjutkan dari sini
+            {t('dash.continueHere')}
             <ArrowRight class="size-3.5" />
           </Button>
         </Card>
       ) : (
         <Card key="dash-start" class="p-5">
-          <p class="text-sm font-semibold">Mulai membaca</p>
+          <p class="text-sm font-semibold">{t('common.startReading')}</p>
           <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">
-            Belum ada bacaan terakhir. Pilih salah satu surah berikut atau buka daftar lengkap.
+            {t('dash.startHint')}
           </p>
           <div class="mt-3 flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" href="/app/baca/1">Al-Fatihah</Button>
             <Button size="sm" variant="secondary" href="/app/baca/36">Yasin</Button>
             <Button size="sm" variant="secondary" href="/app/baca/67">Al-Mulk</Button>
             <Button size="sm" variant="secondary" href="/app/baca/78">Juz 30</Button>
-            <Button size="sm" variant="outline" href="/app/surah">Semua surah →</Button>
+            <Button size="sm" variant="outline" href="/app/surah">{t('dash.allSurahs')}</Button>
           </div>
         </Card>
       )}
@@ -205,21 +211,21 @@ export function DashboardView() {
         <a href="/app/progres" class="no-underline">
           <Card interactive class="h-full p-4 hover:border-[var(--primary)]">
             <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-              <span>Bacaan hari ini</span>
+              <span>{t('dash.todayReading')}</span>
               <TrendingUp class="size-4 text-[var(--primary)]" />
             </div>
             <p class="mt-2 text-2xl font-bold tabular-nums text-[var(--foreground)]">
               <CountUp value={todayCount} />
               <span class="ml-1 text-xs font-normal text-[var(--muted-foreground)]">
-                {targetAyahs > 0 ? `/ ${targetAyahs} ayat` : 'ayat'}
+                {targetAyahs > 0 ? t('dash.ofTargetAyat', { target: targetAyahs }) : t('dash.ayatWord')}
               </span>
             </p>
             <p class="mt-1 text-xs text-[var(--muted-foreground)]">
               {todayGoalMet
-                ? 'Target hari ini tercapai'
+                ? t('dash.goalMet')
                 : targetAyahs > 0
-                  ? `${Math.max(0, targetAyahs - todayCount)} ayat lagi`
-                  : 'Belum ada target harian'}
+                  ? t('dash.remaining', { count: Math.max(0, targetAyahs - todayCount) })
+                  : t('dash.noTarget')}
             </p>
             {targetAyahs > 0 && (
               <ProgressBar
@@ -228,7 +234,7 @@ export function DashboardView() {
                 max={targetAyahs}
                 trackClass="h-1.5 rounded-full bg-[var(--muted)]"
                 fillClass={todayGoalMet ? 'bg-[var(--success)]' : 'bg-[var(--primary)]'}
-                label="Progres bacaan hari ini"
+                label={t('dash.todayProgress')}
               />
             )}
           </Card>
@@ -237,15 +243,15 @@ export function DashboardView() {
         <a href="/app/progres" class="no-underline">
           <Card interactive class="h-full p-4 hover:border-[var(--primary)]">
             <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-              <span>Hari beruntun</span>
+              <span>{t('dash.streak')}</span>
               <Flame class="size-4 text-[var(--primary)]" />
             </div>
             <p class="mt-2 text-2xl font-bold tabular-nums text-[var(--foreground)]">
               <CountUp value={streakVal} />
-              <span class="ml-1 text-xs font-normal text-[var(--muted-foreground)]">hari</span>
+              <span class="ml-1 text-xs font-normal text-[var(--muted-foreground)]">{t('dash.dayUnit')}</span>
             </p>
             <p class="mt-1 text-xs text-[var(--muted-foreground)]">
-              Terpanjang {bestStreakVal} hari
+              {t('dash.longest', { count: bestStreakVal })}
             </p>
           </Card>
         </a>
@@ -253,21 +259,21 @@ export function DashboardView() {
         <a href="/app/hafalan" class="no-underline">
           <Card interactive class="h-full p-4 hover:border-[var(--primary)]">
             <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-              <span>{dueHifzCount > 0 ? 'Murajaah hari ini' : 'Hafalan'}</span>
+              <span>{dueHifzCount > 0 ? t('dash.reviewToday') : t('dash.hifzTitle')}</span>
               <BookHeart class="size-4 text-[var(--primary)]" />
             </div>
             <p class="mt-2 text-2xl font-bold tabular-nums text-[var(--foreground)]">
               <CountUp value={dueHifzCount > 0 ? dueHifzCount : hifzAyahTotal} />
               <span class="ml-1 text-xs font-normal text-[var(--muted-foreground)]">
-                {dueHifzCount > 0 ? 'jatuh tempo' : 'ayat dihafal'}
+                {dueHifzCount > 0 ? t('dash.due') : t('dash.ayahMemorized')}
               </span>
             </p>
             <p class="mt-1 text-xs text-[var(--muted-foreground)]">
               {dueHifzCount > 0
-                ? 'Siap diulang hari ini'
+                ? t('dash.readyReview')
                 : hifzAyahTotal > 0
-                  ? 'Tidak ada murajaah hari ini'
-                  : 'Tandai ayat yang dihafal'}
+                  ? t('dash.noReview')
+                  : t('dash.markMemorized')}
             </p>
           </Card>
         </a>
@@ -275,11 +281,11 @@ export function DashboardView() {
         <a href="/app/sholat" class="no-underline">
           <Card interactive class="h-full p-4 hover:border-[var(--primary)]">
             <div class="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
-              <span>Sholat berikutnya</span>
+              <span>{t('dash.nextPrayer')}</span>
               <Clock class="size-4 text-[var(--primary)]" />
             </div>
             <p class="mt-2 flex flex-wrap items-baseline gap-x-1.5 text-2xl font-bold tabular-nums text-[var(--foreground)]">
-              <span>{nextPrayer ? PRAYER_LABELS[nextPrayer.name] : '—'}</span>
+              <span>{nextPrayer ? t(PRAYER_LABEL_KEYS[nextPrayer.name]) : '—'}</span>
               <span class="text-base font-semibold text-[var(--primary)]">
                 {nextPrayer ? formatPrayerClock(nextPrayer.time, loc.timezone) : '--:--'}
               </span>
@@ -288,7 +294,7 @@ export function DashboardView() {
               {nextPrayer ? (
                 <>
                   <span key={formatCountdown(nextPrayer.diffMs)} class="tq-tick inline-block">
-                    dalam {formatCountdown(nextPrayer.diffMs)}
+                    {t('dash.within', { time: formatCountdown(nextPrayer.diffMs) })}
                   </span>
                   { ` · ${loc.name}` }
                 </>
@@ -305,13 +311,13 @@ export function DashboardView() {
         <Card class="p-5 lg:col-span-7">
           <div class="mb-4 flex items-center justify-between">
             <div>
-              <h2 class="text-sm font-semibold">Minggu ini</h2>
+              <h2 class="text-sm font-semibold">{t('dash.thisWeek')}</h2>
               <p class="text-xs text-[var(--muted-foreground)]">
-                {sum7 > 0 ? `${sum7} ayat dalam 7 hari terakhir` : 'Belum ada bacaan dalam 7 hari terakhir'}
+                {sum7 > 0 ? t('dash.weekSum', { count: sum7 }) : t('dash.weekEmpty')}
               </p>
             </div>
             <a href="/app/progres" class="text-xs font-semibold text-[var(--primary)] hover:underline">
-              Detail →
+              {t('dash.detail')}
             </a>
           </div>
           <div class="grid h-28 grid-cols-7 items-end gap-2">
@@ -321,7 +327,7 @@ export function DashboardView() {
                 <div key={idx} class="flex h-full flex-col items-center justify-end gap-1.5">
                   <div class="flex w-full flex-1 items-end">
                     <div
-                      title={`${d.dayLabel}: ${d.count} ayat`}
+                      title={t('dash.barTitle', { day: d.dayLabel, count: d.count })}
                       style={{ height: d.count > 0 ? `${pct}%` : '6px', animationDelay: `${idx * 45}ms` }}
                       class={`tq-bar w-full rounded-t-md ${
                         d.met
@@ -352,10 +358,10 @@ export function DashboardView() {
             <div class="flex items-center justify-between">
               <Badge variant="primary">
                 <CircleDot class="size-3" />
-                Tasbih Digital
+                {t('dash.tasbihBadge')}
               </Badge>
               <span class="text-xs text-[var(--muted-foreground)] tabular-nums">
-                Hari ini: <CountUp value={tasbihToday} />×
+                {t('dash.tasbihToday')} <CountUp value={tasbihToday} />×
               </span>
             </div>
             <p class="mt-3 text-base font-bold text-[var(--foreground)]">
@@ -372,16 +378,16 @@ export function DashboardView() {
                 max={tasbihPreset.target > 0 ? tasbihPreset.target : Math.max(tasbihCount, 1)}
                 size={38}
                 stroke={3.5}
-                label="Progres dzikir aktif"
+                label={t('dash.ringLabel')}
               />
               <p class="min-w-0 text-xs text-[var(--muted-foreground)] tabular-nums">
-                Hitungan aktif: <CountUp value={tasbihCount} />
-                {tasbihPreset.target > 0 ? ` / ${tasbihPreset.target}` : ' (tanpa batas)'}
+                {t('dash.activeCount')} <CountUp value={tasbihCount} />
+                {tasbihPreset.target > 0 ? ` / ${tasbihPreset.target}` : ` ${t('dash.noLimit')}`}
               </p>
             </div>
           </div>
           <Button href="/app/tasbih" size="sm" variant="secondary" class="mt-4 w-full">
-            Lanjutkan dzikir
+            {t('dash.continueDhikr')}
             <ArrowRight class="size-3.5" />
           </Button>
         </Card>
@@ -393,10 +399,10 @@ export function DashboardView() {
           <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <p class="text-xs font-semibold uppercase tracking-wider text-[var(--primary)]">
-                Ayat hari ini
+                {t('dash.dailyAyah')}
               </p>
               <p class="text-xs text-[var(--muted-foreground)]">
-                QS. {dailySurah.name} · Ayat {dailyAyah.n}
+                {t('dash.surahVerse', { surah: dailySurah.name, ayah: dailyAyah.n })}
               </p>
             </div>
             <div class="flex items-center gap-1.5">
@@ -406,7 +412,7 @@ export function DashboardView() {
                 onClick={() => playAyah(dailyAyah, [dailyAyah], dailySurah.name)}
               >
                 <Play class="size-3.5" />
-                Putar
+                {t('dash.play')}
               </Button>
               <Button
                 size="sm"
@@ -420,7 +426,7 @@ export function DashboardView() {
                 />
               </Button>
               <Button size="sm" href={`/app/baca/${dailyAyah.surahId}?ayat=${dailyAyah.n}`}>
-                Buka
+                {t('dash.open')}
               </Button>
             </div>
           </div>
@@ -436,14 +442,14 @@ export function DashboardView() {
       {/* Personal & Explore Quick Links */}
       <div class="grid gap-4 sm:grid-cols-2">
         <Card class="p-5">
-          <h2 class="mb-3 text-sm font-semibold">Milikku</h2>
+          <h2 class="mb-3 text-sm font-semibold">{t('dash.mine')}</h2>
           <div class="grid grid-cols-2 gap-2 text-xs">
             <a
               href="/app/favorit"
               class="tq-lift tq-press flex items-center justify-between rounded-xl border border-[var(--border)] p-3 text-[var(--foreground)] hover:border-[var(--primary)] no-underline"
             >
               <span class="flex items-center gap-2 font-medium">
-                <Heart class="size-4 text-[var(--primary)]" /> Favorit
+                <Heart class="size-4 text-[var(--primary)]" /> {t('dash.favorites')}
               </span>
               <span class="font-semibold tabular-nums text-[var(--muted-foreground)]">
                 <CountUp value={favCount} />
@@ -454,7 +460,7 @@ export function DashboardView() {
               class="tq-lift tq-press flex items-center justify-between rounded-xl border border-[var(--border)] p-3 text-[var(--foreground)] hover:border-[var(--primary)] no-underline"
             >
               <span class="flex items-center gap-2 font-medium">
-                <NotebookPen class="size-4 text-[var(--primary)]" /> Catatan
+                <NotebookPen class="size-4 text-[var(--primary)]" /> {t('nav.notes')}
               </span>
               <span class="font-semibold tabular-nums text-[var(--muted-foreground)]">
                 <CountUp value={notesCount} />
@@ -465,7 +471,7 @@ export function DashboardView() {
               class="tq-lift tq-press flex items-center justify-between rounded-xl border border-[var(--border)] p-3 text-[var(--foreground)] hover:border-[var(--primary)] no-underline"
             >
               <span class="flex items-center gap-2 font-medium">
-                <Star class="size-4 text-[var(--primary)]" /> Surah pilihan
+                <Star class="size-4 text-[var(--primary)]" /> {t('nav.savedSurahs')}
               </span>
               <span class="font-semibold tabular-nums text-[var(--muted-foreground)]">
                 <CountUp value={savedSurahsCount} />
@@ -476,7 +482,7 @@ export function DashboardView() {
               class="tq-lift tq-press flex items-center justify-between rounded-xl border border-[var(--border)] p-3 text-[var(--foreground)] hover:border-[var(--primary)] no-underline"
             >
               <span class="flex items-center gap-2 font-medium">
-                <BookHeart class="size-4 text-[var(--primary)]" /> Hafalan
+                <BookHeart class="size-4 text-[var(--primary)]" /> {t('nav.hifz')}
               </span>
               <span class="font-semibold tabular-nums text-[var(--muted-foreground)]">
                 <CountUp value={hifzAyahTotal} />
@@ -486,13 +492,13 @@ export function DashboardView() {
         </Card>
 
         <Card class="p-5">
-          <h2 class="mb-3 text-sm font-semibold">Jelajahi Al-Qur&apos;an</h2>
+          <h2 class="mb-3 text-sm font-semibold">{t('dash.explore')}</h2>
           <div class="grid grid-cols-2 gap-2 text-xs">
             {[
-              { href: '/app/surah', label: '114 Surah', icon: BookOpen },
-              { href: '/app/juz', label: '30 Juz', icon: Layers },
-              { href: '/app/tajwid', label: 'Belajar Tajwid', icon: Speech },
-              { href: '/app/cari', label: 'Cari Ayat', icon: Search },
+              { href: '/app/surah', label: t('dash.card114'), icon: BookOpen },
+              { href: '/app/juz', label: t('dash.cardJuz'), icon: Layers },
+              { href: '/app/tajwid', label: t('dash.cardTajwid'), icon: Speech },
+              { href: '/app/cari', label: t('dash.cardSearch'), icon: Search },
             ].map((it) => {
               const Icon = it.icon;
               return (

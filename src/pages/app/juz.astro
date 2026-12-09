@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { QuranIndexView } from '@/components/quran/IndexViews';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Juz 1–30">
+<AppLayout title={t('pageTitle.juz')}>
   <QuranIndexView client:load kind="juz" />
 </AppLayout>

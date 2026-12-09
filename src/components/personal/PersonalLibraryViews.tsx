@@ -39,6 +39,7 @@ import { AuthGateSkeleton, LoginRequired, useAuthGate } from '@/components/auth/
 import { AyahCard } from '@/components/quran/AyahCard';
 import { Rosette } from '@/components/ui/Rosette';
 import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '@/components/ui/Primitives';
+import { t } from '@/stores/locale';
 import { Segmented } from '@/components/ui/motion';
 
 /* ======================== BACAANKU ======================== */
@@ -65,23 +66,23 @@ export function LastReadView() {
   return (
     <div>
       <PageHeader
-        title="Bacaanku"
-        description="Ayat terakhir yang kamu baca, tandai, atau dengarkan tersimpan otomatis lintas perangkat."
+        title={t('page.lastRead.title')}
+        description={t('page.lastRead.desc')}
       />
 
       {gate === 'loading' ? (
         <AuthGateSkeleton />
       ) : gate === 'guest' ? (
-        <LoginRequired description="Masuk untuk menyimpan dan melanjutkan bacaan terakhirmu di perangkat mana pun." />
+        <LoginRequired description={t('lib.lastReadLogin')} />
       ) : !lr ? (
         <EmptyState
           icon={<Bookmark class="size-5" />}
-          title="Belum ada bacaan terakhir"
-          description="Baca surah, tandai bacaan terakhir lewat menu ayat, atau putar murottal untuk menyimpan posisi bacaan terakhir secara otomatis."
+          title={t('lib.lastReadEmpty')}
+          description={t('lib.lastReadEmptyDesc')}
           action={
             <Button href="/app/surah" size="sm">
               <BookOpen class="size-4" />
-              Lihat daftar surah
+              {t('lib.viewSurahs')}
             </Button>
           }
         />
@@ -90,7 +91,7 @@ export function LastReadView() {
           {ayah && surah && <AyahCard ayah={ayah} surahName={surah.name} />}
           <div class="flex flex-wrap gap-2">
             <Button href={`/app/baca/${lr.surahId}?ayat=${lr.ayahNumber}`} size="sm">
-              Lanjutkan dari sini
+              {t('lib.continueHere')}
               <ArrowRight class="size-3.5" />
             </Button>
             {surah && lr.ayahNumber < surah.ayahCount && (
@@ -99,7 +100,7 @@ export function LastReadView() {
                 size="sm"
                 variant="outline"
               >
-                Ayat berikutnya
+                {t('lib.nextVerse')}
               </Button>
             )}
           </div>
@@ -143,13 +144,13 @@ export function FavoritesView() {
     return (
       <div>
         <PageHeader
-          title="Tersimpan"
-          description="Ayat favorit dan koleksi yang kamu simpan."
+          title={t('page.saved.title')}
+          description={t('page.saved.desc')}
         />
         {gate === 'loading' ? (
           <AuthGateSkeleton />
         ) : (
-          <LoginRequired description="Masuk untuk menyimpan ayat favorit dan membukanya kembali kapan saja." />
+          <LoginRequired description={t('lib.favLogin')} />
         )}
       </div>
     );
@@ -158,17 +159,13 @@ export function FavoritesView() {
   return (
     <div>
       <PageHeader
-        title="Tersimpan"
-        description={
-          tab === 'favorites'
-            ? 'Ayat-ayat yang kamu tandai dengan ikon hati.'
-            : 'Ayat yang kamu kelompokkan dalam koleksi.'
-        }
+        title={t('page.saved.title')}
+        description={tab === 'favorites' ? t('page.saved.favDesc') : t('page.saved.colDesc')}
         actions={
           tab === 'collections' && (
             <Button size="sm" onClick={() => setCreateOpen(true)}>
               <Plus class="size-4" />
-              Koleksi baru
+              {t('lib.newCollection')}
             </Button>
           )
         }
@@ -177,12 +174,12 @@ export function FavoritesView() {
       <Segmented
         class="mb-6"
         variant="fill"
-        ariaLabel="Bagian perpustakaan"
+        ariaLabel={t('lib.sectionAria')}
         value={tab}
         onChange={(next) => setTab(next)}
         items={[
-          { id: 'favorites', label: `Favorit (${favList.length})` },
-          { id: 'collections', label: `Koleksi (${colList.length})` },
+          { id: 'favorites', label: t('lib.tabFavorites', { count: favList.length }) },
+          { id: 'collections', label: t('lib.tabCollections', { count: colList.length }) },
         ]}
       />
 
@@ -190,12 +187,12 @@ export function FavoritesView() {
         favList.length === 0 ? (
           <EmptyState
             icon={<Heart class="size-5" />}
-            title="Belum ada ayat favorit"
-            description="Ketuk ikon hati pada ayat mana pun untuk menyimpannya di sini."
+            title={t('lib.favEmpty')}
+            description={t('lib.favEmptyDesc')}
             action={
               <Button href="/app/surah" size="sm">
                 <BookOpen class="size-4" />
-                Mulai membaca
+                {t('lib.startReading')}
               </Button>
             }
           />
@@ -205,7 +202,7 @@ export function FavoritesView() {
               <AyahCard
                 key={a.i}
                 ayah={a}
-                surahName={surahMap.get(a.surahId)?.name ?? `Surah ${a.surahId}`}
+                surahName={surahMap.get(a.surahId)?.name ?? t('common.surah', { number: a.surahId })}
                 queue={ayahs}
               />
             ))}
@@ -214,12 +211,12 @@ export function FavoritesView() {
       ) : colList.length === 0 ? (
         <EmptyState
           icon={<FolderPlus class="size-5" />}
-          title="Belum ada koleksi"
-          description='Kelompokkan ayat dalam koleksi bernama, seperti "Doa" atau "Ayat Pilihan".'
+          title={t('lib.colEmpty')}
+          description={t('lib.colEmptyDesc')}
           action={
             <Button size="sm" onClick={() => setCreateOpen(true)}>
               <Plus class="size-4" />
-              Buat koleksi pertama
+              {t('lib.createFirstCollection')}
             </Button>
           }
         />
@@ -246,8 +243,8 @@ export function FavoritesView() {
       <Modal
         open={createOpen}
         onClose={() => setCreateOpen(false)}
-        title="Koleksi baru"
-        description="Beri nama koleksimu. Ayat bisa ditambahkan dari menu ⋮ pada setiap ayat."
+        title={t('lib.newCollection')}
+        description={t('lib.newCollectionDesc')}
       >
         <form
           class="space-y-4"
@@ -262,21 +259,21 @@ export function FavoritesView() {
           <input
             id="create-collection-name"
             name="collectionName"
-            aria-label="Nama koleksi baru"
+            aria-label={t('lib.newCollectionName')}
             type="text"
             maxLength={60}
             required
             value={colName}
             onInput={(e) => setColName((e.target as HTMLInputElement).value)}
-            placeholder="Mis. Doa, Renungan Pagi"
+            placeholder={t('lib.newCollectionPlaceholder')}
             class="h-10 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm focus:border-[var(--primary)] focus:outline-none"
           />
           <div class="flex justify-end gap-2">
             <Button size="sm" variant="outline" onClick={() => setCreateOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button size="sm" type="submit" disabled={!colName.trim()}>
-              Buat
+              {t('lib.create')}
             </Button>
           </div>
         </form>
@@ -322,13 +319,13 @@ export function CollectionDetailView() {
           class="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--primary)] hover:underline no-underline"
         >
           <ArrowLeft class="size-3.5" />
-          Kembali ke Tersimpan
+          {t('lib.backToSaved')}
         </a>
-        <PageHeader title="Koleksi" />
+        <PageHeader title={t('page.collections.title')} />
         {gate === 'loading' ? (
           <AuthGateSkeleton />
         ) : (
-          <LoginRequired description="Masuk untuk membuat koleksi ayat dan membukanya kembali kapan saja." />
+          <LoginRequired description={t('lib.colLogin')} />
         )}
       </div>
     );
@@ -338,12 +335,12 @@ export function CollectionDetailView() {
     return (
       <EmptyState
         icon={<FolderPlus class="size-5" />}
-        title="Koleksi tidak ditemukan"
-        description="Koleksi ini mungkin sudah dihapus."
+        title={t('lib.colNotFound')}
+        description={t('lib.colNotFoundDesc')}
         action={
           <Button href="/app/favorit" size="sm" variant="outline">
             <ArrowLeft class="size-4" />
-            Kembali ke Tersimpan
+            {t('lib.backToSaved')}
           </Button>
         }
       />
@@ -357,12 +354,12 @@ export function CollectionDetailView() {
         class="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--primary)] hover:underline no-underline"
       >
         <ArrowLeft class="size-3.5" />
-        Kembali ke Tersimpan
+        {t('lib.backToSaved')}
       </a>
 
       <PageHeader
         title={col.name}
-        description={`${col.ayahIds.length} ayat dalam koleksi ini.`}
+        description={t('page.collections.count', { count: col.ayahIds.length })}
         actions={
           <>
             {ayahs.length > 0 && (
@@ -377,7 +374,7 @@ export function CollectionDetailView() {
                 }
               >
                 <Play class="size-3.5" />
-                Putar semua
+                {t('lib.playAll')}
               </Button>
             )}
             <Button
@@ -389,7 +386,7 @@ export function CollectionDetailView() {
               }}
             >
               <Pencil class="size-3.5" />
-              Ganti nama
+              {t('lib.rename')}
             </Button>
             <Button
               size="sm"
@@ -400,7 +397,7 @@ export function CollectionDetailView() {
               }}
             >
               <Trash2 class="size-3.5" />
-              Hapus
+              {t('common.delete')}
             </Button>
           </>
         }
@@ -409,11 +406,11 @@ export function CollectionDetailView() {
       {ayahs.length === 0 ? (
         <EmptyState
           icon={<BookOpen class="size-5" />}
-          title="Koleksi ini masih kosong"
-          description='Tambahkan ayat lewat menu ⋮ pada ayat mana pun, lalu pilih "Tambah ke koleksi".'
+          title={t('lib.colEmptyInside')}
+          description={t('lib.colEmptyInsideDesc')}
           action={
             <Button href="/app/surah" size="sm">
-              Mulai membaca
+              {t('lib.startReading')}
             </Button>
           }
         />
@@ -423,7 +420,7 @@ export function CollectionDetailView() {
             <div key={a.i} class="space-y-1.5">
               <AyahCard
                 ayah={a}
-                surahName={surahMap.get(a.surahId)?.name ?? `Surah ${a.surahId}`}
+                surahName={surahMap.get(a.surahId)?.name ?? t('common.surah', { number: a.surahId })}
                 queue={ayahs}
               />
               <div class="flex justify-end">
@@ -432,7 +429,7 @@ export function CollectionDetailView() {
                   onClick={() => toggleAyahInCollection(col.id, a.i)}
                   class="text-xs text-[var(--muted-foreground)] hover:text-[var(--destructive)] cursor-pointer"
                 >
-                  Hapus dari koleksi ini
+                  {t('lib.removeFromCollection')}
                 </button>
               </div>
             </div>
@@ -440,7 +437,7 @@ export function CollectionDetailView() {
         </div>
       )}
 
-      <Modal open={renameOpen} onClose={() => setRenameOpen(false)} title="Ganti nama koleksi">
+      <Modal open={renameOpen} onClose={() => setRenameOpen(false)} title={t('lib.renameCollection')}>
         <form
           class="space-y-4"
           onSubmit={(e) => {
@@ -452,7 +449,7 @@ export function CollectionDetailView() {
           <input
             id="rename-collection-name"
             name="renameCollection"
-            aria-label="Nama baru koleksi"
+            aria-label={t('lib.renameAria')}
             type="text"
             maxLength={60}
             required
@@ -462,10 +459,10 @@ export function CollectionDetailView() {
           />
           <div class="flex justify-end gap-2">
             <Button size="sm" variant="outline" onClick={() => setRenameOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button size="sm" type="submit">
-              Simpan
+              {t('common.save')}
             </Button>
           </div>
         </form>
@@ -502,13 +499,13 @@ export function NotesView() {
     return (
       <div>
         <PageHeader
-          title="Catatan"
-          description="Catatan pribadimu pada ayat-ayat Al-Qur'an."
+          title={t('page.notes.title')}
+          description={t('page.notes.desc')}
         />
         {gate === 'loading' ? (
           <AuthGateSkeleton />
         ) : (
-          <LoginRequired description="Masuk untuk menulis catatan pada ayat dan membukanya kembali kapan saja." />
+          <LoginRequired description={t('lib.notesLogin')} />
         )}
       </div>
     );
@@ -517,19 +514,19 @@ export function NotesView() {
   return (
     <div>
       <PageHeader
-        title="Catatan"
-        description="Catatan pribadimu pada ayat-ayat Al-Qur'an."
+        title={t('page.notes.title')}
+        description={t('page.notes.desc')}
       />
 
       {list.length === 0 ? (
         <EmptyState
           icon={<NotebookPen class="size-5" />}
-          title="Belum ada catatan"
-          description='Buka menu ⋮ pada ayat mana pun lalu pilih "Catatan".'
+          title={t('lib.notesEmpty')}
+          description={t('lib.notesEmptyDesc')}
           action={
             <Button href="/app/surah" size="sm">
               <BookOpen class="size-4" />
-              Mulai membaca
+              {t('lib.startReading')}
             </Button>
           }
         />
@@ -540,11 +537,11 @@ export function NotesView() {
             <input
               id="notes-search"
               name="notesSearch"
-              aria-label="Cari di catatan"
+              aria-label={t('lib.notesSearchAria')}
               type="text"
               value={query}
               onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-              placeholder="Cari di catatanmu…"
+              placeholder={t('lib.notesSearchPlaceholder')}
               class="h-10 w-full rounded-xl border border-[var(--input)] bg-[var(--card)] pl-10 pr-3 text-sm focus:border-[var(--primary)] focus:outline-none"
             />
           </div>
@@ -572,14 +569,14 @@ export function NotesView() {
                         }
                       >
                         <Pencil class="size-3.5" />
-                        Ubah
+                        {t('common.edit')}
                       </Button>
                       <Button
                         size="sm"
                         variant="outline"
                         href={`/app/baca/${n.surahId}?ayat=${n.ayahNumber}`}
                       >
-                        Buka ayat
+                        {t('lib.openVerse')}
                       </Button>
                     </div>
                   </div>
@@ -603,13 +600,13 @@ export function NotesView() {
         <Modal
           open={Boolean(editing)}
           onClose={() => setEditing(null)}
-          title={`Ubah catatan · ${surahMap.get(editing.surahId)?.name ?? ''}:${editing.ayahNumber}`}
+          title={t('lib.editNote', { ref: `${surahMap.get(editing.surahId)?.name ?? ''}:${editing.ayahNumber}` })}
         >
           <div class="space-y-3">
             <textarea
               id="edit-note-textarea"
               name="noteText"
-              aria-label="Isi catatan ayat"
+              aria-label={t('lib.noteBodyAria')}
               rows={5}
               maxLength={2000}
               value={editing.text}
@@ -627,11 +624,11 @@ export function NotesView() {
                   setEditing(null);
                 }}
               >
-                Hapus
+                {t('common.delete')}
               </Button>
               <div class="flex gap-2">
                 <Button size="sm" variant="outline" onClick={() => setEditing(null)}>
-                  Batal
+                  {t('common.cancel')}
                 </Button>
                 <Button
                   size="sm"
@@ -640,7 +637,7 @@ export function NotesView() {
                     setEditing(null);
                   }}
                 >
-                  Simpan
+                  {t('common.save')}
                 </Button>
               </div>
             </div>
@@ -669,13 +666,13 @@ export function SavedSurahsView() {
     return (
       <div>
         <PageHeader
-          title="Surah pilihan"
-          description="Surah yang kamu tandai dengan ikon bintang."
+          title={t('page.starred.title')}
+          description={t('page.starred.desc')}
         />
         {gate === 'loading' ? (
           <AuthGateSkeleton />
         ) : (
-          <LoginRequired description="Masuk untuk menyimpan surah pilihan dan membukanya kembali dengan cepat." />
+          <LoginRequired description={t('lib.starredLogin')} />
         )}
       </div>
     );
@@ -684,19 +681,19 @@ export function SavedSurahsView() {
   return (
     <div>
       <PageHeader
-        title="Surah pilihan"
-        description="Surah yang kamu tandai dengan ikon bintang."
+        title={t('page.starred.title')}
+        description={t('page.starred.desc')}
       />
 
       {ids.length === 0 ? (
         <EmptyState
           icon={<Star class="size-5" />}
-          title="Belum ada surah pilihan"
-          description="Ketuk ikon bintang pada surah untuk menyimpannya di sini."
+          title={t('lib.starredEmpty')}
+          description={t('lib.starredEmptyDesc')}
           action={
             <Button href="/app/surah" size="sm">
               <BookOpen class="size-4" />
-              Lihat daftar surah
+              {t('lib.viewSurahs')}
             </Button>
           }
         />
@@ -715,14 +712,14 @@ export function SavedSurahsView() {
                 <div class="min-w-0 flex-1">
                   <p class="truncate text-sm font-semibold text-[var(--foreground)]">{s.name}</p>
                   <p class="truncate text-xs text-[var(--muted-foreground)]">
-                    {s.meaning} · {s.ayahCount} ayat
+                    {s.meaning} · {t('lib.ayahSuffix', { count: s.ayahCount })}
                   </p>
                 </div>
               </a>
               <button
                 type="button"
                 onClick={() => toggleSavedSurah(s.id)}
-                aria-label="Hapus dari surah pilihan"
+                aria-label={t('lib.removeStarred')}
                 class="rounded-lg p-1.5 text-[var(--primary)] hover:bg-[var(--muted)] cursor-pointer"
               >
                 <Star class="size-4 fill-current" />

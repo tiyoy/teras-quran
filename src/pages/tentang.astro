@@ -1,42 +1,43 @@
 ---
 import PublicLayout from '@/layouts/PublicLayout.astro';
+import { t } from '@/stores/locale';
 ---
 
-<PublicLayout title="Tentang · Al-Qur'an Digital — Teras Qur'an">
+<PublicLayout title={t('pub.tentang.title')}>
   <article class="mx-auto w-full max-w-3xl space-y-6 px-4 py-10 sm:px-6">
     <div>
-      <h1 class="text-3xl font-bold tracking-tight">Tentang Al-Qur&apos;an Digital</h1>
-      <p class="mt-2 text-sm text-[var(--muted-foreground)]">
+      <h1 class="text-3xl font-bold tracking-tight" data-i18n="pub.tentang.heading">Tentang Al-Qur&apos;an Digital</h1>
+      <p class="mt-2 text-sm text-[var(--muted-foreground)]" data-i18n="pub.tentang.intro">
         Al-Qur&apos;an Digital Bahasa Indonesia oleh Teras Qur&apos;an — ringan, gratis, tanpa iklan, dan bersumber terbuka dengan lisensi MIT.
       </p>
     </div>
 
     <div class="space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 text-sm leading-relaxed text-[var(--foreground)]">
-      <p>
-        <strong>Teras Qur&apos;an</strong> dibangun menggunakan framework <strong>Astro.js</strong> dan <strong>Preact</strong> agar sangat ringan dan cepat dibuka di berbagai perangkat, serta <strong>Firebase</strong> (Authentication &amp; Cloud Firestore) untuk sinkronisasi data bacaan, hafalan, catatan, khataman, dan tasbih digital lintas perangkat.
+      <p data-i18n="pub.tentang.p1">
+        Teras Qur&apos;an dibangun menggunakan framework Astro.js dan Preact agar sangat ringan dan cepat dibuka, bahkan di ponsel dengan koneksi terbatas.
       </p>
-      <p>
-        Seluruh fitur membaca Al-Qur&apos;an, tafsir, pencarian, audio murottal, jadwal sholat, kompas kiblat, Asmaul Husna, dan Tasbih Digital dapat digunakan langsung tanpa kewajiban masuk akun.
+      <p data-i18n="pub.tentang.p2">
+        Seluruh fitur membaca Al-Qur&apos;an, tafsir, pencarian, audio murottal, jadwal sholat, kompas kiblat, Asmaul Husna, dan Tasbih Digital dapat dipakai gratis tanpa perlu membuat akun.
       </p>
     </div>
 
     <div class="space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-6 text-sm">
-      <h2 class="text-base font-bold">Sumber Data &amp; Atribusi</h2>
+      <h2 class="text-base font-bold" data-i18n="pub.tentang.sourcesHeading">Sumber Data &amp; Atribusi</h2>
       <ul class="list-disc space-y-2 pl-5 text-[var(--muted-foreground)]">
         <li>
-          <strong class="text-[var(--foreground)]">Teks Arab, Transliterasi, Terjemahan ID, &amp; Tafsir Kemenag RI:</strong> eQuran.id API v2 &amp; Lajnah Pentashihan Mushaf Al-Qur&apos;an (Kementerian Agama RI).
+          <strong class="text-[var(--foreground)]" data-i18n="pub.tentang.src1Label">Teks Arab, Transliterasi, Terjemahan ID, &amp; Tafsir Kemenag RI:</strong> <span data-i18n="pub.tentang.src1Value">eQuran.id API v2 &amp; Lajnah Pentashihan Mushaf Al-Qur&apos;an (Kementerian Agama RI).</span>
         </li>
         <li>
-          <strong class="text-[var(--foreground)]">Metadata Juz/Halaman/Manzil/Ruku/Sajdah, Terjemahan EN (Saheeh International), &amp; Markup Tajwid:</strong> AlQuran.cloud, Tanzil.net, dan quran-tajweed (CC BY 4.0).
+          <strong class="text-[var(--foreground)]" data-i18n="pub.tentang.src2Label">Metadata Juz/Halaman/Manzil/Ruku/Sajdah, Terjemahan EN (Saheeh International), &amp; Markup Tajwid:</strong> <span data-i18n="pub.tentang.src2Value">AlQuran.cloud, Tanzil.net, dan quran-tajweed (CC BY 4.0).</span>
         </li>
         <li>
-          <strong class="text-[var(--foreground)]">Audio Murottal:</strong> Islamic Network CDN (8 pilihan qari Murattal &amp; Mujawwad).
+          <strong class="text-[var(--foreground)]" data-i18n="pub.tentang.src3Label">Audio Murottal:</strong> <span data-i18n="pub.tentang.src3Value">Islamic Network CDN (8 pilihan qari Murattal &amp; Mujawwad).</span>
         </li>
         <li>
-          <strong class="text-[var(--foreground)]">Tipografi:</strong> LPMQ Isep Misbah (Kemenag RI), Amiri Quran (SIL OFL), dan Plus Jakarta Sans Variable.
+          <strong class="text-[var(--foreground)]" data-i18n="pub.tentang.src4Label">Tipografi:</strong> <span data-i18n="pub.tentang.src4Value">LPMQ Isep Misbah (Kemenag RI), Amiri Quran (SIL OFL), dan Plus Jakarta Sans Variable.</span>
         </li>
         <li>
-          <strong class="text-[var(--foreground)]">Perhitungan Waktu Sholat:</strong> Pustaka astronomi Adhan (kriteria Kemenag RI: Subuh 20°, Isya 18°, Ashar Syafi&apos;i, ihtiyat 2 menit).
+          <strong class="text-[var(--foreground)]" data-i18n="pub.tentang.src5Label">Perhitungan Waktu Sholat:</strong> <span data-i18n="pub.tentang.src5Value">Pustaka astronomi Adhan (kriteria Kemenag RI: Subuh 20°, Isya 18°, Ashar Syafi&apos;i, ihtiyat 2 menit).</span>
         </li>
       </ul>
     </div>
@@ -44,13 +45,15 @@ import PublicLayout from '@/layouts/PublicLayout.astro';
     <div class="flex flex-wrap gap-3">
       <a
         href="/app"
-        class="inline-flex h-10 items-center rounded-xl bg-[var(--primary)] px-5 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] no-underline"
+        class="inline-flex h-10 items-center rounded-xl bg-[var(--primary)] px-5 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] transition-colors no-underline"
+        data-i18n="pub.tentang.openApp"
       >
         Buka aplikasi
       </a>
       <a
         href="/panduan"
-        class="inline-flex h-10 items-center rounded-xl border border-[var(--border)] bg-[var(--card)] px-5 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] no-underline"
+        class="inline-flex h-10 items-center rounded-xl border border-[var(--border)] bg-[var(--card)] px-5 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors no-underline"
+        data-i18n="pub.tentang.readGuide"
       >
         Baca panduan
       </a>

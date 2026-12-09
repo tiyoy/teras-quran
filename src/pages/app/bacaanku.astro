@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { LastReadView } from '@/components/personal/PersonalLibraryViews';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Bacaanku">
+<AppLayout title={t('pageTitle.bacaanku')}>
   <LastReadView client:load />
 </AppLayout>

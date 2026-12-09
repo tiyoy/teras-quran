@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { TasbihView } from '@/components/worship/TasbihView';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Tasbih Digital">
+<AppLayout title={t('pageTitle.tasbih')}>
   <TasbihView client:load />
 </AppLayout>

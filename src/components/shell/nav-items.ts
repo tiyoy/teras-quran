@@ -29,96 +29,96 @@ import type { ComponentType } from 'preact';
 
 export interface NavItemDef {
   href: string;
-  label: string;
-  description: string;
+  labelKey: string;
+  descriptionKey: string;
   icon: ComponentType<{ class?: string }>;
   matchPrefixes?: string[];
 }
 
 export interface NavGroupDef {
-  title: string;
+  titleKey: string;
   items: NavItemDef[];
 }
 
 export const NAV_GROUPS: readonly NavGroupDef[] = [
   {
-    title: "AL-QUR'AN",
+    titleKey: 'nav.groups.quran',
     items: [
-      { href: '/app', label: 'Beranda', description: 'Ringkasan dan bacaan harian', icon: House },
+      { href: '/app', labelKey: 'nav.dashboard', descriptionKey: 'nav.dashboard.desc', icon: House },
       {
         href: '/app/surah',
-        label: 'Surah',
-        description: '114 surah',
+        labelKey: 'nav.surahs',
+        descriptionKey: 'nav.surahs.desc',
         icon: BookOpen,
         matchPrefixes: ['/app/baca/', '/app/tafsir'],
       },
-      { href: '/app/juz', label: 'Juz', description: '30 juz', icon: Layers },
+      { href: '/app/juz', labelKey: 'nav.juz', descriptionKey: 'nav.juz.desc', icon: Layers },
       {
         href: '/app/halaman',
-        label: 'Halaman',
-        description: '604 halaman mushaf',
+        labelKey: 'nav.pages',
+        descriptionKey: 'nav.pages.desc',
         icon: FileText,
         matchPrefixes: ['/app/halaman/'],
       },
-      { href: '/app/manzil', label: 'Manzil', description: '7 manzil', icon: Milestone },
-      { href: '/app/ruku', label: 'Ruku', description: '556 ruku', icon: Library },
-      { href: '/app/sajda', label: 'Sajda', description: '15 ayat sajdah', icon: Sparkles },
-      { href: '/app/tajwid', label: 'Tajwid', description: 'Hukum bacaan & latihan', icon: Speech },
-      { href: '/app/cari', label: 'Cari ayat', description: 'Kata atau nomor ayat', icon: Search },
+      { href: '/app/manzil', labelKey: 'nav.manzil', descriptionKey: 'nav.manzil.desc', icon: Milestone },
+      { href: '/app/ruku', labelKey: 'nav.ruku', descriptionKey: 'nav.ruku.desc', icon: Library },
+      { href: '/app/sajda', labelKey: 'nav.sajda', descriptionKey: 'nav.sajda.desc', icon: Sparkles },
+      { href: '/app/tajwid', labelKey: 'nav.tajwid', descriptionKey: 'nav.tajwid.desc', icon: Speech },
+      { href: '/app/cari', labelKey: 'nav.search', descriptionKey: 'nav.search.desc', icon: Search },
     ],
   },
   {
-    title: 'PRIBADI',
+    titleKey: 'nav.groups.personal',
     items: [
-      { href: '/app/bacaanku', label: 'Bacaanku', description: 'Lanjutkan bacaan terakhir', icon: Bookmark },
+      { href: '/app/bacaanku', labelKey: 'nav.lastRead', descriptionKey: 'nav.lastRead.desc', icon: Bookmark },
       {
         href: '/app/favorit',
-        label: 'Tersimpan',
-        description: 'Ayat favorit & koleksi',
+        labelKey: 'nav.favorites',
+        descriptionKey: 'nav.favorites.desc',
         icon: Heart,
         matchPrefixes: ['/app/koleksi'],
       },
-      { href: '/app/catatan', label: 'Catatan', description: 'Catatan pribadi pada ayat', icon: NotebookPen },
-      { href: '/app/surah-pilihan', label: 'Surah pilihan', description: 'Koleksi surah berbintang', icon: Star },
-      { href: '/app/progres', label: 'Progres', description: 'Target, streak, khatam', icon: TrendingUp },
+      { href: '/app/catatan', labelKey: 'nav.notes', descriptionKey: 'nav.notes.desc', icon: NotebookPen },
+      { href: '/app/surah-pilihan', labelKey: 'nav.savedSurahs', descriptionKey: 'nav.savedSurahs.desc', icon: Star },
+      { href: '/app/progres', labelKey: 'nav.progress', descriptionKey: 'nav.progress.desc', icon: TrendingUp },
       {
         href: '/app/hafalan',
-        label: 'Hafalan',
-        description: 'Hafalan & murajaah',
+        labelKey: 'nav.hifz',
+        descriptionKey: 'nav.hifz.desc',
         icon: BookHeart,
         matchPrefixes: ['/app/sambung-ayat'],
       },
       {
         href: '/app/khataman',
-        label: 'Khataman',
-        description: 'Khatam bersama 30 juz',
+        labelKey: 'nav.khataman',
+        descriptionKey: 'nav.khataman.desc',
         icon: Users,
         matchPrefixes: ['/app/khataman/'],
       },
     ],
   },
   {
-    title: 'IBADAH',
+    titleKey: 'nav.groups.worship',
     items: [
-      { href: '/app/sholat', label: 'Jadwal sholat', description: 'Waktu sholat & imsak', icon: Clock },
-      { href: '/app/kiblat', label: 'Kiblat', description: 'Arah kiblat & kompas', icon: Compass },
-      { href: '/app/tasbih', label: 'Tasbih', description: 'Dzikir & hitungan kustom', icon: CircleDot },
-      { href: '/app/asmaul-husna', label: 'Asmaul Husna', description: '99 nama Allah', icon: Sun },
-      { href: '/app/doa-harian', label: 'Doa harian', description: '48 doa harian lengkap & riwayat', icon: BookMarked },
-      { href: '/app/sholawat', label: 'Sholawat Nabi', description: '18 sholawat lengkap & penghitung', icon: ScrollText },
+      { href: '/app/sholat', labelKey: 'nav.prayerTimes', descriptionKey: 'nav.prayerTimes.desc', icon: Clock },
+      { href: '/app/kiblat', labelKey: 'nav.qibla', descriptionKey: 'nav.qibla.desc', icon: Compass },
+      { href: '/app/tasbih', labelKey: 'nav.tasbih', descriptionKey: 'nav.tasbih.desc', icon: CircleDot },
+      { href: '/app/asmaul-husna', labelKey: 'nav.asmaulHusna', descriptionKey: 'nav.asmaulHusna.desc', icon: Sun },
+      { href: '/app/doa-harian', labelKey: 'nav.doa', descriptionKey: 'nav.doa.desc', icon: BookMarked },
+      { href: '/app/sholawat', labelKey: 'nav.sholawat', descriptionKey: 'nav.sholawat.desc', icon: ScrollText },
     ],
   },
 ];
 
 export const BOTTOM_SIDEBAR_ITEMS: readonly NavItemDef[] = [
-  { href: '/panduan', label: 'Panduan', description: 'Cara memakai setiap fitur', icon: LifeBuoy },
-  { href: '/app/pengaturan', label: 'Pengaturan', description: 'Profil, tampilan, audio, privasi', icon: Settings },
+  { href: '/panduan', labelKey: 'nav.guide', descriptionKey: 'nav.guide.desc', icon: LifeBuoy },
+  { href: '/app/pengaturan', labelKey: 'nav.settings', descriptionKey: 'nav.settings.desc', icon: Settings },
 ];
 
 export interface MobileNavGroupDef {
   id: 'beranda' | 'quran' | 'pribadi' | 'ibadah' | 'pengaturan';
-  label: string;
-  title: string;
+  labelKey: string;
+  titleKey: string;
   icon: ComponentType<{ class?: string }>;
   href?: string;
   items?: readonly NavItemDef[];
@@ -127,22 +127,22 @@ export interface MobileNavGroupDef {
 export const MOBILE_NAV_GROUPS: readonly MobileNavGroupDef[] = [
   {
     id: 'beranda',
-    label: 'Beranda',
-    title: 'Beranda',
+    labelKey: 'nav.dashboard',
+    titleKey: 'nav.dashboard',
     icon: House,
     href: '/app',
   },
   {
     id: 'quran',
-    label: "Al-Qur'an",
-    title: "Al-Qur'an",
+    labelKey: 'nav.quranRoot',
+    titleKey: 'nav.quranRoot',
     icon: BookOpen,
     items: NAV_GROUPS[0].items.filter((it) => it.href !== '/app'),
   },
   {
     id: 'pribadi',
-    label: 'Pribadi',
-    title: 'Pribadi',
+    labelKey: 'nav.mobile.personal',
+    titleKey: 'nav.mobile.personal',
     icon: Bookmark,
     items: [
       ...NAV_GROUPS[1].items.map((item) =>
@@ -150,23 +150,23 @@ export const MOBILE_NAV_GROUPS: readonly MobileNavGroupDef[] = [
       ),
       {
         href: '/app/sambung-ayat',
-        label: 'Sambung ayat',
-        description: 'Latihan tebak lanjutan ayat',
+        labelKey: 'nav.sambungAyah',
+        descriptionKey: 'nav.sambungAyah.desc',
         icon: Shuffle,
       },
     ],
   },
   {
     id: 'ibadah',
-    label: 'Ibadah',
-    title: 'Ibadah',
+    labelKey: 'nav.mobile.worship',
+    titleKey: 'nav.mobile.worship',
     icon: Compass,
     items: NAV_GROUPS[2].items,
   },
   {
     id: 'pengaturan',
-    label: 'Pengaturan',
-    title: 'Pengaturan',
+    labelKey: 'nav.settings',
+    titleKey: 'nav.settings',
     icon: Settings,
     href: '/app/pengaturan',
   },

@@ -22,6 +22,7 @@ import { todayLog } from '@/stores/progress';
 import { dueHifzItems } from '@/stores/hifz';
 import { autoOfflineStatus, isOnline } from '@/stores/offline';
 import { usePresence } from '@/lib/motion/use-presence';
+import { applyDomLocale, locale, t } from '@/stores/locale';
 
 export function AppShellChrome({ initialPath }: { initialPath: string }) {
   const [pathname, setPathname] = useState(initialPath);
@@ -33,12 +34,14 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
 
   useEffect(() => {
     setMounted(true);
+    applyDomLocale(locale.value);
     bootstrapAppStores();
 
     const syncPath = () => {
       setPathname(window.location.pathname);
       setDrawerOpen(false);
       setMobileSheetId(null);
+      applyDomLocale(locale.value);
     };
     syncPath();
 
@@ -83,18 +86,18 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
         <button
           type="button"
           onClick={() => setDrawerOpen(false)}
-          aria-label="Tutup menu"
+          aria-label={t('shell.closeMenu')}
           class="inline-flex size-8 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)]/80 lg:hidden cursor-pointer"
         >
           <X class="size-4" />
         </button>
       </div>
 
-      <nav class="flex-1 overflow-y-auto px-3 py-2" aria-label="Menu utama">
+      <nav class="flex-1 overflow-y-auto px-3 py-2" aria-label={t('shell.mainMenu')}>
         {NAV_GROUPS.map((group) => (
-          <div key={group.title} class="mb-4">
+          <div key={group.titleKey} class="mb-4">
             <p class="mb-1.5 px-2.5 text-[11px] font-semibold tracking-wider text-[var(--muted-foreground)]">
-              {group.title}
+              {t(group.titleKey)}
             </p>
             <ul class="space-y-0.5">
               {group.items.map((item) => {
@@ -116,7 +119,7 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
                           active ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)]'
                         }`}
                       />
-                      <span class="flex-1 truncate">{item.label}</span>
+                      <span class="flex-1 truncate">{t(item.labelKey)}</span>
                       {active && <Feather class="size-3.5 shrink-0 text-[var(--gold)]" />}
                     </a>
                   </li>
@@ -148,7 +151,7 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
                       active ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)]'
                     }`}
                   />
-                  <span class="flex-1 truncate">{item.label}</span>
+                  <span class="flex-1 truncate">{t(item.labelKey)}</span>
                   {active && <Feather class="size-3.5 shrink-0 text-[var(--gold)]" />}
                 </a>
               </li>
@@ -189,7 +192,7 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
         <button
           type="button"
           onClick={() => setDrawerOpen(true)}
-          aria-label="Buka menu navigasi"
+          aria-label={t('nav.openMenuAria')}
           class="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--foreground)] hover:bg-[var(--muted)]/80 sm:size-9 lg:hidden cursor-pointer"
         >
           <Menu class="size-5" />
@@ -201,8 +204,8 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
           class="flex h-9 min-w-0 flex-1 max-w-[10.5rem] items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/75 px-2.5 text-xs text-[var(--muted-foreground)] hover:border-[var(--primary)]/40 transition-colors sm:max-w-xs sm:gap-2 sm:px-3 sm:text-sm md:max-w-md cursor-pointer"
         >
           <Search class="size-4 shrink-0" />
-          <span class="flex-1 truncate text-left sm:hidden">Cari…</span>
-          <span class="hidden flex-1 truncate text-left sm:inline">Cari menu atau surah…</span>
+          <span class="flex-1 truncate text-left sm:hidden">{t('shell.searchShort')}</span>
+          <span class="hidden flex-1 truncate text-left sm:inline">{t('shell.searchPlaceholder')}</span>
           <kbd class="hidden rounded border border-[var(--border)] bg-[var(--muted)]/80 px-1.5 py-0.5 text-[11px] font-medium md:inline-block">
             ⌘K
           </kbd>
@@ -212,20 +215,20 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
           <a
             href="/"
             data-astro-reload
-            title="Kembali ke halaman awal"
-            aria-label="Kembali ke halaman awal"
+            title={t('shell.homeTitle')}
+            aria-label={t('shell.homeTitle')}
             class="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--card)]/75 px-2 text-xs font-medium text-[var(--foreground)] hover:bg-[var(--muted)]/80 transition-colors sm:h-9 sm:gap-1.5 sm:px-2.5 no-underline"
           >
             <ArrowLeft class="size-3.5 shrink-0 text-[var(--primary)]" />
-            <span class="sm:hidden">Awal</span>
-            <span class="hidden sm:inline">Halaman awal</span>
+            <span class="sm:hidden">{t('shell.homeShort')}</span>
+            <span class="hidden sm:inline">{t('shell.home')}</span>
           </a>
 
           <ThemeToggle />
 
           <a
             href="/app/notifikasi"
-            aria-label={unread > 0 ? `Notifikasi, ${unread} belum dibaca` : 'Notifikasi'}
+            aria-label={unread > 0 ? t('shell.notificationsUnread', { count: unread }) : t('shell.notifications')}
             class="relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors sm:size-9"
           >
             <Bell class="size-[18px]" />
@@ -238,14 +241,14 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
             <a
               key="shell-user-avatar"
               href="/app/pengaturan"
-              aria-label="Pengaturan akun"
-              title={userProfile.value?.displayName || authUser.value?.displayName || 'Pengaturan akun'}
+              aria-label={t('shell.account')}
+              title={userProfile.value?.displayName || authUser.value?.displayName || t('shell.account')}
               class="ml-0.5 inline-flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-[var(--border)] hover:border-[var(--primary)] sm:ml-1 no-underline"
             >
               <UserAvatar
                 src={userPhotoUrl.value}
                 initials={userInitials.value}
-                alt={userProfile.value?.displayName || authUser.value?.displayName || 'Foto profil'}
+                alt={userProfile.value?.displayName || authUser.value?.displayName || t('shell.profilePhoto')}
                 class="size-full text-xs font-semibold"
               />
             </a>
@@ -257,11 +260,11 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
                   ? `/auth/login?redirect=${encodeURIComponent(pathname)}`
                   : '/auth/login'
               }
-              aria-label="Masuk"
+              aria-label={t('shell.signIn')}
               class="ml-0.5 inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)]/75 px-2 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--muted)]/80 sm:ml-1 sm:px-3 no-underline"
             >
               <LogIn class="size-3.5 text-[var(--primary)]" />
-              <span class="hidden sm:inline">Masuk</span>
+              <span class="hidden sm:inline">{t('shell.signIn')}</span>
             </a>
           )}
         </div>
@@ -277,10 +280,10 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
           <div class="mx-auto flex max-w-4xl items-center gap-2">
             <WifiOff class="size-3.5 shrink-0 text-[var(--primary)]" />
             <p class="truncate">
-              <strong class="font-semibold">Mode Offline</strong> —{' '}
+              <strong class="font-semibold">{t('shell.offlineMode')}</strong> —{' '}
               {autoOfflineStatus.value.surahsCached >= 114
-                ? 'Seluruh 114 surah, 604 halaman & semua menu siap digunakan tanpa internet.'
-                : `${autoOfflineStatus.value.surahsCached}/114 surah dan halaman tersimpan siap dibaca tanpa internet.`}
+                ? t('shell.offlineAll')
+                : t('shell.offlinePartial', { cached: autoOfflineStatus.value.surahsCached })}
             </p>
           </div>
         </div>
@@ -301,18 +304,18 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
             />
             <section
               role="dialog"
-              aria-label={`Menu ${activeSheet.title}`}
+              aria-label={t('shell.menuFor', { name: t(activeSheet.titleKey) })}
               class="tq-sheet-up tq-glass-bar fixed inset-x-0 bottom-14 z-[38] flex max-h-[50dvh] flex-col rounded-t-2xl border-t text-[var(--card-foreground)] lg:hidden"
             >
               <div class="mx-auto mt-2.5 h-1 w-10 shrink-0 rounded-full bg-[var(--border)]" />
               <div class="flex shrink-0 items-center justify-between px-4 pt-2 pb-2.5">
                 <p class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-                  {activeSheet.title}
+                  {t(activeSheet.titleKey)}
                 </p>
                 <button
                   type="button"
                   onClick={() => setMobileSheetId(null)}
-                  aria-label="Tutup submenu"
+                  aria-label={t('shell.closeSubmenu')}
                   class="inline-flex size-7 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)]/80 hover:text-[var(--foreground)] cursor-pointer"
                 >
                   <X class="size-4" />
@@ -338,7 +341,7 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
                           active ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)]'
                         }`}
                       />
-                      <span class="min-w-0 truncate text-xs font-semibold">{item.label}</span>
+                      <span class="min-w-0 truncate text-xs font-semibold">{t(item.labelKey)}</span>
                     </a>
                   );
                 })}
@@ -350,7 +353,7 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
 
       {/* Mobile Grouped Bottom Navbar (Frosted Glass) */}
       <nav
-        aria-label="Navigasi cepat"
+        aria-label={t('shell.quickNav')}
         class="tq-glass-bar fixed inset-x-0 bottom-0 z-40 flex h-14 items-stretch justify-around border-t px-1 lg:hidden"
       >
         {MOBILE_NAV_GROUPS.map((group) => {
@@ -375,7 +378,7 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
                   <span class="absolute top-0 inset-x-3 h-0.5 rounded-full bg-[var(--primary)]" />
                 )}
                 <Icon class="size-[18px] shrink-0" />
-                <span class="max-w-full truncate px-0.5">{group.label}</span>
+                <span class="max-w-full truncate px-0.5">{t(group.labelKey)}</span>
               </a>
             );
           }
@@ -396,7 +399,7 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
                 <span class="absolute top-0 inset-x-3 h-0.5 rounded-full bg-[var(--primary)]" />
               )}
               <Icon class="size-[18px] shrink-0" />
-              <span class="max-w-full truncate px-0.5">{group.label}</span>
+              <span class="max-w-full truncate px-0.5">{t(group.labelKey)}</span>
             </button>
           );
         })}

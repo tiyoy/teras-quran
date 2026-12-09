@@ -3,6 +3,7 @@ import { readStorage, removeStorage, writeStorage } from '@/lib/storage';
 import { getFirebaseDb } from '@/lib/firebase/client';
 import { collection, doc, onSnapshot, query, setDoc, where } from '@/lib/firebase/firestore';
 import { currentUid } from './auth';
+import { t } from './locale';
 
 export interface AppNotification {
   id: string;
@@ -20,8 +21,8 @@ export const notifications = signal<AppNotification[]>(
   readStorage<AppNotification[]>(KEY, [
     {
       id: 'welcome-teras-quran',
-      title: "Selamat datang di Teras Qur'an",
-      body: "Baca Al-Qur'an 30 juz, lacak hafalan murajaah, jadwal sholat, kiblat, dan tasbih digital dalam satu tempat.",
+      title: t('notif.welcomeTitle'),
+      body: t('notif.welcomeBody'),
       type: 'info',
       read: false,
       timestamp: Date.now(),

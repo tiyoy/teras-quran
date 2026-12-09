@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { HifzView } from '@/components/personal/HifzView';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Hafalan & Murajaah">
+<AppLayout title={t('pageTitle.hafalan')}>
   <HifzView client:load />
 </AppLayout>

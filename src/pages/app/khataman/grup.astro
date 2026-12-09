@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { KhatamanGroupView } from '@/components/personal/KhatamanViews';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Ruang Khataman Bersama">
+<AppLayout title={t('pageTitle.khatamanGrup')}>
   <KhatamanGroupView client:load />
 </AppLayout>

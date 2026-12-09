@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { SearchView } from '@/components/quran/SearchView';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Cari Ayat">
+<AppLayout title={t('pageTitle.cari')}>
   <SearchView client:load />
 </AppLayout>

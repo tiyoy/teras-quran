@@ -1,11 +1,12 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { DoaHarianView } from '@/components/worship/DoaHarianView';
+import { t } from '@/stores/locale';
 ---
 
 <AppLayout
-  title="Doa Harian Lengkap"
-  description="Kumpulan 48 doa harian lengkap dengan teks Arab berharakat, bacaan latin, terjemahan Indonesia, dan sumber riwayat shahih. Bisa dibaca offline."
+  title={t('pageTitle.doaHarian')}
+  description={t('page.doa.metaDesc')}
 >
   <DoaHarianView client:load />
 </AppLayout>

@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { PrayerTimesView } from '@/components/worship/PrayerTimesView';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Jadwal Sholat Kemenag RI">
+<AppLayout title={t('pageTitle.sholat')}>
   <PrayerTimesView client:load />
 </AppLayout>

@@ -7,12 +7,13 @@ import {
   unreadNotificationCount,
 } from '@/stores/notifications';
 import { Badge, Button, Card, EmptyState, PageHeader } from '@/components/ui/Primitives';
+import { locale, t } from '@/stores/locale';
 import { Segmented } from '@/components/ui/motion';
 
 const KIND_LABELS = {
-  account: 'Akun',
-  reminder: 'Pengingat',
-  info: 'Info',
+  account: 'notif.kindAccount',
+  reminder: 'notif.kindReminder',
+  info: 'notif.kindInfo',
 } as const;
 
 export function NotificationsView() {
@@ -35,13 +36,13 @@ export function NotificationsView() {
   return (
     <div>
       <PageHeader
-        title="Notifikasi"
-        description={unread > 0 ? `${unread} notifikasi belum dibaca.` : 'Tidak ada notifikasi baru.'}
+        title={t('page.notifications.title')}
+        description={unread > 0 ? t('page.notifications.unread', { count: unread }) : t('page.notifications.empty')}
         actions={
           unread > 0 && (
             <Button size="sm" variant="outline" onClick={markAllNotificationsRead}>
               <CheckCheck class="size-4" />
-              Tandai semua dibaca
+              {t('notif.markAllRead')}
             </Button>
           )
         }
@@ -50,13 +51,13 @@ export function NotificationsView() {
       <Segmented
         class="mb-5"
         size="sm"
-        ariaLabel="Filter notifikasi"
+        ariaLabel={t('notif.filterAria')}
         value={filter}
         onChange={(next) => setFilter(next)}
         items={[
-          { id: 'all', label: 'Semua' },
-          { id: 'unread', label: `Belum dibaca (${unread})` },
-          { id: 'read', label: 'Sudah dibaca' },
+          { id: 'all', label: t('notif.tabAll') },
+          { id: 'unread', label: t('notif.tabUnread', { count: unread }) },
+          { id: 'read', label: t('notif.tabRead') },
         ]}
       />
 
@@ -65,12 +66,12 @@ export function NotificationsView() {
           icon={<Bell class="size-5" />}
           title={
             filter === 'unread'
-              ? 'Semua sudah dibaca'
+              ? t('notif.emptyAllRead')
               : filter === 'read'
-                ? 'Belum ada yang dibaca'
-                : 'Belum ada notifikasi'
+                ? t('notif.emptyRead')
+                : t('notif.emptyNone')
           }
-          description="Pemberitahuan tentang akun dan pengingat harian akan muncul di sini."
+          description={t('notif.emptyDesc')}
         />
       ) : (
         <div class="space-y-2.5">
@@ -83,7 +84,7 @@ export function NotificationsView() {
                 <div class="space-y-1">
                   <div class="flex flex-wrap items-center gap-2">
                     <Badge variant={n.type === 'reminder' ? 'primary' : 'default'}>
-                      {KIND_LABELS[n.type]}
+                      {t(KIND_LABELS[n.type])}
                     </Badge>
                     {!n.read && (
                       <span
@@ -97,7 +98,7 @@ export function NotificationsView() {
                       dateTime={new Date(n.timestamp).toISOString()}
                       class="whitespace-nowrap text-[11px] tabular-nums text-[var(--muted-foreground)]"
                     >
-                      {new Intl.DateTimeFormat('id-ID', {
+                      {new Intl.DateTimeFormat(locale.value === 'en' ? 'en-US' : 'id-ID', {
                         dateStyle: 'medium',
                         timeStyle: 'short',
                       }).format(new Date(n.timestamp))}
@@ -108,7 +109,7 @@ export function NotificationsView() {
                 </div>
                 {!n.read && (
                   <Button size="sm" variant="ghost" onClick={() => markNotificationRead(n.id)}>
-                    Tandai dibaca
+                    {t('notif.markRead')}
                   </Button>
                 )}
               </div>

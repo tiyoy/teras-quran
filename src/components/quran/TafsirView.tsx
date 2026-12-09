@@ -12,6 +12,7 @@ import { getTranslationText } from '@/stores/reader-settings';
 import { playAyah } from '@/stores/audio-player';
 import { Badge, Button, Card } from '@/components/ui/Primitives';
 import { Segmented } from '@/components/ui/motion';
+import { t } from '@/stores/locale';
 
 export function TafsirView() {
   const [surahs, setSurahs] = useState<SurahMeta[]>([]);
@@ -73,13 +74,16 @@ export function TafsirView() {
             class="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--primary)] hover:underline no-underline"
           >
             <ArrowLeft class="size-3.5" />
-            Kembali ke bacaan {surahMeta?.name ?? `Surah ${surahId}`}
+            {t('tafsir.backToReading', { name: surahMeta?.name ?? `${t('common.surah')} ${surahId}` })}
           </a>
           <h1 class="text-2xl font-bold tracking-tight">
-            Tafsir {surahMeta?.name ?? `Surah ${surahId}`} · Ayat {ayahNum}
+            {t('tafsir.heading', {
+              surah: surahMeta?.name ?? `${t('common.surah')} ${surahId}`,
+              ayah: ayahNum,
+            })}
           </h1>
           <p class="text-xs text-[var(--muted-foreground)]">
-            Ayat {ayahNum} dari {maxAyat} · Sumber: Qur&apos;an Kemenag RI
+            {t('tafsir.verseOf', { n: ayahNum, total: maxAyat })}
           </p>
         </div>
 
@@ -87,7 +91,7 @@ export function TafsirView() {
           <select
             id="tafsir-surah-select"
             name="surah"
-            aria-label="Pilih surah"
+            aria-label={t('tafsir.pickSurah')}
             value={surahId}
             onChange={(e) => navigateTo(Number((e.target as HTMLSelectElement).value), 1)}
             class="h-9 rounded-lg border border-[var(--input)] bg-[var(--card)] px-2.5 text-sm text-[var(--foreground)]"
@@ -102,14 +106,14 @@ export function TafsirView() {
           <select
             id="tafsir-ayat-select"
             name="ayat"
-            aria-label="Pilih ayat"
+            aria-label={t('tafsir.pickAyah')}
             value={ayahNum}
             onChange={(e) => navigateTo(surahId, Number((e.target as HTMLSelectElement).value))}
             class="h-9 rounded-lg border border-[var(--input)] bg-[var(--card)] px-2.5 text-sm text-[var(--foreground)] tabular-nums"
           >
             {Array.from({ length: maxAyat }, (_, i) => i + 1).map((n) => (
               <option key={n} value={n}>
-                Ayat {n}
+                {t('tafsir.optionAyah', { n })}
               </option>
             ))}
           </select>
@@ -132,7 +136,7 @@ export function TafsirView() {
                   onClick={() => playAyah(ayah, [ayah], surahMeta?.name ?? '')}
                 >
                   <Play class="size-3.5" />
-                  Putar ayat
+                  {t('tafsir.playVerse')}
                 </Button>
               </div>
               <p class="quran-text text-right text-3xl text-[var(--foreground)]" dir="rtl" lang="ar">
@@ -149,7 +153,7 @@ export function TafsirView() {
           <Card class="p-5 sm:p-6">
             <Segmented
               class="mb-4"
-              ariaLabel="Jenis tafsir"
+              ariaLabel={t('tafsir.kindAria')}
               value={tab}
               onChange={(next) => setTab(next)}
               items={[
@@ -164,7 +168,7 @@ export function TafsirView() {
               </div>
             ) : (
               <p class="text-sm text-[var(--muted-foreground)]">
-                Tafsir surah ini belum tersedia di perangkat. Sambungkan ke internet sebentar agar tafsir otomatis tersimpan offline.
+                {t('tafsir.notAvailableOffline')}
               </p>
             )}
           </Card>
@@ -177,7 +181,7 @@ export function TafsirView() {
               onClick={() => navigateTo(surahId, ayahNum - 1)}
             >
               <ChevronLeft class="size-4" />
-              Ayat sebelumnya
+              {t('tafsir.prevVerse')}
             </Button>
             <Button
               size="sm"
@@ -185,7 +189,7 @@ export function TafsirView() {
               disabled={ayahNum >= maxAyat}
               onClick={() => navigateTo(surahId, ayahNum + 1)}
             >
-              Ayat berikutnya
+              {t('tafsir.nextVerse')}
               <ChevronRight class="size-4" />
             </Button>
           </div>

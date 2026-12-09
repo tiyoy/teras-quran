@@ -8,6 +8,7 @@ import {
   upsertUserProfile,
 } from '@/lib/firebase/firestore';
 import { showToast } from './toast';
+import { t } from './locale';
 
 export interface LastReadEntry {
   surahId: number;
@@ -180,7 +181,7 @@ export function setLastRead(
   }
   if (!options?.silent) {
     showToast(
-      options?.toastMessage ?? `Ditandai sebagai bacaan terakhir (Ayat ${entry.ayahNumber}).`,
+      options?.toastMessage ?? t('toast.lastReadMarked', { ayah: entry.ayahNumber }),
       { variant: 'success' }
     );
   }
@@ -197,13 +198,13 @@ export function toggleFavoriteAyah(ayaId: number, surahId: number, ayahNumber: n
     favorites.value = favorites.value.filter((f) => f.ayaId !== ayaId);
     writeStorage(KEYS.favorites, favorites.value);
     if (uid) removeUserSubDoc(uid, 'favorites', String(ayaId)).catch(() => {});
-    showToast('Dihapus dari favorit.');
+    showToast(t('toast.favoriteRemoved'));
   } else {
     const item: FavoriteAyah = { ayaId, surahId, ayahNumber, createdAt: Date.now() };
     favorites.value = [item, ...favorites.value];
     writeStorage(KEYS.favorites, favorites.value);
     if (uid) putUserSubDoc(uid, 'favorites', String(ayaId), item).catch(() => {});
-    showToast('Ditambahkan ke favorit.', { variant: 'success' });
+    showToast(t('toast.favoriteAdded'), { variant: 'success' });
   }
 }
 
@@ -218,12 +219,12 @@ export function toggleSavedSurah(surahId: number): void {
     savedSurahs.value = savedSurahs.value.filter((s) => s !== surahId);
     writeStorage(KEYS.savedSurahs, savedSurahs.value);
     if (uid) removeUserSubDoc(uid, 'saved_surahs', String(surahId)).catch(() => {});
-    showToast('Dihapus dari surah pilihan.');
+    showToast(t('toast.starredRemoved'));
   } else {
     savedSurahs.value = [...savedSurahs.value, surahId].sort((a, b) => a - b);
     writeStorage(KEYS.savedSurahs, savedSurahs.value);
     if (uid) putUserSubDoc(uid, 'saved_surahs', String(surahId), { surahId, createdAt: Date.now() }).catch(() => {});
-    showToast('Ditambahkan ke surah pilihan.', { variant: 'success' });
+    showToast(t('toast.starredAdded'), { variant: 'success' });
   }
 }
 
@@ -251,7 +252,7 @@ export function saveAyahNote(ayaId: number, surahId: number, ayahNumber: number,
   notes.value = [note, ...notes.value.filter((n) => n.ayaId !== ayaId)];
   writeStorage(KEYS.notes, notes.value);
   if (uid) putUserSubDoc(uid, 'notes', String(ayaId), note).catch(() => {});
-  showToast('Catatan disimpan.', { variant: 'success' });
+  showToast(t('toast.noteSaved'), { variant: 'success' });
 }
 
 export function deleteAyahNote(ayaId: number): void {
@@ -259,7 +260,7 @@ export function deleteAyahNote(ayaId: number): void {
   notes.value = notes.value.filter((n) => n.ayaId !== ayaId);
   writeStorage(KEYS.notes, notes.value);
   if (uid) removeUserSubDoc(uid, 'notes', String(ayaId)).catch(() => {});
-  showToast('Catatan dihapus.');
+  showToast(t('toast.noteDeleted'));
 }
 
 export function createCollection(rawName: string): AyahCollection | null {
@@ -277,7 +278,7 @@ export function createCollection(rawName: string): AyahCollection | null {
   writeStorage(KEYS.collections, collections.value);
   const uid = currentUid.value;
   if (uid) putUserSubDoc(uid, 'collections', col.id, col).catch(() => {});
-  showToast(`Koleksi "${name}" dibuat.`, { variant: 'success' });
+  showToast(t('toast.collectionCreated', { name }), { variant: 'success' });
   return col;
 }
 
@@ -291,7 +292,7 @@ export function renameCollection(id: string, rawName: string): void {
   writeStorage(KEYS.collections, collections.value);
   const updated = collections.value.find((c) => c.id === id);
   if (uid && updated) putUserSubDoc(uid, 'collections', id, updated).catch(() => {});
-  showToast('Nama koleksi diubah.', { variant: 'success' });
+  showToast(t('toast.collectionRenamed'), { variant: 'success' });
 }
 
 export function deleteCollection(id: string): void {
@@ -299,7 +300,7 @@ export function deleteCollection(id: string): void {
   collections.value = collections.value.filter((c) => c.id !== id);
   writeStorage(KEYS.collections, collections.value);
   if (uid) removeUserSubDoc(uid, 'collections', id).catch(() => {});
-  showToast('Koleksi dihapus.');
+  showToast(t('toast.collectionDeleted'));
 }
 
 export function toggleAyahInCollection(collectionId: string, ayaId: number): void {
@@ -307,7 +308,7 @@ export function toggleAyahInCollection(collectionId: string, ayaId: number): voi
   if (!target) return;
   const has = target.ayahIds.includes(ayaId);
   if (!has && target.ayahIds.length >= 200) {
-    showToast(`Koleksi "${target.name}" sudah penuh (maks. 200 ayat).`, { variant: 'error' });
+    showToast(t('toast.collectionFull', { name: target.name }), { variant: 'error' });
     return;
   }
   const nextIds = has ? target.ayahIds.filter((x) => x !== ayaId) : [...target.ayahIds, ayaId];
@@ -316,7 +317,7 @@ export function toggleAyahInCollection(collectionId: string, ayaId: number): voi
   writeStorage(KEYS.collections, collections.value);
   const uid = currentUid.value;
   if (uid) putUserSubDoc(uid, 'collections', collectionId, updated).catch(() => {});
-  showToast(has ? `Dihapus dari "${target.name}".` : `Ditambahkan ke "${target.name}".`, {
+  showToast(has ? t('toast.collectionAyahRemoved', { name: target.name }) : t('toast.collectionAyahAdded', { name: target.name }), {
     variant: has ? 'info' : 'success',
   });
 }

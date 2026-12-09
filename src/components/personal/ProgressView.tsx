@@ -18,11 +18,13 @@ import { useAuthGate } from '@/components/auth/LoginRequired';
 import { lastRead } from '@/stores/library';
 import { addDaysToDateKey, formatDateKey, TOTAL_AYAHS } from '@/lib/quran/meta';
 import { Button, Card, Modal, PageHeader } from '@/components/ui/Primitives';
+import { locale, t } from '@/stores/locale';
 import { ProgressBar } from '@/components/ui/motion';
 
 const DAY_SHORT_ID = ['Mg', 'Sn', 'Sl', 'Rb', 'Km', 'Jm', 'Sb'] as const;
 
 export function ProgressView() {
+  const numLocale = locale.value === 'en' ? 'en-US' : 'id-ID';
   const [goalOpen, setGoalOpen] = useState(false);
   const [unit, setUnit] = useState<ReadingGoal['unit']>(readingGoal.value?.unit ?? 'ayah');
   const [amount, setAmount] = useState(readingGoal.value?.amount ?? 20);
@@ -82,14 +84,14 @@ export function ProgressView() {
   return (
     <div class="space-y-5" data-stagger>
       <PageHeader
-        title="Progres bacaan"
-        description="Target harian, hari beruntun dan khatam."
+        title={t('page.progress.title')}
+        description={t('page.progress.desc')}
       />
 
       {/* Hari Ini Card */}
       <Card class="p-5 sm:p-6">
         <div class="mb-4 flex items-center justify-between gap-2">
-          <h2 class="text-sm font-semibold">Hari ini</h2>
+          <h2 class="text-sm font-semibold">{t('progress.today')}</h2>
           <span
             class={`inline-flex items-center gap-1 text-xs tabular-nums ${
               streak > 0
@@ -98,7 +100,7 @@ export function ProgressView() {
             }`}
           >
             <Flame class="size-3.5 text-[var(--primary)]" />
-            {streak > 0 ? `${streak} hari beruntun` : 'Belum ada hari beruntun'}
+            {streak > 0 ? t('progress.streakDays', { count: streak }) : t('progress.noStreak')}
           </span>
         </div>
 
@@ -108,14 +110,14 @@ export function ProgressView() {
           </div>
           <div>
             <p class="text-lg font-bold tabular-nums">
-              {today.ayahCount} ayat dibaca hari ini
+              {t('progress.readToday', { count: today.ayahCount })}
             </p>
             <p class="text-xs text-[var(--muted-foreground)]">
               {targetAyahs > 0
                 ? today.goalMet
-                  ? `Target harian (${targetAyahs} ayat) tercapai!`
-                  : `${today.ayahCount} dari ${targetAyahs} ayat target harian.`
-                : 'Belum ada target harian. Atur target agar tahu kapan bacaan hari ini cukup.'}
+                  ? t('progress.targetMet', { target: targetAyahs })
+                  : t('progress.targetProgress', { count: today.ayahCount, target: targetAyahs })
+                : t('progress.noTarget')}
             </p>
           </div>
         </div>
@@ -127,7 +129,7 @@ export function ProgressView() {
               href={lr ? `/app/baca/${lr.surahId}?ayat=${lr.ayahNumber}` : '/app/surah'}
             >
               <BookOpen class="size-3.5" />
-              Lanjutkan
+              {t('progress.continue')}
             </Button>
             <Button
               size="sm"
@@ -140,19 +142,19 @@ export function ProgressView() {
               }}
             >
               <Target class="size-3.5" />
-              {mounted && readingGoal.value ? 'Ubah target' : 'Atur target'}
+              {mounted && readingGoal.value ? t('onboard.editTarget') : t('onboard.setTarget')}
             </Button>
           </div>
 
           {authGate === 'guest' && (
             <p class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted-foreground)]">
-              <span>Progres disimpan di perangkat ini saja. Masuk agar tersimpan di semua perangkat.</span>
+              <span>{t('progress.deviceOnly')}</span>
               <a
                 href="/auth/login?redirect=%2Fapp%2Fprogres"
                 class="inline-flex items-center gap-1 font-semibold text-[var(--primary)] hover:underline no-underline"
               >
                 <LogIn class="size-3.5" />
-                Masuk
+                {t('auth.signInTitle')}
               </a>
             </p>
           )}
@@ -162,10 +164,10 @@ export function ProgressView() {
       {/* 7 Hari Terakhir */}
       <Card class="p-5 sm:p-6">
         <div class="mb-4">
-          <h2 class="text-sm font-semibold">7 hari terakhir</h2>
+          <h2 class="text-sm font-semibold">{t('progress.last7')}</h2>
           {bestStreak > 0 && (
             <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">
-              Terpanjang {bestStreak} hari
+              {t('progress.longest', { count: bestStreak })}
             </p>
           )}
         </div>
@@ -174,7 +176,7 @@ export function ProgressView() {
             <div key={idx} class="flex flex-col items-center gap-1.5">
               <span class="text-[11px] text-[var(--muted-foreground)]">{d.short}</span>
               <div
-                title={`${d.key}: ${d.count} ayat`}
+                title={t('dash.barTitle', { day: d.key, count: d.count })}
                 class={`flex size-10 items-center justify-center rounded-full text-xs tabular-nums ${
                   d.met
                     ? 'border-2 border-[var(--primary)] bg-[var(--primary)] font-semibold text-[var(--primary-foreground)]'
@@ -198,29 +200,29 @@ export function ProgressView() {
           key="khatam-loading"
           role="status"
           aria-busy="true"
-          aria-label="Memuat khatam…"
+          aria-label={t('progress.loadingKhatam')}
           class="tq-skeleton h-36 rounded-2xl"
         />
       ) : !loggedIn ? (
         <Card key="khatam-guest" class="p-5 sm:p-6">
-          <h2 class="text-sm font-semibold">Khatam</h2>
+          <h2 class="text-sm font-semibold">{t('progress.khatam')}</h2>
           <p class="mt-2 text-sm text-[var(--muted-foreground)]">
-            Masuk untuk melacak khatam dan menyimpannya di semua perangkat.
+            {t('progress.khatamGuest')}
           </p>
           <div class="mt-3.5">
             <Button href="/auth/login?redirect=%2Fapp%2Fprogres" size="sm" variant="outline">
               <LogIn class="size-3.5" />
-              Masuk
+              {t('auth.signInTitle')}
             </Button>
           </div>
         </Card>
       ) : (
         <Card key="khatam-auth" class="p-5 sm:p-6">
           <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-semibold">Khatam</h2>
+            <h2 class="text-sm font-semibold">{t('progress.khatam')}</h2>
             <Button size="sm" variant="outline" onClick={() => setConfirmNewOpen(true)}>
               <RefreshCw class="size-3.5" />
-              Mulai khatam baru
+              {t('progress.startNewKhatam')}
             </Button>
           </div>
 
@@ -229,20 +231,18 @@ export function ProgressView() {
               {khatamPercent.value}%
             </p>
             <p class="text-xs text-[var(--muted-foreground)] tabular-nums">
-              {khatam.readCount.toLocaleString('id-ID')} dari {TOTAL_AYAHS.toLocaleString('id-ID')} ayat
+              {t('progress.khatamCount', { read: khatam.readCount.toLocaleString(numLocale), total: TOTAL_AYAHS.toLocaleString(numLocale) })}
             </p>
           </div>
 
           <ProgressBar
             class="mt-2 h-2"
             value={khatamPercent.value}
-            label="Progres khatam"
+            label={t('progress.khatamProgress')}
           />
 
           <p class="mt-2.5 text-xs text-[var(--muted-foreground)]">
-            {khatam.completedAt
-              ? 'Alhamdulillah, khatam tercapai!'
-              : 'Khatam pertamamu dimulai otomatis saat kamu mulai membaca.'}
+            {khatam.completedAt ? t('progress.khatamDone') : t('progress.khatamStarted')}
           </p>
 
           <div class="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-10">
@@ -252,7 +252,7 @@ export function ProgressView() {
                 <a
                   key={idx + 1}
                   href="/app/juz"
-                  title={`Juz ${idx + 1}: ${Math.round(cov * 100)}%`}
+                  title={t('progress.juzPct', { juz: idx + 1, pct: Math.round(cov * 100) })}
                   class={`flex h-11 items-center justify-center rounded-xl border text-xs font-semibold tabular-nums no-underline ${
                     state === 'complete'
                       ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
@@ -270,15 +270,15 @@ export function ProgressView() {
           <div class="mt-3 flex flex-wrap gap-4 text-[11px] text-[var(--muted-foreground)]">
             <span class="inline-flex items-center gap-1.5">
               <span class="size-2.5 rounded-full border border-[var(--border)] bg-[var(--background)]" />
-              Belum
+              {t('progress.legendEmpty')}
             </span>
             <span class="inline-flex items-center gap-1.5">
               <span class="size-2.5 rounded-full bg-[var(--accent)] border border-[var(--primary)]/50" />
-              Sebagian
+              {t('progress.legendPartial')}
             </span>
             <span class="inline-flex items-center gap-1.5">
               <span class="size-2.5 rounded-full bg-[var(--primary)]" />
-              Selesai
+              {t('progress.legendDone')}
             </span>
           </div>
         </Card>
@@ -286,13 +286,13 @@ export function ProgressView() {
 
       {/* Riwayat 30 Hari */}
       <div>
-        <h2 class="mb-3 text-sm font-semibold">Riwayat 30 hari</h2>
+        <h2 class="mb-3 text-sm font-semibold">{t('progress.history30')}</h2>
         {!mounted ? (
           <div
             key="history-loading"
             role="status"
             aria-busy="true"
-            aria-label="Memuat riwayat bacaan…"
+            aria-label={t('progress.loadingHistory')}
             class="tq-skeleton h-28 rounded-2xl"
           />
         ) : history30.length === 0 ? (
@@ -304,7 +304,7 @@ export function ProgressView() {
               <History class="size-4" />
             </div>
             <p class="max-w-xs text-sm font-medium text-[var(--foreground)]">
-              Belum ada riwayat bacaan. Ayat yang kamu baca akan tercatat di sini.
+              {t('progress.historyEmpty')}
             </p>
           </section>
         ) : (
@@ -312,7 +312,7 @@ export function ProgressView() {
             <ul class="divide-y divide-[var(--border)]">
               {history30.map((d) => {
                 const [y, m, day] = d.date.split('-').map(Number);
-                const label = new Intl.DateTimeFormat('id-ID', {
+                const label = new Intl.DateTimeFormat(numLocale, {
                   weekday: 'long',
                   day: 'numeric',
                   month: 'long',
@@ -326,7 +326,7 @@ export function ProgressView() {
                     <span class="text-[var(--foreground)]">{label}</span>
                     <span class="text-[var(--muted-foreground)]" aria-hidden="true">·</span>
                     <span class="whitespace-nowrap font-semibold tabular-nums text-[var(--primary)]">
-                      {d.ayahCount.toLocaleString('id-ID')} ayat
+                      {t('progress.ayahsRead', { count: d.ayahCount.toLocaleString(numLocale) })}
                     </span>
                   </li>
                 );
@@ -340,18 +340,18 @@ export function ProgressView() {
       <Modal
         open={goalOpen}
         onClose={() => setGoalOpen(false)}
-        title="Target harian"
-        description="Pilih satuan dan jumlah yang ingin kamu baca setiap hari."
+        title={t('onboard.goalTitle')}
+        description={t('onboard.goalDesc')}
       >
         <div class="space-y-4 text-sm">
           <div>
-            <p class="mb-1.5 text-xs font-medium text-[var(--muted-foreground)]">Pilihan cepat</p>
+            <p class="mb-1.5 text-xs font-medium text-[var(--muted-foreground)]">{t('onboard.quickPick')}</p>
             <div class="flex flex-wrap gap-1.5">
               {[
-                { label: '10 ayat', u: 'ayah' as const, a: 10 },
-                { label: '2 halaman', u: 'page' as const, a: 2 },
-                { label: '4 halaman', u: 'page' as const, a: 4 },
-                { label: '1 juz', u: 'juz' as const, a: 1 },
+                { label: t('onboard.quick10Ayah'), u: 'ayah' as const, a: 10 },
+                { label: t('onboard.quick2Page'), u: 'page' as const, a: 2 },
+                { label: t('progress.quick4Page'), u: 'page' as const, a: 4 },
+                { label: t('onboard.quick1Juz'), u: 'juz' as const, a: 1 },
               ].map((p) => (
                 <Button
                   key={p.label}
@@ -370,7 +370,7 @@ export function ProgressView() {
 
           <div class="grid grid-cols-2 gap-3">
             <label class="text-xs font-medium text-[var(--muted-foreground)]">
-              Satuan
+              {t('onboard.unit')}
               <select
                 id="progress-goal-unit"
                 name="goalUnit"
@@ -378,13 +378,13 @@ export function ProgressView() {
                 onChange={(e) => setUnit((e.target as HTMLSelectElement).value as ReadingGoal['unit'])}
                 class="mt-1 h-10 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-2.5 text-sm text-[var(--foreground)]"
               >
-                <option value="ayah">Ayat</option>
-                <option value="page">Halaman</option>
+                <option value="ayah">{t('onboard.unitAyah')}</option>
+                <option value="page">{t('onboard.unitPage')}</option>
                 <option value="juz">Juz</option>
               </select>
             </label>
             <label class="text-xs font-medium text-[var(--muted-foreground)]">
-              Jumlah per hari
+              {t('onboard.amount')}
               <input
                 id="progress-goal-amount"
                 name="goalAmount"
@@ -398,7 +398,7 @@ export function ProgressView() {
           </div>
 
           <label class="block text-xs font-medium text-[var(--muted-foreground)]">
-            Target tanggal khatam (opsional)
+            {t('onboard.targetDate')}
             <input
               id="progress-goal-date"
               name="goalTargetDate"
@@ -419,14 +419,14 @@ export function ProgressView() {
                   setGoalOpen(false);
                 }}
               >
-                Hapus target
+                {t('onboard.deleteGoal')}
               </Button>
             ) : (
               <div />
             )}
             <div class="flex gap-2">
               <Button size="sm" variant="outline" onClick={() => setGoalOpen(false)}>
-                Batal
+                {t('common.cancel')}
               </Button>
               <Button
                 size="sm"
@@ -435,7 +435,7 @@ export function ProgressView() {
                   setGoalOpen(false);
                 }}
               >
-                Simpan target
+                {t('onboard.saveGoal')}
               </Button>
             </div>
           </div>
@@ -446,12 +446,12 @@ export function ProgressView() {
       <Modal
         open={confirmNewOpen}
         onClose={() => setConfirmNewOpen(false)}
-        title="Mulai khatam baru?"
-        description="Khatam saat ini tetap tersimpan, tetapi bacaan berikutnya dihitung untuk khatam baru yang dimulai dari 0%."
+        title={t('progress.confirmNewTitle')}
+        description={t('progress.confirmNewDesc')}
       >
         <div class="flex justify-end gap-2">
           <Button size="sm" variant="outline" onClick={() => setConfirmNewOpen(false)}>
-            Batal
+            {t('common.cancel')}
           </Button>
           <Button
             size="sm"
@@ -460,7 +460,7 @@ export function ProgressView() {
               setConfirmNewOpen(false);
             }}
           >
-            Ya, mulai baru
+            {t('progress.confirmYes')}
           </Button>
         </div>
       </Modal>

@@ -20,6 +20,7 @@ import { readStorage, writeStorage } from '@/lib/storage';
 import { showToast } from '@/stores/toast';
 import { Rosette } from '@/components/ui/Rosette';
 import { Badge, Button, Card, EmptyState, PageHeader } from '@/components/ui/Primitives';
+import { t } from '@/stores/locale';
 
 const SAVED_KEY = 'tq:doa-harian:saved';
 const DISPLAY_KEY = 'tq:worship:display';
@@ -83,9 +84,9 @@ export function DoaHarianView() {
       await navigator.clipboard.writeText(text);
       setCopiedId(item.id);
       setTimeout(() => setCopiedId((cur) => (cur === item.id ? null : cur)), 1800);
-      showToast('Doa disalin.', { variant: 'success' });
+      showToast(t('doa.copied'), { variant: 'success' });
     } catch {
-      showToast('Tidak bisa menyalin teks doa.', { variant: 'error' });
+      showToast(t('doa.copyFailed'), { variant: 'error' });
     }
   }
 
@@ -111,8 +112,8 @@ export function DoaHarianView() {
   return (
     <div class="space-y-5">
       <PageHeader
-        title="Doa Harian"
-        description={`${DOA_HARIAN.length} doa harian lengkap dengan teks Arab berharakat, bacaan latin, terjemahan Indonesia, dan sumber riwayat.`}
+        title={t('page.doa.title')}
+        description={t('page.doa.desc', { count: DOA_HARIAN.length })}
       />
 
       {/* Search & Display Controls */}
@@ -125,15 +126,15 @@ export function DoaHarianView() {
             type="text"
             value={query}
             onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-            placeholder="Cari judul doa, arti, atau sumber hadis…"
-            aria-label="Cari doa harian"
+            placeholder={t('doa.searchPlaceholder')}
+            aria-label={t('doa.searchAria')}
             class="h-10 w-full rounded-xl border border-[var(--input)] bg-[var(--card)] pl-10 pr-9 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:border-[var(--primary)] focus:outline-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              aria-label="Hapus pencarian"
+              aria-label={t('search.clear')}
               class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-[var(--muted-foreground)] hover:bg-[var(--muted)] cursor-pointer"
             >
               <X class="size-3.5" />
@@ -151,7 +152,7 @@ export function DoaHarianView() {
                 : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
             }`}
           >
-            Latin
+            {t('common.latin')}
           </button>
           <button
             type="button"
@@ -162,7 +163,7 @@ export function DoaHarianView() {
                 : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
             }`}
           >
-            Arti
+            {t('sholawat.meaning')}
           </button>
           <div class="inline-flex items-center overflow-hidden rounded-lg border border-[var(--border)] bg-[var(--card)]">
             <button
@@ -170,7 +171,7 @@ export function DoaHarianView() {
               onClick={() =>
                 updateDisplay({ arabicSize: Math.max(20, activeDisplay.arabicSize - 2) })
               }
-              aria-label="Perkecil teks Arab"
+              aria-label={t('doa.smallerArabic')}
               class="inline-flex size-8 items-center justify-center text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
             >
               <Minus class="size-3.5" />
@@ -183,7 +184,7 @@ export function DoaHarianView() {
               onClick={() =>
                 updateDisplay({ arabicSize: Math.min(36, activeDisplay.arabicSize + 2) })
               }
-              aria-label="Perbesar teks Arab"
+              aria-label={t('doa.largerArabic')}
               class="inline-flex size-8 items-center justify-center text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
             >
               <Plus class="size-3.5" />
@@ -193,7 +194,7 @@ export function DoaHarianView() {
       </div>
 
       {/* Category Tabs */}
-      <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Kategori doa harian">
+      <div class="flex flex-wrap gap-1.5" role="tablist" aria-label={t('doa.categoriesAria')}>
         <button
           type="button"
           role="tab"
@@ -205,7 +206,7 @@ export function DoaHarianView() {
               : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/50 hover:text-[var(--foreground)]'
           }`}
         >
-          Semua ({DOA_HARIAN.length})
+          {t('doa.allCount', { count: DOA_HARIAN.length })}
         </button>
 
         <button
@@ -224,7 +225,7 @@ export function DoaHarianView() {
               category === 'saved' ? 'fill-current' : 'text-[var(--primary)]'
             }`}
           />
-          Tersimpan ({activeSaved.length})
+          {t('doa.savedCount', { count: activeSaved.length })}
         </button>
 
         {DOA_CATEGORIES.map((cat) => (
@@ -240,7 +241,7 @@ export function DoaHarianView() {
                 : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/50 hover:text-[var(--foreground)]'
             }`}
           >
-            {cat.label}
+            {t(`doa.cat.${cat.id}`)}
           </button>
         ))}
       </div>
@@ -249,11 +250,11 @@ export function DoaHarianView() {
       {filtered.length === 0 ? (
         <EmptyState
           icon={category === 'saved' ? <Star class="size-5" /> : <SearchX class="size-5" />}
-          title={category === 'saved' ? 'Belum ada doa tersimpan' : 'Doa tidak ditemukan'}
+          title={category === 'saved' ? t('doa.emptySaved') : t('doa.notFound')}
           description={
             category === 'saved'
-              ? 'Ketuk ikon bintang pada kartu doa mana pun untuk menyimpannya agar cepat dibuka kembali.'
-              : 'Coba kata kunci lain atau pilih kategori Semua.'
+              ? t('doa.emptySavedDesc')
+              : t('doa.notFoundDesc')
           }
           action={
             <Button
@@ -264,7 +265,7 @@ export function DoaHarianView() {
                 setCategory('all');
               }}
             >
-              Tampilkan semua doa
+              {t('doa.showAll')}
             </Button>
           }
         />
@@ -293,8 +294,8 @@ export function DoaHarianView() {
                     <button
                       type="button"
                       onClick={() => handleToggleSave(item.id)}
-                      aria-label={isSaved ? 'Hapus dari tersimpan' : 'Simpan doa'}
-                      title={isSaved ? 'Hapus dari tersimpan' : 'Simpan doa'}
+                      aria-label={isSaved ? t('doa.unsave') : t('doa.save')}
+                      title={isSaved ? t('doa.unsave') : t('doa.save')}
                       class="inline-flex size-8 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
                     >
                       <Star
@@ -304,8 +305,8 @@ export function DoaHarianView() {
                     <button
                       type="button"
                       onClick={() => handleCopy(item)}
-                      aria-label="Salin doa"
-                      title="Salin doa"
+                      aria-label={t('doa.copy')}
+                      title={t('doa.copy')}
                       class="inline-flex size-8 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
                     >
                       {isCopied ? (
@@ -317,8 +318,8 @@ export function DoaHarianView() {
                     <button
                       type="button"
                       onClick={() => handleShare(item)}
-                      aria-label="Bagikan doa"
-                      title="Bagikan doa"
+                      aria-label={t('doa.share')}
+                      title={t('doa.share')}
                       class="inline-flex size-8 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
                     >
                       <Share2 class="size-4" />

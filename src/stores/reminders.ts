@@ -4,6 +4,7 @@ import { currentUid } from './auth';
 import { upsertUserProfile } from '@/lib/firebase/firestore';
 import { formatDateKey } from '@/lib/quran/meta';
 import { showToast } from './toast';
+import { t } from './locale';
 import { addLocalNotification } from './notifications';
 
 export interface ReminderSettings {
@@ -76,18 +77,18 @@ export async function enableDailyReminder(): Promise<'granted' | 'in-app' | 'den
     }
   }
   updateReminderSettings({ enabled: true });
-  showToast('Pengingat harian aktif.', { variant: 'success' });
+  showToast(t('reminder.enabled'), { variant: 'success' });
   return result;
 }
 
 export function disableDailyReminder(): void {
   updateReminderSettings({ enabled: false });
-  showToast('Pengingat harian dimatikan.');
+  showToast(t('reminder.disabled'));
 }
 
 export async function sendTestReminder(): Promise<void> {
-  const title = "Waktunya membaca Al-Qur'an";
-  const body = "Luangkan waktu sejenak untuk membaca Al-Qur'an hari ini di Teras Qur'an.";
+  const title = t('reminder.title');
+  const body = t('reminder.body');
   if (typeof window !== 'undefined' && 'Notification' in window && Notification.permission === 'granted') {
     try {
       new Notification(title, { body, icon: '/favicon.svg' });
@@ -115,18 +116,18 @@ export function checkAndTriggerReminder(goalMet: boolean, hifzDueCount: number):
   writeStorage(SHOWN_KEY, todayKey);
   const parts: string[] = [
     goalMet
-      ? 'Target hari ini sudah tercapai. Tambah bacaan jika sempat.'
-      : "Luangkan waktu sejenak untuk membaca Al-Qur'an hari ini.",
+      ? t('reminder.bodyGoalMet')
+      : t('reminder.bodyDefault'),
   ];
   if (cfg.includeHifz && hifzDueCount > 0) {
-    parts.push(`${hifzDueCount} hafalan jatuh tempo hari ini.`);
+    parts.push(t('reminder.hifzDue', { count: hifzDueCount }));
   }
-  const title = "Waktunya membaca Al-Qur'an";
+  const title = t('reminder.title');
   const body = parts.join(' ');
   addLocalNotification({ title, body, type: 'reminder' });
   showToast(title, {
     description: body,
     duration: 8000,
-    action: { label: 'Buka', href: hifzDueCount > 0 ? '/app/hafalan' : '/app/bacaanku' },
+    action: { label: t('common.open'), href: hifzDueCount > 0 ? '/app/hafalan' : '/app/bacaanku' },
   });
 }

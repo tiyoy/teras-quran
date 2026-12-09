@@ -26,6 +26,7 @@ import { recordReadAyahs } from '@/stores/progress';
 import { getTranslationText, readerSettings, updateReaderSettings } from '@/stores/reader-settings';
 import { Button, Card, Modal } from '@/components/ui/Primitives';
 import { ReaderSettingsSheet } from './ReaderSettingsSheet';
+import { t } from '@/stores/locale';
 
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
 function toArabicNumeral(n: number): string {
@@ -72,7 +73,7 @@ export function MushafPageView({ pageNumber: initialPage }: { pageNumber: number
 
   useEffect(() => {
     setJumpInput(String(pageNumber));
-    document.title = `Halaman ${pageNumber} · Al-Qur'an Digital — Teras Qur'an`;
+    document.title = `${t('pageTitle.mushaf')} ${pageNumber} · Al-Qur'an Digital — Teras Qur'an`;
     let alive = true;
     setLoading(true);
     setLoadError(false);
@@ -147,10 +148,10 @@ export function MushafPageView({ pageNumber: initialPage }: { pageNumber: number
     <div class="space-y-5">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 class="text-2xl font-bold tracking-tight">Halaman {pageNumber}</h1>
+          <h1 class="text-2xl font-bold tracking-tight">{t('mushaf.pageHeading', { page: pageNumber })}</h1>
           <p class="text-xs text-[var(--muted-foreground)]">
-            {juzs.length === 1 ? `Juz ${juzs[0]}` : juzs.length > 1 ? `Juz ${juzs[0]}–${juzs[juzs.length - 1]}` : 'Mushaf standar Madinah'}
-            {' · '}Ketuk ayat untuk melihat terjemahan &amp; opsi.
+            {juzs.length === 1 ? `Juz ${juzs[0]}` : juzs.length > 1 ? `Juz ${juzs[0]}–${juzs[juzs.length - 1]}` : t('mushaf.standardMadinah')}
+            {' · '}{t('mushaf.tapHint')}
           </p>
         </div>
 
@@ -162,7 +163,7 @@ export function MushafPageView({ pageNumber: initialPage }: { pageNumber: number
             onClick={() => updateReaderSettings({ viewMode: 'card' })}
           >
             <LayoutList class="size-3.5" />
-            Tampilan kartu
+            {t('mushaf.cardView')}
           </Button>
           <Button size="sm" variant="outline" onClick={() => setSettingsOpen(true)}>
             <SlidersHorizontal class="size-3.5" />
@@ -175,16 +176,16 @@ export function MushafPageView({ pageNumber: initialPage }: { pageNumber: number
         <div class="tq-skeleton h-96 rounded-2xl" />
       ) : loadError ? (
         <Card class="p-8 text-center">
-          <p class="font-semibold">Halaman {pageNumber} belum tersimpan di perangkat</p>
+          <p class="font-semibold">{t('mushaf.notSaved', { page: pageNumber })}</p>
           <p class="mx-auto mt-1 max-w-sm text-xs text-[var(--muted-foreground)]">
-            Perangkat sedang offline dan data surah untuk halaman ini belum selesai disimpan otomatis.
+            {t('mushaf.offlineNotSaved')}
           </p>
           <div class="mt-4 flex justify-center gap-2">
             <Button size="sm" onClick={() => setReloadTick((t) => t + 1)}>
-              Coba lagi
+              {t('common.retry')}
             </Button>
             <Button size="sm" variant="outline" href="/app/halaman">
-              Indeks halaman
+              {t('mushaf.pageIndex')}
             </Button>
           </div>
         </Card>
@@ -249,7 +250,7 @@ export function MushafPageView({ pageNumber: initialPage }: { pageNumber: number
           </div>
 
           <div class="mt-6 border-t border-[var(--border)] pt-3 text-center text-xs text-[var(--muted-foreground)] tabular-nums">
-            Halaman {pageNumber} dari 604 · Tampilan teks per halaman
+            {t('mushaf.pageFooter', { page: pageNumber })}
           </div>
         </Card>
       )}
@@ -282,11 +283,11 @@ export function MushafPageView({ pageNumber: initialPage }: { pageNumber: number
             max={604}
             value={jumpInput}
             onInput={(e) => setJumpInput((e.target as HTMLInputElement).value)}
-            aria-label="Nomor halaman"
+            aria-label={t('index.pageAria')}
             class="h-8 w-20 rounded-lg border border-[var(--input)] bg-[var(--card)] px-2 text-center text-sm tabular-nums"
           />
           <Button size="sm" type="submit" variant="secondary">
-            Buka
+            {t('common.open')}
           </Button>
         </form>
 
@@ -296,7 +297,7 @@ export function MushafPageView({ pageNumber: initialPage }: { pageNumber: number
           disabled={pageNumber >= 604}
           href={pageNumber < 604 ? `/app/halaman/${pageNumber + 1}` : undefined}
         >
-          Berikutnya
+          {t('common.next')}
           <ChevronRight class="size-4" />
         </Button>
       </div>
@@ -306,8 +307,11 @@ export function MushafPageView({ pageNumber: initialPage }: { pageNumber: number
         <Modal
           open={Boolean(selectedAyah)}
           onClose={() => setSelectedAyah(null)}
-          title={`${surahMap.get(selectedAyah.surahId)?.name ?? `Surah ${selectedAyah.surahId}`} · Ayat ${selectedAyah.n}`}
-          description={`Juz ${selectedAyah.juz} · Halaman ${selectedAyah.page}`}
+          title={t('mushaf.ayahTitle', {
+            surah: surahMap.get(selectedAyah.surahId)?.name ?? t('common.surah') + ' ' + selectedAyah.surahId,
+            ayah: selectedAyah.n,
+          })}
+          description={t('mushaf.ayahMeta', { juz: selectedAyah.juz, page: selectedAyah.page })}
         >
           <div class="space-y-4">
             <p class="quran-text text-right text-2xl text-[var(--foreground)]" dir="rtl" lang="ar">
@@ -340,7 +344,7 @@ export function MushafPageView({ pageNumber: initialPage }: { pageNumber: number
                 }}
               >
                 <Play class="size-3.5" />
-                Putar
+                {t('common.play')}
               </Button>
               <Button
                 size="sm"
@@ -354,7 +358,7 @@ export function MushafPageView({ pageNumber: initialPage }: { pageNumber: number
                     isFavoriteAyah(selectedAyah.i) ? 'fill-current text-[var(--destructive)]' : ''
                   }`}
                 />
-                Favorit
+                {t('common.favorite')}
               </Button>
               <Button
                 size="sm"
@@ -370,7 +374,7 @@ export function MushafPageView({ pageNumber: initialPage }: { pageNumber: number
                 }
               >
                 <Bookmark class="size-3.5" />
-                Bacaan terakhir
+                {t('mushaf.lastRead')}
               </Button>
               <Button
                 size="sm"

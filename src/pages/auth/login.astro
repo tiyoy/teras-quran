@@ -1,8 +1,9 @@
 ---
 import AuthLayout from '@/layouts/AuthLayout.astro';
 import { LoginForm } from '@/components/auth/AuthForms';
+import { t } from '@/stores/locale';
 ---
 
-<AuthLayout title="Masuk">
+<AuthLayout title={t('pageTitle.masuk')}>
   <LoginForm client:load />
 </AuthLayout>

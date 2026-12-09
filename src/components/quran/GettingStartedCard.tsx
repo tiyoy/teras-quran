@@ -7,10 +7,16 @@ import { showToast } from '@/stores/toast';
 import { useAuthGate } from '@/components/auth/LoginRequired';
 import { Button, Card, Modal } from '@/components/ui/Primitives';
 import { ProgressBar } from '@/components/ui/motion';
+import { t } from '@/stores/locale';
 
 function formatGoalSummary(goal: ReadingGoal): string {
-  const unitLabel = goal.unit === 'ayah' ? 'ayat' : goal.unit === 'page' ? 'halaman' : 'juz';
-  return `Target aktif: ${goal.amount} ${unitLabel} per hari.`;
+  const unitLabel =
+    goal.unit === 'ayah'
+      ? t('onboard.unitAyahLower')
+      : goal.unit === 'page'
+        ? t('onboard.unitPageLower')
+        : t('onboard.unitJuzLower');
+  return t('onboard.goalSummary', { amount: goal.amount, unit: unitLabel });
 }
 
 export function GettingStartedCard() {
@@ -37,11 +43,11 @@ export function GettingStartedCard() {
 
   function handleHide() {
     setOnboardingHidden(true);
-    showToast('Kartu Langkah awal disembunyikan.', {
-      description: 'Kamu bisa menampilkannya lagi di Pengaturan → Tampilan.',
+    showToast(t('onboard.hidden'), {
+      description: t('onboard.hiddenDesc'),
       duration: 6000,
       action: {
-        label: 'Urungkan',
+        label: t('onboard.undo'),
         onClick: () => setOnboardingHidden(false),
       },
     });
@@ -61,10 +67,10 @@ export function GettingStartedCard() {
         <div class="flex items-start justify-between gap-3">
           <div>
             <h2 class="text-base font-semibold tracking-tight text-[var(--foreground)]">
-              Langkah awal
+              {t('onboard.title')}
             </h2>
             <p class="mt-0.5 text-xs text-[var(--muted-foreground)] tabular-nums">
-              {completedCount} dari 2 selesai
+              {t('onboard.progress', { done: completedCount })}
             </p>
           </div>
           <button
@@ -72,7 +78,7 @@ export function GettingStartedCard() {
             onClick={handleHide}
             class="shrink-0 text-xs font-medium text-[var(--muted-foreground)] hover:text-[var(--foreground)] transition-colors cursor-pointer"
           >
-            Sembunyikan
+            {t('onboard.hide')}
           </button>
         </div>
 
@@ -82,7 +88,7 @@ export function GettingStartedCard() {
           value={completedCount}
           max={2}
           trackClass="h-1 rounded-full bg-[var(--muted)]"
-          label="Progres langkah awal"
+          label={t('onboard.progressLabel')}
         />
 
         {/* Checklist Rows */}
@@ -97,10 +103,10 @@ export function GettingStartedCard() {
               )}
               <div class="min-w-0">
                 <p class="text-sm font-semibold text-[var(--foreground)]">
-                  Tetapkan target harian
+                  {t('onboard.stepGoal')}
                 </p>
                 <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">
-                  {goal ? formatGoalSummary(goal) : 'Misalnya 1 halaman sehari.'}
+                  {goal ? formatGoalSummary(goal) : t('onboard.stepGoalHint')}
                 </p>
               </div>
             </div>
@@ -110,7 +116,7 @@ export function GettingStartedCard() {
               class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--primary)] hover:bg-[var(--muted)] transition-colors cursor-pointer"
             >
               <Target class="size-3.5 text-[var(--primary)]" />
-              {goalDone ? 'Ubah target' : 'Atur target'}
+              {goalDone ? t('onboard.editTarget') : t('onboard.setTarget')}
             </button>
           </div>
 
@@ -123,11 +129,11 @@ export function GettingStartedCard() {
                 <Circle class="size-5 shrink-0 text-[var(--muted-foreground)]" aria-hidden="true" />
               )}
               <div class="min-w-0">
-                <p class="text-sm font-semibold text-[var(--foreground)]">Atur pengingat</p>
+                <p class="text-sm font-semibold text-[var(--foreground)]">{t('onboard.stepReminder')}</p>
                 <p class="mt-0.5 text-xs text-[var(--muted-foreground)]">
                   {reminderDone
-                    ? `Aktif setiap hari pukul ${rem.time}.`
-                    : 'Pengingat harian untuk membaca.'}
+                    ? t('onboard.reminderActive', { time: rem.time })
+                    : t('onboard.reminderHint')}
                 </p>
               </div>
             </div>
@@ -136,7 +142,7 @@ export function GettingStartedCard() {
               class="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--border)] bg-[var(--background)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--primary)] hover:bg-[var(--muted)] transition-colors no-underline"
             >
               <Bell class="size-3.5 text-[var(--primary)]" />
-              {reminderDone ? 'Ubah' : 'Atur'}
+              {reminderDone ? t('onboard.edit') : t('onboard.set')}
             </a>
           </div>
         </div>
@@ -145,12 +151,12 @@ export function GettingStartedCard() {
         <div class="mt-2 space-y-1.5 text-xs">
           {authGate === 'guest' && (
             <p class="text-[var(--muted-foreground)]">
-              Pengaturan ini tersimpan di perangkat ini saja.{' '}
+              {t('onboard.guestNote')}{' '}
               <a
                 href="/auth/register"
                 class="font-medium text-[var(--primary)] hover:underline no-underline"
               >
-                Buat akun
+                {t('onboard.createAccount')}
               </a>
             </p>
           )}
@@ -159,7 +165,7 @@ export function GettingStartedCard() {
               href="/panduan"
               class="font-medium text-[var(--primary)] hover:underline no-underline"
             >
-              Baca panduan memulai
+              {t('onboard.readGuide')}
             </a>
           </p>
         </div>
@@ -169,18 +175,18 @@ export function GettingStartedCard() {
       <Modal
         open={goalOpen}
         onClose={() => setGoalOpen(false)}
-        title="Target harian"
-        description="Pilih satuan dan jumlah yang ingin kamu baca setiap hari."
+        title={t('onboard.goalTitle')}
+        description={t('onboard.goalDesc')}
       >
         <div class="space-y-4 text-sm">
           <div>
-            <p class="mb-1.5 text-xs font-medium text-[var(--muted-foreground)]">Pilihan cepat</p>
+            <p class="mb-1.5 text-xs font-medium text-[var(--muted-foreground)]">{t('onboard.quickPick')}</p>
             <div class="flex flex-wrap gap-1.5">
               {[
-                { label: '1 halaman', u: 'page' as const, a: 1 },
-                { label: '10 ayat', u: 'ayah' as const, a: 10 },
-                { label: '2 halaman', u: 'page' as const, a: 2 },
-                { label: '1 juz', u: 'juz' as const, a: 1 },
+                { label: t('onboard.quick1Page'), u: 'page' as const, a: 1 },
+                { label: t('onboard.quick10Ayah'), u: 'ayah' as const, a: 10 },
+                { label: t('onboard.quick2Page'), u: 'page' as const, a: 2 },
+                { label: t('onboard.quick1Juz'), u: 'juz' as const, a: 1 },
               ].map((p) => (
                 <Button
                   key={p.label}
@@ -199,7 +205,7 @@ export function GettingStartedCard() {
 
           <div class="grid grid-cols-2 gap-3">
             <label class="text-xs font-medium text-[var(--muted-foreground)]">
-              Satuan
+              {t('onboard.unit')}
               <select
                 id="onboarding-goal-unit"
                 name="onboardingGoalUnit"
@@ -207,13 +213,13 @@ export function GettingStartedCard() {
                 onChange={(e) => setUnit((e.target as HTMLSelectElement).value as ReadingGoal['unit'])}
                 class="mt-1 h-10 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-2.5 text-sm text-[var(--foreground)]"
               >
-                <option value="ayah">Ayat</option>
-                <option value="page">Halaman</option>
+                <option value="ayah">{t('onboard.unitAyah')}</option>
+                <option value="page">{t('onboard.unitPage')}</option>
                 <option value="juz">Juz</option>
               </select>
             </label>
             <label class="text-xs font-medium text-[var(--muted-foreground)]">
-              Jumlah per hari
+              {t('onboard.amount')}
               <input
                 id="onboarding-goal-amount"
                 name="onboardingGoalAmount"
@@ -227,7 +233,7 @@ export function GettingStartedCard() {
           </div>
 
           <label class="block text-xs font-medium text-[var(--muted-foreground)]">
-            Target tanggal khatam (opsional)
+            {t('onboard.targetDate')}
             <input
               id="onboarding-goal-date"
               name="onboardingGoalTargetDate"
@@ -248,14 +254,14 @@ export function GettingStartedCard() {
                   setGoalOpen(false);
                 }}
               >
-                Hapus target
+                {t('onboard.deleteGoal')}
               </Button>
             ) : (
               <div />
             )}
             <div class="flex gap-2">
               <Button size="sm" variant="outline" onClick={() => setGoalOpen(false)}>
-                Batal
+                {t('common.cancel')}
               </Button>
               <Button
                 size="sm"
@@ -268,7 +274,7 @@ export function GettingStartedCard() {
                   setGoalOpen(false);
                 }}
               >
-                Simpan target
+                {t('onboard.saveGoal')}
               </Button>
             </div>
           </div>

@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { SavedSurahsView } from '@/components/personal/PersonalLibraryViews';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Surah Pilihan">
+<AppLayout title={t('pageTitle.surahPilihan')}>
   <SavedSurahsView client:load />
 </AppLayout>

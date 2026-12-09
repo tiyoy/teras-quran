@@ -1,11 +1,12 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { SholawatView } from '@/components/worship/SholawatView';
+import { t } from '@/stores/locale';
 ---
 
 <AppLayout
-  title="Sholawat Nabi Lengkap"
-  description="Kumpulan 18 bacaan Sholawat Nabi lengkap — ma'tsur dari riwayat hadis dan sholawat populer — dilengkapi teks Arab, latin, terjemahan, penghitung cepat, dan Tasbih Digital."
+  title={t('pageTitle.sholawatNabi')}
+  description={t('page.sholawat.metaDesc')}
 >
   <SholawatView client:load />
 </AppLayout>

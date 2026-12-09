@@ -3,6 +3,7 @@ import { Sparkles } from 'lucide-preact';
 import { fetchQuranMeta, type QuranMetaData } from '@/lib/quran/api';
 import { Rosette } from '@/components/ui/Rosette';
 import { Badge, Button, PageHeader } from '@/components/ui/Primitives';
+import { t } from '@/stores/locale';
 
 export function QuranIndexView({
   kind,
@@ -31,8 +32,8 @@ export function QuranIndexView({
     return (
       <div>
         <PageHeader
-          title="Juz"
-          description="Al-Qur'an dibagi menjadi 30 juz yang hampir sama panjang."
+          title={t('page.juz.title')}
+          description={t('page.juz.desc')}
         />
         <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {meta.juzs.map((j) => (
@@ -45,7 +46,7 @@ export function QuranIndexView({
               <div class="min-w-0">
                 <p class="text-sm font-semibold text-[var(--foreground)]">Juz {j.juz}</p>
                 <p class="truncate text-xs text-[var(--muted-foreground)]">
-                  Mulai QS. {j.surahName} : {j.ayah}
+                  {t('index.startAt', { surah: j.surahName, ayah: j.ayah })}
                 </p>
               </div>
             </a>
@@ -59,8 +60,8 @@ export function QuranIndexView({
     return (
       <div>
         <PageHeader
-          title="Manzil"
-          description="Tujuh bagian Al-Qur'an untuk mengkhatamkannya dalam satu pekan."
+          title={t('page.manzil.title')}
+          description={t('page.manzil.desc')}
         />
         <div class="grid gap-3 sm:grid-cols-2">
           {meta.manzils.map((m) => (
@@ -72,10 +73,10 @@ export function QuranIndexView({
               <Rosette number={m.manzil} />
               <div>
                 <p class="text-sm font-semibold text-[var(--foreground)]">
-                  Manzil {m.manzil} · Hari ke-{m.manzil}
+                  {t('index.manzilDay', { n: m.manzil })}
                 </p>
                 <p class="text-xs text-[var(--muted-foreground)]">
-                  Mulai QS. {m.surahName} ({m.surah}:{m.ayah})
+                  {t('index.startAtParen', { surah: m.surahName, s: m.surah, ayah: m.ayah })}
                 </p>
               </div>
             </a>
@@ -89,8 +90,8 @@ export function QuranIndexView({
     return (
       <div>
         <PageHeader
-          title="Ayat Sajdah"
-          description="15 ayat sajdah, tempat disunahkan atau diwajibkan sujud tilawah saat membacanya."
+          title={t('page.sajda.title')}
+          description={t('page.sajda.desc')}
         />
         <div class="grid gap-3 sm:grid-cols-2">
           {meta.sajdas.map((s) => (
@@ -130,8 +131,8 @@ export function QuranIndexView({
     return (
       <div>
         <PageHeader
-          title="Halaman Mushaf"
-          description="604 halaman mushaf standar Madinah. Ketuk halaman untuk membaca dalam tampilan mushaf."
+          title={t('page.pages.title')}
+          description={t('page.pages.desc')}
         />
         <form
           class="mb-5 flex max-w-sm gap-2"
@@ -148,12 +149,12 @@ export function QuranIndexView({
             max={604}
             value={filterNum}
             onInput={(e) => setFilterNum((e.target as HTMLInputElement).value)}
-            placeholder="Nomor halaman (1–604)…"
-            aria-label="Saring nomor halaman"
+            placeholder={t('index.pagePlaceholder')}
+            aria-label={t('index.pageFilterAria')}
             class="h-10 flex-1 rounded-xl border border-[var(--input)] bg-[var(--card)] px-3 text-sm tabular-nums focus:border-[var(--primary)] focus:outline-none"
           />
           <Button type="submit" size="md" disabled={!(qNum >= 1 && qNum <= 604)}>
-            Buka
+            {t('index.open')}
           </Button>
         </form>
 
@@ -178,7 +179,7 @@ export function QuranIndexView({
         {!filterNum && limit < meta.pages.length && (
           <div class="mt-5 flex justify-center">
             <Button variant="outline" size="sm" onClick={() => setLimit((l) => l + 120)}>
-              Muat halaman berikutnya ({meta.pages.length - limit} tersisa)
+              {t('index.loadMorePages', { n: meta.pages.length - limit })}
             </Button>
           </div>
         )}
@@ -195,8 +196,8 @@ export function QuranIndexView({
   return (
     <div>
       <PageHeader
-        title="Ruku"
-        description="556 ruku — kelompok ayat yang membahas satu pokok bahasan."
+        title={t('page.ruku.title')}
+        description={t('page.ruku.desc')}
       />
       <div class="mb-5 max-w-xs">
         <input
@@ -207,8 +208,8 @@ export function QuranIndexView({
           max={556}
           value={filterNum}
           onInput={(e) => setFilterNum((e.target as HTMLInputElement).value)}
-          placeholder="Saring nomor ruku (1–556)…"
-          aria-label="Saring nomor ruku"
+          placeholder={t('index.rukuPlaceholder')}
+          aria-label={t('index.rukuFilterAria')}
           class="h-10 w-full rounded-xl border border-[var(--input)] bg-[var(--card)] px-3 text-sm tabular-nums focus:border-[var(--primary)] focus:outline-none"
         />
       </div>
@@ -234,7 +235,7 @@ export function QuranIndexView({
       {!filterNum && limit < meta.rukus.length && (
         <div class="mt-5 flex justify-center">
           <Button variant="outline" size="sm" onClick={() => setLimit((l) => l + 120)}>
-            Muat ruku berikutnya ({meta.rukus.length - limit} tersisa)
+            {t('index.loadMoreRukus', { n: meta.rukus.length - limit })}
           </Button>
         </div>
       )}

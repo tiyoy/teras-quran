@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { QiblaView } from '@/components/worship/QiblaView';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Arah Kiblat & Kompas">
+<AppLayout title={t('pageTitle.kiblat')}>
   <QiblaView client:load />
 </AppLayout>

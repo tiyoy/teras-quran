@@ -4,6 +4,7 @@ import { DEFAULT_CITY, INDONESIAN_CITIES } from '@/data/cities-id';
 import { setCityLocation, setGpsLocation, userLocation, type SavedLocation } from '@/stores/location';
 import { showToast } from '@/stores/toast';
 import { Button, Card, Modal } from '@/components/ui/Primitives';
+import { t } from '@/stores/locale';
 
 const SSR_LOCATION: SavedLocation = {
   name: DEFAULT_CITY.name,
@@ -38,7 +39,7 @@ export function LocationBar() {
 
   function useGps() {
     if (typeof navigator === 'undefined' || !navigator.geolocation) {
-      showToast('Browser ini tidak mendukung GPS. Pilih kota secara manual.', { variant: 'error' });
+      showToast(t('location.noGeolocation'), { variant: 'error' });
       return;
     }
     setLocating(true);
@@ -46,11 +47,11 @@ export function LocationBar() {
       (pos) => {
         setGpsLocation(pos.coords.latitude, pos.coords.longitude);
         setLocating(false);
-        showToast('Lokasi diperbarui dari GPS.', { variant: 'success' });
+        showToast(t('location.gpsUpdated'), { variant: 'success' });
       },
       () => {
         setLocating(false);
-        showToast('Izin lokasi ditolak atau gagal. Pilih kota secara manual.', { variant: 'error' });
+        showToast(t('location.geolocationDenied'), { variant: 'error' });
       },
       { timeout: 10_000 }
     );
@@ -69,17 +70,17 @@ export function LocationBar() {
               {loc.province ? `, ${loc.province}` : ''}
             </p>
             <p class="text-[11px] text-[var(--muted-foreground)] tabular-nums">
-              {loc.lat.toFixed(4)}°, {loc.lng.toFixed(4)}° · Disimpan di perangkat ini saja
+              {loc.lat.toFixed(4)}°, {loc.lng.toFixed(4)}° · {t('location.savedOnDevice')}
             </p>
           </div>
         </div>
         <div class="flex flex-wrap gap-2">
           <Button size="sm" variant="outline" disabled={locating} onClick={useGps}>
             <LocateFixed class="size-3.5" />
-            {locating ? 'Mencari…' : 'Gunakan GPS'}
+            {locating ? t('location.searching') : t('location.useGps')}
           </Button>
           <Button size="sm" variant="secondary" onClick={() => setPickerOpen(true)}>
-            Pilih kota
+            {t('location.pickCity')}
           </Button>
         </div>
       </Card>
@@ -87,8 +88,8 @@ export function LocationBar() {
       <Modal
         open={pickerOpen}
         onClose={() => setPickerOpen(false)}
-        title="Pilih lokasi"
-        description="Cari kota atau kabupaten di Indonesia."
+        title={t('location.pickTitle')}
+        description={t('location.pickDesc')}
       >
         <div class="space-y-3">
           <div class="relative">
@@ -97,10 +98,10 @@ export function LocationBar() {
               id="location-city-search"
               name="citySearch"
               type="text"
-              aria-label="Cari kota atau provinsi"
+              aria-label={t('location.searchAria')}
               value={search}
               onInput={(e) => setSearch((e.target as HTMLInputElement).value)}
-              placeholder="Cari nama kota atau provinsi…"
+              placeholder={t('location.searchPlaceholder')}
               class="h-10 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] pl-9 pr-3 text-sm focus:border-[var(--primary)] focus:outline-none"
             />
           </div>
@@ -112,7 +113,7 @@ export function LocationBar() {
                 onClick={() => {
                   setCityLocation(city);
                   setPickerOpen(false);
-                  showToast(`Lokasi diatur ke ${city.name}.`, { variant: 'success' });
+                  showToast(t('location.set', { city: city.name }), { variant: 'success' });
                 }}
                 class="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-sm hover:bg-[var(--muted)] cursor-pointer"
               >
@@ -122,7 +123,7 @@ export function LocationBar() {
             ))}
             {filtered.length === 0 && (
               <p class="py-6 text-center text-xs text-[var(--muted-foreground)]">
-                Tidak ada kota yang cocok.
+                {t('location.noMatch')}
               </p>
             )}
           </div>

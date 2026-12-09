@@ -4,6 +4,7 @@ import { fetchQuranMeta, type SurahMeta } from '@/lib/quran/api';
 import { isSurahSaved, toggleSavedSurah } from '@/stores/library';
 import { Rosette } from '@/components/ui/Rosette';
 import { Button, EmptyState, PageHeader } from '@/components/ui/Primitives';
+import { t } from '@/stores/locale';
 import { Segmented } from '@/components/ui/motion';
 
 export function SurahListView() {
@@ -38,8 +39,8 @@ export function SurahListView() {
   return (
     <div data-stagger>
       <PageHeader
-        title="Surah"
-        description="114 surah Al-Qur'an lengkap dengan teks Arab, latin, terjemahan, tafsir, dan audio murottal."
+        title={t('page.surahs.title')}
+        description={t('page.surahs.desc')}
       />
 
       <div class="mb-5 flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -51,15 +52,15 @@ export function SurahListView() {
             type="text"
             value={query}
             onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-            placeholder="Cari nama, arti, atau nomor surah…"
-            aria-label="Cari surah"
+            placeholder={t('surahList.searchPlaceholder')}
+            aria-label={t('surahList.searchAria')}
             class="h-10 w-full rounded-xl border border-[var(--input)] bg-[var(--card)] pl-10 pr-9 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:border-[var(--primary)] focus:outline-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              aria-label="Hapus pencarian"
+              aria-label={t('search.clear')}
               class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-[var(--muted-foreground)] hover:bg-[var(--muted)] cursor-pointer"
             >
               <X class="size-3.5" />
@@ -69,11 +70,11 @@ export function SurahListView() {
 
         <Segmented
           size="sm"
-          ariaLabel="Filter pewahyuan"
+          ariaLabel={t('surahList.revelationFilterAria')}
           value={filter}
           onChange={(next) => setFilter(next)}
           items={[
-            { id: 'all', label: 'Semua' },
+            { id: 'all', label: t('common.all') },
             { id: 'Makkiyah', label: 'Makkiyah' },
             { id: 'Madaniyah', label: 'Madaniyah' },
           ]}
@@ -89,8 +90,8 @@ export function SurahListView() {
       ) : filtered.length === 0 ? (
         <EmptyState
           icon={<SearchX class="size-5" />}
-          title="Surah tidak ditemukan"
-          description="Coba kata kunci lain atau ubah filter golongan."
+          title={t('surahList.notFound')}
+          description={t('surahList.notFoundDesc')}
           action={
             <Button
               size="sm"
@@ -100,7 +101,7 @@ export function SurahListView() {
                 setFilter('all');
               }}
             >
-              Reset filter
+              {t('surahList.resetFilter')}
             </Button>
           }
         />
@@ -137,7 +138,7 @@ export function SurahListView() {
                 <button
                   type="button"
                   onClick={() => toggleSavedSurah(s.id)}
-                  aria-label={starred ? 'Hapus dari surah pilihan' : 'Simpan ke surah pilihan'}
+                  aria-label={starred ? t('lib.removeStarred') : t('surahList.saveStarred')}
                   class="shrink-0 rounded-lg p-1.5 text-[var(--muted-foreground)] hover:bg-[var(--muted)] cursor-pointer"
                 >
                   <Star class={`size-4 ${starred ? 'fill-current text-[var(--primary)]' : ''}`} />

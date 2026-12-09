@@ -12,6 +12,7 @@ import {
 } from '@/lib/firebase/firestore';
 import { authUser, currentUid, userProfile } from './auth';
 import { showToast } from './toast';
+import { t } from './locale';
 
 export interface KhatamanSlot {
   uid: string | null;
@@ -77,7 +78,7 @@ export async function createKhatamanGroup(rawTitle: string): Promise<KhatamanGro
   }
 
   saveLocalGroups([group, ...myKhatamanGroups.value.filter((g) => g.id !== id)]);
-  showToast('Grup khataman dibuat.', { variant: 'success' });
+    showToast(t('toast.khatamanCreated'), { variant: 'success' });
   return group;
 }
 
@@ -220,7 +221,7 @@ export async function leaveKhatamanGroup(groupId: string): Promise<void> {
     await deleteDoc(doc(db, 'users', actor.uid, 'khataman_groups', groupId)).catch(() => { });
   }
   saveLocalGroups(myKhatamanGroups.value.filter((g) => g.id !== groupId));
-  showToast('Kamu sudah keluar dari khataman.');
+  showToast(t('toast.khatamanLeft'));
 }
 
 export function clearLocalKhataman(): void {

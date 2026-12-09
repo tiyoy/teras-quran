@@ -26,6 +26,7 @@ import {
 import { playAyah } from '@/stores/audio-player';
 import { showToast } from '@/stores/toast';
 import { Badge, Button, Card, PageHeader } from '@/components/ui/Primitives';
+import { t } from '@/stores/locale';
 import { Segmented } from '@/components/ui/motion';
 
 export function TajwidView() {
@@ -103,7 +104,7 @@ export function TajwidView() {
     setTab('practice');
     if (invalidatedByLearnTabRef.current) {
       invalidatedByLearnTabRef.current = false;
-      showToast('Soal diacak ulang karena materi tajwid sempat dibuka.', { variant: 'info' });
+      showToast(t('tajwid.reshuffled'), { variant: 'info' });
       void nextQuestion();
       return;
     }
@@ -135,25 +136,25 @@ export function TajwidView() {
   return (
     <div>
       <PageHeader
-        title="Tajwid"
-        description="Hukum bacaan Al-Qur'an dengan 12 kode warna, contoh ayat beraudio, dan latihan interaktif."
+        title={t('page.tajwid.title')}
+        description={t('page.tajwid.desc')}
       />
 
       <Segmented
         class="mb-6"
-        ariaLabel="Mode tajwid"
+        ariaLabel={t('tajwid.modeAria')}
         value={tab}
         onChange={(next) => (next === "learn" ? handleOpenLearnTab() : handleOpenPracticeTab())}
         items={[
-          { id: 'learn', label: '12 Hukum Tajwid' },
-          { id: 'practice', label: 'Latihan Tajwid' },
+          { id: 'learn', label: t('tajwid.tabLearn') },
+          { id: 'practice', label: t('tajwid.tabPractice') },
         ]}
       />
 
       {tab === 'learn' ? (
         <div class="space-y-4">
           <div class="rounded-xl border border-[var(--border)] bg-[var(--secondary)] p-4 text-xs leading-relaxed text-[var(--secondary-foreground)]">
-            <strong>Belajar bersama guru:</strong> Warna tajwid dibuat otomatis sebagai alat bantu visual dan belum ditashih LPMQ. Pastikan kebenaran bacaan tetap ditalaqqi kepada guru.
+            <strong>{t('tajwid.learnWithTeacherLabel')}</strong> {t('tajwid.learnWithTeacherNote')}
           </div>
 
           {TAJWID_RULES.map((rule) => (
@@ -173,7 +174,7 @@ export function TajwidView() {
 
               <p class="mt-2 text-sm text-[var(--foreground)]">{rule.shortDesc}</p>
               <p class="mt-1 text-xs leading-relaxed text-[var(--muted-foreground)]">
-                <strong>Cara membaca:</strong> {rule.howToRead}
+                <strong>{t('tajwid.howToReadLabel')}</strong> {rule.howToRead}
               </p>
 
               <div class="mt-4 grid gap-2.5 sm:grid-cols-2">
@@ -200,7 +201,7 @@ export function TajwidView() {
                           )}
                           <a
                             href={`/app/baca/${ex.surahId}?ayat=${ex.ayahNumber}`}
-                            aria-label={`Buka ${ex.label}`}
+                            aria-label={t('tajwid.openExample', { name: ex.label })}
                             class="inline-flex size-7 items-center justify-center rounded-md text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)]"
                           >
                             <BookOpen class="size-3.5" />
@@ -219,7 +220,7 @@ export function TajwidView() {
                           ))}
                         </p>
                       ) : (
-                        <p class="text-xs text-[var(--muted-foreground)]">Memuat contoh…</p>
+                        <p class="text-xs text-[var(--muted-foreground)]">{t('tajwid.loadingExample')}</p>
                       )}
                     </div>
                   );
@@ -232,24 +233,24 @@ export function TajwidView() {
         <Card class="p-6">
           <div class="mb-4 flex flex-wrap items-start justify-between gap-2">
             <div>
-              <h2 class="text-base font-bold">Tebak hukum tajwid</h2>
+              <h2 class="text-base font-bold">{t('tajwid.quizTitle')}</h2>
               <p class="text-xs text-[var(--muted-foreground)]">
-                Soal diambil acak dari Al-Fatihah dan Juz &lsquo;Amma.
+                {t('tajwid.quizSubtitle')}
               </p>
             </div>
             <div class="flex flex-wrap items-center gap-1.5">
               <Badge>
                 <ShieldCheck class="size-3 text-[var(--primary)]" />
-                Mode latihan adil
+                {t('tajwid.fairMode')}
               </Badge>
               <Badge variant="primary" class="tabular-nums">
-                {score.correct} dari {score.total} benar
+                {t('tajwid.score', { correct: score.correct, total: score.total })}
               </Badge>
             </div>
           </div>
 
           {quizBusy || !question ? (
-            <p class="py-12 text-center text-sm text-[var(--muted-foreground)]">Menyiapkan soal…</p>
+            <p class="py-12 text-center text-sm text-[var(--muted-foreground)]">{t('tajwid.preparing')}</p>
           ) : (
             <div class="space-y-5">
               <div
@@ -261,8 +262,8 @@ export function TajwidView() {
               >
                 <p class="mb-2 text-xs text-[var(--muted-foreground)]">
                   {showSource
-                    ? `QS. ${surahNames[question.surahId] || `Surah ${question.surahId}`}: ${question.ayahNumber} — warna hukum tajwid kini ditampilkan.`
-                    : 'Hukum apa pada bagian yang ditandai kotak?'}
+                    ? t('tajwid.answerShown', { ref: `QS. ${surahNames[question.surahId] || t('common.surah', { number: question.surahId })}:${question.ayahNumber}` })
+                    : t('tajwid.quizQuestion')}
                 </p>
                 <p class="tajwid-text text-right text-3xl text-[var(--foreground)]" dir="rtl" lang="ar">
                   {question.segments.map(([txt, grp], idx) => {
@@ -310,14 +311,14 @@ export function TajwidView() {
                   <div class="space-y-0.5">
                     <p class="font-semibold text-[var(--foreground)]">
                       {picked === question.correctGroup
-                        ? 'Benar!'
-                        : `Belum tepat. Jawabannya: ${TAJWID_RULE_MAP[question.correctGroup].name}.`}
+                        ? t('tajwid.correct')
+                        : t('tajwid.notQuite', { answer: TAJWID_RULE_MAP[question.correctGroup].name })}
                     </p>
                     <p class="text-[var(--muted-foreground)]">
                       {TAJWID_RULE_MAP[question.correctGroup].shortDesc}
                     </p>
                     <p class="pt-0.5 text-[var(--muted-foreground)]">
-                      Sumber:{' '}
+                      {t('tajwid.source')}{' '}
                       <a
                         href={`/app/baca/${question.surahId}?ayat=${question.ayahNumber}`}
                         class="font-semibold text-[var(--primary)] hover:underline"
@@ -328,7 +329,7 @@ export function TajwidView() {
                   </div>
                   <Button size="sm" onClick={nextQuestion}>
                     <RefreshCw class="size-3.5" />
-                    Soal berikutnya
+                    {t('tajwid.nextQuestion')}
                   </Button>
                 </div>
               )}

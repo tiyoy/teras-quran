@@ -37,6 +37,7 @@ import {
 import { Badge, Button, Card } from '@/components/ui/Primitives';
 import { AyahCard } from './AyahCard';
 import { ReaderSettingsSheet } from './ReaderSettingsSheet';
+import { t } from '@/stores/locale';
 
 function parseSurahIdFromUrl(fallback: number): number {
   if (typeof window === 'undefined') return fallback;
@@ -414,16 +415,16 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
   if (loadError) {
     return (
       <Card class="p-8 text-center">
-        <p class="font-semibold">Surah belum tersimpan di perangkat</p>
+        <p class="font-semibold">{t('reader.notCached')}</p>
         <p class="mx-auto mt-1 max-w-sm text-xs text-[var(--muted-foreground)]">
-          Perangkat sedang offline dan data surah ini belum selesai disimpan otomatis. Sambungkan ke internet sejenak lalu coba lagi.
+          {t('reader.notCachedDesc')}
         </p>
         <div class="mt-4 flex flex-wrap justify-center gap-2">
           <Button size="sm" onClick={() => setReloadTick((t) => t + 1)}>
-            Coba lagi
+            {t('common.retry')}
           </Button>
           <Button href="/app/surah" size="sm" variant="outline">
-            Lihat daftar surah
+            {t('lib.viewSurahs')}
           </Button>
         </div>
       </Card>
@@ -433,9 +434,9 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
   if (!surah) {
     return (
       <Card class="p-8 text-center">
-        <p class="font-semibold">Surah tidak ditemukan</p>
+        <p class="font-semibold">{t('surahList.notFound')}</p>
         <Button href="/app/surah" class="mt-4" size="sm">
-          Lihat daftar surah
+          {t('lib.viewSurahs')}
         </Button>
       </Card>
     );
@@ -448,7 +449,7 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
         <div class="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <div class="mb-2 flex flex-wrap items-center gap-2">
-              <Badge variant="primary">Surah ke-{surah.id}</Badge>
+              <Badge variant="primary">{t('reader.surahNo', { n: surah.id })}</Badge>
               <Badge>{surah.revelation}</Badge>
               <Badge>{surah.ayahCount} ayat</Badge>
             </div>
@@ -481,12 +482,12 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
             {activeInThisSurah && playing ? (
               <>
                 <Pause class="size-3.5" />
-                Jeda audio
+                {t('reader.pauseAudio')}
               </>
             ) : (
               <>
                 <Play class="size-3.5" />
-                {activeInThisSurah ? 'Lanjutkan audio' : 'Putar surah'}
+                {activeInThisSurah ? t('reader.resumeAudio') : t('reader.playSurah')}
               </>
             )}
           </Button>
@@ -497,7 +498,7 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
             onClick={() => toggleSavedSurah(surah.id)}
           >
             <Star class={`size-3.5 ${saved ? 'fill-current text-[var(--primary)]' : ''}`} />
-            {saved ? 'Surah pilihan' : 'Simpan surah'}
+            {saved ? t('reader.favouriteSurah') : t('reader.saveSurah')}
           </Button>
 
           <Button
@@ -507,7 +508,7 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
             onClick={() => updateReaderSettings({ viewMode: 'page' })}
           >
             <FileText class="size-3.5" />
-            Tampilan halaman
+            {t('mushaf.pageView')}
           </Button>
 
           <Button size="sm" variant="outline" onClick={() => setSettingsOpen(true)}>
@@ -550,7 +551,7 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
             }}
           >
             <LayoutList class="size-4" />
-            Muat ayat berikutnya ({ayahs.length - visibleCount} tersisa)
+            {t('reader.loadMoreVerses', { count: ayahs.length - visibleCount })}
           </Button>
         </div>
       )}
@@ -564,7 +565,7 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
           >
             <ChevronLeft class="size-4 shrink-0 text-[var(--muted-foreground)]" />
             <div class="min-w-0">
-              <p class="text-[11px] text-[var(--muted-foreground)]">Surah sebelumnya</p>
+              <p class="text-[11px] text-[var(--muted-foreground)]">{t('reader.prevSurah')}</p>
               <p class="truncate font-semibold text-[var(--foreground)]">{prevSurah.name}</p>
             </div>
           </a>
@@ -578,7 +579,7 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
             class="flex items-center justify-end gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] p-3.5 text-right text-sm hover:border-[var(--primary)] no-underline"
           >
             <div class="min-w-0">
-              <p class="text-[11px] text-[var(--muted-foreground)]">Surah berikutnya</p>
+              <p class="text-[11px] text-[var(--muted-foreground)]">{t('reader.nextSurah')}</p>
               <p class="truncate font-semibold text-[var(--foreground)]">{nextSurah.name}</p>
             </div>
             <ChevronRight class="size-4 shrink-0 text-[var(--muted-foreground)]" />

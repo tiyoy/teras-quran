@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { ProgressView } from '@/components/personal/ProgressView';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Progres Bacaan">
+<AppLayout title={t('pageTitle.progres')}>
   <ProgressView client:load />
 </AppLayout>

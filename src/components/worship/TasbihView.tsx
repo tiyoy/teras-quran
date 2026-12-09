@@ -37,12 +37,14 @@ import {
   upsertCustomTasbihPreset,
 } from '@/stores/tasbih';
 import { Badge, Button, Card, Modal, PageHeader, Switch } from '@/components/ui/Primitives';
+import { locale, t } from '@/stores/locale';
 import { Segmented } from '@/components/ui/motion';
 
 const RING_RADIUS = 104;
 const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
 
 export function TasbihView() {
+  const numLocale = locale.value === 'en' ? 'en-US' : 'id-ID';
   const [mounted, setMounted] = useState(false);
   const [pulse, setPulse] = useState(false);
   const [customTargetInput, setCustomTargetInput] = useState('');
@@ -165,12 +167,12 @@ export function TasbihView() {
   return (
     <div class="space-y-6" data-stagger>
       <PageHeader
-        title="Tasbih Digital"
-        description="Penghitung dzikir dengan ketukan cepat, target jumlah custom, dan rangkaian dzikir ba'da sholat."
+        title={t('page.tasbih.title')}
+        description={t('page.tasbih.desc')}
         actions={
           <Button size="sm" onClick={openAddModal}>
             <Plus class="size-4" />
-            Tambah dzikir custom
+            {t('tasbih.addTitle')}
           </Button>
         }
       />
@@ -178,12 +180,12 @@ export function TasbihView() {
       {/* Mode Selector: Dzikir Tunggal vs Rangkaian Ba'da Sholat */}
       <Segmented
         variant="fill"
-        ariaLabel="Mode tasbih"
+        ariaLabel={t('tasbih.modeAria')}
         value={isSequence ? 'bada-sholat' : 'single'}
         onChange={(next) => selectTasbihMode(next)}
         items={[
-          { id: 'single', label: 'Dzikir Pilihan & Custom' },
-          { id: 'bada-sholat', label: "Rangkaian Ba'da Sholat (100×)" },
+          { id: 'single', label: t('tasbih.modeSingle') },
+          { id: 'bada-sholat', label: t('tasbih.modeSequence') },
         ]}
       />
 
@@ -220,14 +222,14 @@ export function TasbihView() {
               <Badge variant="primary">{activeTitle}</Badge>
               {!isSequence && (
                 <Badge variant="default" class="tabular-nums">
-                  Putaran ke-{counter.rounds + 1}
+                  {t('tasbih.round', { round: counter.rounds + 1 })}
                 </Badge>
               )}
               {isSequence && seqState.completed && (
                 <span class="tq-complete inline-flex rounded-md">
                   <Badge variant="success">
                     <CheckCircle2 class="size-3" />
-                    Selesai 100×
+                    {t('tasbih.sequenceDone')}
                   </Badge>
                 </span>
               )}
@@ -264,7 +266,7 @@ export function TasbihView() {
               e.preventDefault();
               triggerTap();
             }}
-            aria-label={`Ketuk untuk menghitung ${activeTitle}, hitungan saat ini ${activeCount}`}
+            aria-label={t('tasbih.tapAria', { title: activeTitle, count: activeCount })}
             class={`relative flex size-60 select-none items-center justify-center rounded-full bg-[var(--background)] transition-transform duration-100 cursor-pointer active:scale-[0.97] sm:size-64 ${
               pulse ? 'scale-[0.98]' : 'scale-100'
             }`}
@@ -323,7 +325,7 @@ export function TasbihView() {
               variant="outline"
               disabled={activeCount <= 0}
               onClick={performTasbihUndo}
-              title="Kurangi 1 hitungan"
+              title={t('tasbih.undoTitle')}
             >
               <Minus class="size-3.5" />
               −1
@@ -339,37 +341,37 @@ export function TasbihView() {
               }}
             >
               <RotateCcw class="size-3.5" />
-              Reset
+              {t('tasbih.reset')}
             </Button>
 
             <Button
               size="sm"
               variant={prefs.soundEnabled ? 'secondary' : 'outline'}
               onClick={() => updateTasbihPrefs({ soundEnabled: !prefs.soundEnabled })}
-              title="Suara ketukan"
+              title={t('tasbih.soundTitle')}
             >
               {prefs.soundEnabled ? <Volume2 class="size-3.5" /> : <VolumeX class="size-3.5" />}
-              Suara
+              {t('tasbih.sound')}
             </Button>
 
             <Button
               size="sm"
               variant={prefs.hapticEnabled ? 'secondary' : 'outline'}
               onClick={() => updateTasbihPrefs({ hapticEnabled: !prefs.hapticEnabled })}
-              title="Getar haptik"
+              title={t('tasbih.hapticTitle')}
             >
               <Vibrate class="size-3.5" />
-              Getar
+              {t('tasbih.haptic')}
             </Button>
 
             <Button
               size="sm"
               variant={prefs.wakeLockEnabled ? 'secondary' : 'outline'}
               onClick={() => updateTasbihPrefs({ wakeLockEnabled: !prefs.wakeLockEnabled })}
-              title="Jaga layar tetap menyala"
+              title={t('tasbih.wakeTitle')}
             >
               {prefs.wakeLockEnabled ? <Lock class="size-3.5" /> : <Unlock class="size-3.5" />}
-              Layar nyala
+              {t('tasbih.wake')}
             </Button>
           </div>
 
@@ -378,14 +380,14 @@ export function TasbihView() {
             <div class="mt-6 w-full space-y-3 border-t border-[var(--border)] pt-5">
               <div class="flex items-center justify-between">
                 <p class="text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-                  Target jumlah dzikir
+                  {t('tasbih.customTarget')}
                 </p>
                 <div class="flex items-center gap-2 text-xs">
-                  <span class="text-[var(--muted-foreground)]">Putaran otomatis</span>
+                  <span class="text-[var(--muted-foreground)]">{t('tasbih.autoRound')}</span>
                   <Switch
                     checked={prefs.autoNextRound}
                     onChange={(v) => updateTasbihPrefs({ autoNextRound: v })}
-                    label="Lanjut putaran baru otomatis"
+                    label={t('tasbih.autoRoundLabel')}
                   />
                 </div>
               </div>
@@ -399,7 +401,7 @@ export function TasbihView() {
                     onClick={() => setActivePresetTarget(num)}
                     class="tabular-nums"
                   >
-                    {num === 0 ? 'Tanpa batas' : `${num}×`}
+                    {num === 0 ? t('audio.repeatUnlimited') : `${num}×`}
                   </Button>
                 ))}
               </div>
@@ -419,16 +421,16 @@ export function TasbihView() {
                   id="tasbih-custom-target"
                   name="customTarget"
                   type="number"
-                  aria-label="Target custom dzikir"
+                  aria-label={t('tasbih.customTargetAria')}
                   min={1}
                   max={10000}
                   value={customTargetInput}
                   onInput={(e) => setCustomTargetInput((e.target as HTMLInputElement).value)}
-                  placeholder="Atur target custom bebas (1–10.000, mis. 70)…"
+                  placeholder={t('tasbih.customTargetPlaceholder')}
                   class="h-9 flex-1 rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-xs tabular-nums focus:border-[var(--primary)] focus:outline-none"
                 />
                 <Button size="sm" type="submit" variant="secondary" disabled={!customTargetInput}>
-                  Terapkan
+                  {t('tasbih.apply')}
                 </Button>
               </form>
             </div>
@@ -440,15 +442,15 @@ export function TasbihView() {
           {/* Today & All-time Stats */}
           <div class="grid grid-cols-2 gap-3">
             <Card class="p-4">
-              <p class="text-xs text-[var(--muted-foreground)]">Dzikir hari ini</p>
+              <p class="text-xs text-[var(--muted-foreground)]">{t('tasbih.today')}</p>
               <p class="mt-1 text-2xl font-bold tabular-nums text-[var(--primary)]">
-                {todayTotal.toLocaleString('id-ID')}
+                {todayTotal.toLocaleString(numLocale)}
               </p>
             </Card>
             <Card class="p-4">
-              <p class="text-xs text-[var(--muted-foreground)]">Total tercatat</p>
+              <p class="text-xs text-[var(--muted-foreground)]">{t('tasbih.total')}</p>
               <p class="mt-1 text-2xl font-bold tabular-nums text-[var(--foreground)]">
-                {allTimeTotal.toLocaleString('id-ID')}
+                {allTimeTotal.toLocaleString(numLocale)}
               </p>
             </Card>
           </div>
@@ -456,13 +458,13 @@ export function TasbihView() {
           {/* Preset & Custom Dzikir List */}
           <Card class="p-4">
             <div class="mb-3 flex items-center justify-between">
-              <h2 class="text-sm font-semibold">Daftar bacaan dzikir</h2>
+              <h2 class="text-sm font-semibold">{t('tasbih.listTitle')}</h2>
               <button
                 type="button"
                 onClick={openAddModal}
                 class="text-xs font-semibold text-[var(--primary)] hover:underline cursor-pointer"
               >
-                + Custom
+                {t('tasbih.addCustom')}
               </button>
             </div>
 
@@ -488,15 +490,15 @@ export function TasbihView() {
                         {p.title}
                       </p>
                       <p class="text-[11px] text-[var(--muted-foreground)] tabular-nums">
-                        Target: {p.target === 0 ? 'Tanpa batas' : `${p.target}×`}
-                        {c?.sessionTotal ? ` · Sesi: ${c.sessionTotal}` : ''}
+                        {t('tasbih.targetLine', { target: p.target === 0 ? t('audio.repeatUnlimited') : `${p.target}×` })}
+                        {c?.sessionTotal ? ` · ${t('tasbih.session', { count: c.sessionTotal })}` : ''}
                       </p>
                     </button>
                     <div class="flex shrink-0 items-center gap-0.5">
                       <button
                         type="button"
                         onClick={() => openEditModal(p)}
-                        aria-label={`Ubah ${p.title}`}
+                        aria-label={t('tasbih.editAria', { title: p.title })}
                         class="rounded-md p-1.5 text-[var(--muted-foreground)] hover:bg-[var(--card)] hover:text-[var(--foreground)] cursor-pointer"
                       >
                         <Pencil class="size-3.5" />
@@ -505,7 +507,7 @@ export function TasbihView() {
                         <button
                           type="button"
                           onClick={() => deleteTasbihPreset(p.id)}
-                          aria-label={`Hapus ${p.title}`}
+                          aria-label={t('tasbih.deleteAria', { title: p.title })}
                           class="rounded-md p-1.5 text-[var(--muted-foreground)] hover:bg-[var(--card)] hover:text-[var(--destructive)] cursor-pointer"
                         >
                           <Trash2 class="size-3.5" />
@@ -522,7 +524,7 @@ export function TasbihView() {
           <Card class="p-4">
             <h3 class="mb-3 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
               <CircleDot class="size-3.5 text-[var(--primary)]" />
-              Riwayat 7 hari terakhir
+              {t('tasbih.last7')}
             </h3>
             <div class="grid grid-cols-7 gap-1.5 text-center">
               {last7Logs.map((d, idx) => (
@@ -545,12 +547,12 @@ export function TasbihView() {
       <Modal
         open={resetOpen}
         onClose={() => setResetOpen(false)}
-        title="Reset hitungan tasbih?"
-        description="Pilih apakah hanya mengulang hitungan saat ini ke 0 atau mereset putaran sesi juga."
+        title={t('tasbih.resetTitle')}
+        description={t('tasbih.resetDesc')}
       >
         <div class="flex flex-wrap justify-end gap-2">
           <Button size="sm" variant="outline" onClick={() => setResetOpen(false)}>
-            Batal
+            {t('common.cancel')}
           </Button>
           <Button
             size="sm"
@@ -560,7 +562,7 @@ export function TasbihView() {
               setResetOpen(false);
             }}
           >
-            Reset hitungan saja
+            {t('tasbih.resetCount')}
           </Button>
           <Button
             size="sm"
@@ -570,7 +572,7 @@ export function TasbihView() {
               setResetOpen(false);
             }}
           >
-            Reset semua sesi
+            {t('tasbih.resetAll')}
           </Button>
         </div>
       </Modal>
@@ -579,8 +581,8 @@ export function TasbihView() {
       <Modal
         open={formOpen}
         onClose={() => setFormOpen(false)}
-        title={editId ? 'Ubah dzikir' : 'Tambah dzikir custom'}
-        description="Atur teks bacaan dan jumlah target dzikir sesuai kebutuhanmu."
+        title={editId ? t('tasbih.editTitle') : t('tasbih.addTitle')}
+        description={t('tasbih.formDesc')}
       >
         <form
           class="space-y-3.5 text-sm"
@@ -598,7 +600,7 @@ export function TasbihView() {
           }}
         >
           <div>
-            <label for="tasbih-form-title" class="mb-1 block text-xs font-medium">Nama dzikir *</label>
+            <label for="tasbih-form-title" class="mb-1 block text-xs font-medium">{t('tasbih.formTitle')}</label>
             <input
               id="tasbih-form-title"
               name="title"
@@ -607,13 +609,13 @@ export function TasbihView() {
               maxLength={60}
               value={formTitle}
               onInput={(e) => setFormTitle((e.target as HTMLInputElement).value)}
-              placeholder="Mis. Hawqalah, Shalawat Jibril"
+              placeholder={t('tasbih.formTitlePlaceholder')}
               class="h-10 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
             />
           </div>
 
           <div>
-            <label for="tasbih-form-target" class="mb-1 block text-xs font-medium">Target jumlah dzikir (0 = tanpa batas)</label>
+            <label for="tasbih-form-target" class="mb-1 block text-xs font-medium">{t('tasbih.formTarget')}</label>
             <input
               id="tasbih-form-target"
               name="target"
@@ -627,7 +629,7 @@ export function TasbihView() {
           </div>
 
           <div>
-            <label for="tasbih-form-arabic" class="mb-1 block text-xs font-medium">Teks Arab (opsional)</label>
+            <label for="tasbih-form-arabic" class="mb-1 block text-xs font-medium">{t('tasbih.formArabic')}</label>
             <input
               id="tasbih-form-arabic"
               name="arabic"
@@ -642,7 +644,7 @@ export function TasbihView() {
           </div>
 
           <div>
-            <label for="tasbih-form-latin" class="mb-1 block text-xs font-medium">Bacaan Latin (opsional)</label>
+            <label for="tasbih-form-latin" class="mb-1 block text-xs font-medium">{t('tasbih.formLatin')}</label>
             <input
               id="tasbih-form-latin"
               name="latin"
@@ -655,24 +657,24 @@ export function TasbihView() {
           </div>
 
           <div>
-            <label for="tasbih-form-meaning" class="mb-1 block text-xs font-medium">Arti singkat (opsional)</label>
+            <label for="tasbih-form-meaning" class="mb-1 block text-xs font-medium">{t('tasbih.formMeaning')}</label>
             <input
               id="tasbih-form-meaning"
               name="meaning"
               type="text"
               value={formMeaning}
               onInput={(e) => setFormMeaning((e.target as HTMLInputElement).value)}
-              placeholder="Tiada daya dan upaya melainkan dengan pertolongan Allah"
+              placeholder={t('tasbih.formMeaningPlaceholder')}
               class="h-10 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
             />
           </div>
 
           <div class="flex justify-end gap-2 pt-2">
             <Button size="sm" variant="outline" onClick={() => setFormOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button size="sm" type="submit" disabled={!formTitle.trim()}>
-              Simpan dzikir
+              {t('tasbih.save')}
             </Button>
           </div>
         </form>

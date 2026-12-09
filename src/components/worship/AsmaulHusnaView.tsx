@@ -4,6 +4,7 @@ import { ASMAUL_HUSNA } from '@/data/asmaul-husna';
 import { locale } from '@/stores/locale';
 import { Rosette } from '@/components/ui/Rosette';
 import { Button, Card, EmptyState, PageHeader } from '@/components/ui/Primitives';
+import { t } from '@/stores/locale';
 
 export function AsmaulHusnaView() {
   const [query, setQuery] = useState('');
@@ -31,8 +32,8 @@ export function AsmaulHusnaView() {
   return (
     <div class="space-y-5">
       <PageHeader
-        title="Asmaul Husna"
-        description="99 nama Allah yang indah, dengan tulisan Arab, bacaan latin, dan artinya."
+        title={t('page.asmaulHusna.title')}
+        description={t('page.asmaulHusna.desc')}
       />
 
       <Card class="flex gap-3 p-4 sm:p-5">
@@ -55,15 +56,15 @@ export function AsmaulHusnaView() {
           type="text"
           value={query}
           onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-          placeholder="Cari nama, arti, atau nomor (1–99)…"
-          aria-label="Cari Asmaul Husna"
+          placeholder={t('asmaul.searchPlaceholder')}
+          aria-label={t('asmaul.searchAria')}
           class="h-10 w-full rounded-xl border border-[var(--input)] bg-[var(--card)] pl-10 pr-9 text-sm focus:border-[var(--primary)] focus:outline-none"
         />
         {query && (
           <button
             type="button"
             onClick={() => setQuery('')}
-            aria-label="Hapus pencarian"
+            aria-label={t('search.clear')}
             class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-[var(--muted-foreground)] hover:bg-[var(--muted)] cursor-pointer"
           >
             <X class="size-3.5" />
@@ -74,11 +75,11 @@ export function AsmaulHusnaView() {
       {filtered.length === 0 ? (
         <EmptyState
           icon={<SearchX class="size-5" />}
-          title="Nama tidak ditemukan"
-          description='Coba kata lain, misalnya "Rahman", "Pengasih", atau nomor 1 sampai 99.'
+          title={t('asmaul.notFound')}
+          description={t('asmaul.notFoundDesc')}
           action={
             <Button size="sm" variant="outline" onClick={() => setQuery('')}>
-              Tampilkan semua
+              {t('asmaul.showAll')}
             </Button>
           }
         />
@@ -102,7 +103,7 @@ export function AsmaulHusnaView() {
       )}
 
       <p class="text-xs leading-relaxed text-[var(--muted-foreground)]">
-        Urutan dan tulisan Arab mengikuti riwayat at-Tirmidzi no. 3507, dengan al-Ahad sebagai nama ke-67 seperti pada daftar yang umum dipakai.
+        {t('asmaul.listNote')}
       </p>
     </div>
   );

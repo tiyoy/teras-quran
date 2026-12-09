@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { QuranIndexView } from '@/components/quran/IndexViews';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Halaman Mushaf 1–604">
+<AppLayout title={t('pageTitle.halaman')}>
   <QuranIndexView client:load kind="halaman" />
 </AppLayout>

@@ -2,6 +2,7 @@ import { signal } from '@preact/signals';
 import { readStorage, writeStorage } from '@/lib/storage';
 import { QURAN_BASE_PATH, QURAN_OFFLINE_CACHE } from '@/lib/quran/api';
 import { showToast } from './toast';
+import { t } from './locale';
 
 export interface OfflineQuranMeta {
   savedAt: number;
@@ -198,7 +199,7 @@ export function initOfflineSync(): void {
 
 export async function saveOfflineQuran(includeTafsir = true): Promise<void> {
   if (typeof caches === 'undefined') {
-    showToast('Browser ini tidak mendukung penyimpanan offline.', { variant: 'error' });
+    showToast(t('toast.offlineUnsupported'), { variant: 'error' });
     return;
   }
 
@@ -224,7 +225,7 @@ export async function saveOfflineQuran(includeTafsir = true): Promise<void> {
     for (let i = 0; i < urls.length; i++) {
       if (offlineJob.value?.cancelled) {
         offlineJob.value = null;
-        showToast('Penyimpanan offline dibatalkan.');
+        showToast(t('toast.offlineCancelled'));
         return;
       }
       const existing = await cache.match(urls[i], { ignoreSearch: true });
@@ -247,13 +248,13 @@ export async function saveOfflineQuran(includeTafsir = true): Promise<void> {
     await inspectOfflineStatus();
     showToast(
       includeTafsir
-        ? "Seluruh 114 surah, tajwid, pencarian, dan tafsir Kemenag RI tersimpan offline."
-        : "Al-Qur'an tersimpan dan bisa dibaca tanpa internet.",
+        ? t('toast.offlineSaved')
+        : t('toast.offlineSavedNoTafsir'),
       { variant: 'success' }
     );
   } catch {
     offlineJob.value = null;
-    showToast('Penyimpanan gagal. Periksa koneksi lalu coba lagi.', { variant: 'error' });
+    showToast(t('toast.offlineFailed'), { variant: 'error' });
   }
 }
 
@@ -275,7 +276,7 @@ export async function removeOfflineQuran(): Promise<void> {
     tafsirCached: 0,
     ready: false,
   };
-  showToast("Cache Al-Qur'an offline dihapus dari perangkat ini.");
+  showToast(t('toast.offlineCleared'));
 }
 
 export async function estimateFreeSpaceMB(): Promise<number | null> {

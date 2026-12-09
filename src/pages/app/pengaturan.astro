@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { SettingsView } from '@/components/settings/SettingsView';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Pengaturan">
+<AppLayout title={t('pageTitle.pengaturan')}>
   <SettingsView client:load />
 </AppLayout>

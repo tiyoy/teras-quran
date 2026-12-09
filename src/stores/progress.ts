@@ -5,6 +5,7 @@ import { addDaysToDateKey, formatDateKey, TOTAL_AYAHS } from '@/lib/quran/meta';
 import { currentUid } from './auth';
 import { listenUserSubCol, putUserSubDoc, upsertUserProfile } from '@/lib/firebase/firestore';
 import { showToast } from './toast';
+import { t } from './locale';
 
 export interface ReadingGoal {
   unit: 'ayah' | 'page' | 'juz';
@@ -243,7 +244,7 @@ export function recordReadAyahs(globalIds: readonly number[]): void {
   }
 
   if (justMetGoal) {
-    showToast('Target harian tercapai. Barakallahu fiik!', { variant: 'success' });
+    showToast(t('toast.targetReached'), { variant: 'success' });
   }
 }
 
@@ -252,7 +253,7 @@ export function setReadingGoal(goal: ReadingGoal | null): void {
   writeStorage(KEYS.goal, goal);
   const uid = currentUid.value;
   if (uid) upsertUserProfile(uid, { readingGoal: goal }).catch(() => {});
-  showToast(goal ? 'Target harian disimpan.' : 'Target harian dihapus.', {
+  showToast(goal ? t('toast.targetSaved') : t('toast.targetRemoved'), {
     variant: goal ? 'success' : 'info',
   });
 }
@@ -269,5 +270,5 @@ export function startNewKhatam(): void {
       putUserSubDoc(uid, 'khatam', old.id, old).catch(() => {});
     }
   }
-  showToast('Khatam baru dimulai.', { variant: 'success' });
+  showToast(t('toast.khatamStarted'), { variant: 'success' });
 }

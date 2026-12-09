@@ -11,6 +11,6 @@ export function getStaticPaths() {
 const surahId = Number(Astro.params.surahId);
 ---
 
-<AppLayout title={`Baca Surah ke-${surahId}`}>
+<AppLayout titleKey="pageTitle.readSurah" titleParams={{ n: surahId }}>
   <SurahReaderView client:load surahId={surahId} />
 </AppLayout>

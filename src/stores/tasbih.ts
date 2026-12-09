@@ -16,6 +16,7 @@ import { formatDateKey } from '@/lib/quran/meta';
 import { currentUid } from './auth';
 import { listenUserSubCol, putUserSubDoc, removeUserSubDoc } from '@/lib/firebase/firestore';
 import { showToast } from './toast';
+import { t } from './locale';
 
 export interface TasbihPrefs {
   soundEnabled: boolean;
@@ -138,7 +139,7 @@ export function performTasbihTap(): { reachedTarget: boolean; completedSequence:
     if (prefs.soundEnabled) playClickTone(res.stepFinished);
     if (prefs.hapticEnabled) triggerHaptic(res.stepFinished);
     if (res.completedAll) {
-      showToast("Alhamdulillah, Dzikir Ba'da Sholat (100x) selesai.", { variant: 'success' });
+      showToast(t('toast.tasbihSequenceDone'), { variant: 'success' });
     }
     return { reachedTarget: res.stepFinished, completedSequence: res.completedAll };
   }
@@ -255,7 +256,7 @@ export function upsertCustomTasbihPreset(input: {
 
   const uid = currentUid.value;
   if (uid) putUserSubDoc(uid, 'tasbih_presets', id, item).catch(() => {});
-  showToast(exists ? 'Dzikir diperbarui.' : 'Dzikir custom ditambahkan.', { variant: 'success' });
+  showToast(exists ? t('toast.tasbihUpdated') : t('toast.tasbihAdded'), { variant: 'success' });
   return item;
 }
 
@@ -268,7 +269,7 @@ export function deleteTasbihPreset(id: string): void {
   }
   const uid = currentUid.value;
   if (uid) removeUserSubDoc(uid, 'tasbih_presets', id).catch(() => {});
-  showToast('Dzikir dihapus.');
+  showToast(t('toast.tasbihDeleted'));
 }
 
 export function updateTasbihPrefs(patch: Partial<TasbihPrefs>): void {

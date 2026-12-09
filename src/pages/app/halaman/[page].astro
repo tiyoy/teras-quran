@@ -11,6 +11,6 @@ export function getStaticPaths() {
 const pageNum = Number(Astro.params.page);
 ---
 
-<AppLayout title={`Halaman ${pageNum} Mushaf`}>
+<AppLayout titleKey="pageTitle.mushafPage" titleParams={{ n: pageNum }}>
   <MushafPageView client:load pageNumber={pageNum} />
 </AppLayout>

@@ -1,8 +1,9 @@
 ---
 import AuthLayout from '@/layouts/AuthLayout.astro';
 import { VerifyEmailView } from '@/components/auth/AuthForms';
+import { t } from '@/stores/locale';
 ---
 
-<AuthLayout title="Verifikasi email">
+<AuthLayout title={t('pageTitle.verifikasi')}>
   <VerifyEmailView client:load />
 </AuthLayout>

@@ -16,6 +16,7 @@ import {
   type SearchLang,
 } from '@/lib/quran/search-logic';
 import { Badge, Button, Card, EmptyState, PageHeader } from '@/components/ui/Primitives';
+import { t } from '@/stores/locale';
 import { Segmented } from '@/components/ui/motion';
 
 const LANG_OPTIONS: Array<{ id: SearchLang; label: string }> = [
@@ -86,8 +87,8 @@ export function SearchView() {
   return (
     <div>
       <PageHeader
-        title="Cari ayat"
-        description="Cari kata dalam terjemahan, teks Arab (dengan atau tanpa harakat), bacaan latin, atau langsung lompat ke ayat (mis. 2:255)."
+        title={t('page.search.title')}
+        description={t('page.search.desc')}
       />
 
       <div class="mb-5 space-y-3">
@@ -108,15 +109,15 @@ export function SearchView() {
                 window.location.href = `/app/baca/${directRef.surah}?ayat=${directRef.ayah}`;
               }
             }}
-            placeholder='Contoh: "sabar dan shalat", rahmat, 2:255, yasin 1'
-            aria-label="Cari di Al-Qur'an"
+            placeholder={t('search.placeholder')}
+            aria-label={t('search.aria')}
             class="h-11 w-full rounded-xl border border-[var(--input)] bg-[var(--card)] pl-10 pr-10 text-sm text-[var(--foreground)] focus:border-[var(--primary)] focus:outline-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              aria-label="Hapus pencarian"
+              aria-label={t('search.clear')}
               class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[var(--muted-foreground)] hover:bg-[var(--muted)] cursor-pointer"
             >
               <X class="size-4" />
@@ -127,7 +128,7 @@ export function SearchView() {
         <div class="flex flex-wrap items-center justify-between gap-2">
           <Segmented
             size="sm"
-            ariaLabel="Bahasa terjemahan"
+            ariaLabel={t('search.langAria')}
             value={lang}
             onChange={(next) => setLang(next)}
             items={LANG_OPTIONS.map((opt) => ({ id: opt.id, label: opt.label }))}
@@ -135,7 +136,7 @@ export function SearchView() {
 
           {!parsed.tooShort && !loadingIdx && (
             <span class="text-xs text-[var(--muted-foreground)] tabular-nums">
-              {result.total} ayat ditemukan
+              {t('search.totalFound', { count: result.total })}
             </span>
           )}
         </div>
@@ -159,29 +160,29 @@ export function SearchView() {
       {parsed.tooShort ? (
         <EmptyState
           icon={<Search class="size-5" />}
-          title="Ketik minimal 3 huruf"
-          description='Harakat boleh ditulis atau tidak. Gunakan tanda kutip untuk mencari frasa persis, misalnya "sabar dan shalat".'
+          title={t('search.tooShortTitle')}
+          description={t('search.hint')}
         />
       ) : loadingIdx ? (
         <Card class="p-8 text-center text-sm text-[var(--muted-foreground)]">
-          Memuat indeks pencarian…
+          {t('search.loadingIndex')}
         </Card>
       ) : indexError ? (
         <EmptyState
           icon={<SearchX class="size-5" />}
-          title="Indeks pencarian belum tersedia offline"
-          description="Kamu tetap bisa langsung melompat ke ayat (mis. ketik 2:255 atau yasin 1). Sambungkan internet sekali untuk melengkapi indeks pencarian bahasa ini."
+          title={t('search.offlineTitle')}
+          description={t('search.offlineDesc')}
           action={
             <Button size="sm" variant="outline" onClick={() => setRetryTick((t) => t + 1)}>
-              Coba lagi
+              {t('common.retry')}
             </Button>
           }
         />
       ) : result.hits.length === 0 ? (
         <EmptyState
           icon={<SearchX class="size-5" />}
-          title={`Tidak ada ayat yang cocok dengan "${query.trim()}"`}
-          description="Coba kata kunci lain, periksa ejaan, atau ganti bahasa pencarian."
+          title={t('search.noneFor', { query: query.trim() })}
+          description={t('search.emptyDesc')}
         />
       ) : (
         <div class="space-y-3">
@@ -199,7 +200,7 @@ export function SearchView() {
                   <Badge variant="primary">
                     QS. {sName} · {surahId}:{ayahNum}
                   </Badge>
-                  <span class="text-xs font-medium text-[var(--primary)]">Buka ayat →</span>
+                  <span class="text-xs font-medium text-[var(--primary)]">{t('search.openVerse')}</span>
                 </div>
                 <p
                   dir={lang === 'ar' ? 'rtl' : 'ltr'}

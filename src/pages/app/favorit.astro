@@ -1,8 +1,9 @@
 ---
 import AppLayout from '@/layouts/AppLayout.astro';
 import { FavoritesView } from '@/components/personal/PersonalLibraryViews';
+import { t } from '@/stores/locale';
 ---
 
-<AppLayout title="Tersimpan">
+<AppLayout title={t('pageTitle.favorit')}>
   <FavoritesView client:load />
 </AppLayout>

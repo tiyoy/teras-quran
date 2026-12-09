@@ -1,34 +1,37 @@
 import { useMemo, useState } from 'preact/hooks';
 import { Search, SearchX, X } from 'lucide-preact';
-import { GUIDE_TOPICS, type GuideTopic } from '@/data/guide-topics';
+import {
+  GUIDE_CATEGORY_ORDER,
+  GUIDE_COPY,
+  GUIDE_TOPICS,
+  type GuideCategory,
+  type GuideTopic,
+} from '@/data/guide-topics';
 import { Badge, Button, Card, EmptyState } from '@/components/ui/Primitives';
+import { locale, t } from '@/stores/locale';
 
-const CATEGORIES = [
-  'Semua',
-  'Membaca',
-  'Audio & Offline',
-  'Pribadi & Hafalan',
-  'Ibadah & Tasbih',
-  'Akun & Privasi',
-] as const;
+type CategoryFilter = GuideCategory | 'all';
+const CATEGORIES: readonly CategoryFilter[] = ['all', ...GUIDE_CATEGORY_ORDER];
 
 export function GuideFilter() {
+  const copy = GUIDE_COPY[locale.value];
   const [query, setQuery] = useState('');
-  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('Semua');
+  const [category, setCategory] = useState<CategoryFilter>('all');
 
   const filtered = useMemo<GuideTopic[]>(() => {
     const q = query.trim().toLowerCase();
     return GUIDE_TOPICS.filter((topic) => {
-      if (category !== 'Semua' && topic.category !== category) return false;
+      if (category !== 'all' && topic.category !== category) return false;
       if (!q) return true;
+      const localized = copy.topics[topic.id] ?? topic;
       return (
-        topic.title.toLowerCase().includes(q) ||
-        topic.summary.toLowerCase().includes(q) ||
-        topic.steps.some((s) => s.toLowerCase().includes(q)) ||
-        topic.category.toLowerCase().includes(q)
+        localized.title.toLowerCase().includes(q) ||
+        localized.summary.toLowerCase().includes(q) ||
+        localized.steps.some((s) => s.toLowerCase().includes(q)) ||
+        copy.categories[topic.category].toLowerCase().includes(q)
       );
     });
-  }, [query, category]);
+  }, [query, category, copy]);
 
   return (
     <div class="space-y-6">
@@ -41,15 +44,15 @@ export function GuideFilter() {
             type="text"
             value={query}
             onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-            placeholder="Contoh: murajaah, tajwid, tasbih, unduh offline"
-            aria-label="Cari di panduan"
+            placeholder={t('guide.searchPlaceholder')}
+            aria-label={t('guide.searchAria')}
             class="h-11 w-full rounded-xl border border-[var(--input)] bg-[var(--card)] pl-10 pr-10 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:border-[var(--primary)] focus:outline-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              aria-label="Hapus pencarian"
+              aria-label={t('search.clear')}
               class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-md p-1 text-[var(--muted-foreground)] hover:bg-[var(--muted)] cursor-pointer"
             >
               <X class="size-4" />
@@ -69,7 +72,7 @@ export function GuideFilter() {
                   : 'border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] hover:bg-[var(--muted)]'
               }`}
             >
-              {cat}
+              {cat === 'all' ? t('guide.categoryAll') : copy.categories[cat]}
             </button>
           ))}
         </div>
@@ -78,38 +81,40 @@ export function GuideFilter() {
       {filtered.length === 0 ? (
         <EmptyState
           icon={<SearchX class="size-5" />}
-          title={`Tidak ada topik yang cocok dengan "${query}"`}
-          description="Coba kata kunci lain atau tampilkan semua topik panduan."
+          title={t('guide.noneFor', { query })}
+          description={t('guide.noneDesc')}
           action={
             <Button
               size="sm"
               variant="outline"
               onClick={() => {
                 setQuery('');
-                setCategory('Semua');
+                setCategory('all');
               }}
             >
-              Tampilkan semua topik
+              {t('guide.showAllTopics')}
             </Button>
           }
         />
       ) : (
         <div class="space-y-4">
-          {filtered.map((topic) => (
+          {filtered.map((topic) => {
+            const localized = copy.topics[topic.id] ?? topic;
+            return (
             <Card key={topic.id} class="p-5 sm:p-6">
               <div class="mb-2 flex flex-wrap items-center gap-2">
-                <Badge variant="primary">{topic.category}</Badge>
+                <Badge variant="primary">{copy.categories[topic.category]}</Badge>
               </div>
               <h2 class="text-lg font-semibold tracking-tight text-[var(--foreground)]">
-                {topic.title}
+                {localized.title}
               </h2>
-              <p class="mt-1 text-sm text-[var(--muted-foreground)]">{topic.summary}</p>
+              <p class="mt-1 text-sm text-[var(--muted-foreground)]">{localized.summary}</p>
               <div class="mt-4">
                 <p class="mb-2 text-xs font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-                  Langkah
+                  {t('guide.steps')}
                 </p>
                 <ol class="space-y-2 text-sm text-[var(--foreground)]">
-                  {topic.steps.map((step, i) => (
+                  {localized.steps.map((step, i) => (
                     <li key={i} class="flex gap-2.5">
                       <span class="mt-0.5 inline-flex size-5 shrink-0 items-center justify-center rounded-full bg-[var(--accent)] text-xs font-semibold text-[var(--accent-foreground)] tabular-nums">
                         {i + 1}
@@ -119,18 +124,19 @@ export function GuideFilter() {
                   ))}
                 </ol>
               </div>
-              {topic.notes && topic.notes.length > 0 && (
+              {localized.notes && localized.notes.length > 0 && (
                 <div class="mt-4 rounded-xl border border-[var(--border)] bg-[var(--muted)]/50 p-3.5 text-xs text-[var(--muted-foreground)]">
-                  <p class="mb-1 font-semibold text-[var(--foreground)]">Perlu diketahui</p>
+                  <p class="mb-1 font-semibold text-[var(--foreground)]">{t('guide.notesTitle')}</p>
                   <ul class="list-disc space-y-1 pl-4">
-                    {topic.notes.map((n, idx) => (
+                    {localized.notes.map((n, idx) => (
                       <li key={idx}>{n}</li>
                     ))}
                   </ul>
                 </div>
               )}
             </Card>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

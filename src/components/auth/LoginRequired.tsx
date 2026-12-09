@@ -2,6 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { LockKeyhole, LogIn } from 'lucide-preact';
 import { authReady, initAuthListener, isAuthenticated } from '@/stores/auth';
 import { Button } from '@/components/ui/Primitives';
+import { t } from '@/stores/locale';
 
 export type AuthGateState = 'loading' | 'guest' | 'authenticated';
 
@@ -40,8 +41,8 @@ interface LoginRequiredProps {
 }
 
 export function LoginRequired({
-  title = 'Masuk untuk melanjutkan',
-  description = 'Fitur ini menyimpan data ke akun kamu, jadi kamu perlu masuk terlebih dahulu.',
+  title = t('auth.loginRequiredTitle'),
+  description = t('auth.loginRequiredDesc'),
 }: LoginRequiredProps) {
   const [redirect, setRedirect] = useState('');
 
@@ -69,10 +70,10 @@ export function LoginRequired({
       <div class="mt-5 flex flex-wrap items-center justify-center gap-2">
         <Button href={loginHref} size="sm">
           <LogIn class="size-4" />
-          Masuk
+          {t('auth.signInTitle')}
         </Button>
         <Button href="/auth/register" size="sm" variant="outline">
-          Buat akun
+          {t('auth.createAccount')}
         </Button>
       </div>
     </section>

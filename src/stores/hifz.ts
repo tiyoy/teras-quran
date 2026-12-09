@@ -14,6 +14,7 @@ import { formatDateKey, SURAH_AYAH_COUNTS, toGlobalAyah } from '@/lib/quran/meta
 import { currentUid } from './auth';
 import { listenUserSubCol, putUserSubDoc, removeUserSubDoc } from '@/lib/firebase/firestore';
 import { showToast } from './toast';
+import { t } from './locale';
 
 const KEY = 'tq:guest:hifz';
 
@@ -106,7 +107,7 @@ function persistLocal(list: HifzItem[]) {
 export function addHifzRange(range: HifzRange): 'added' | 'merged' | 'unchanged' {
   const plan = mergeHifzRange(hifzItems.value, range, Date.now(), formatDateKey());
   if (!plan.target) {
-    showToast('Ayat ini sudah tercatat sebagai hafalan.');
+    showToast(t('toast.hifzAlready'));
     return 'unchanged';
   }
   const uid = currentUid.value;
@@ -124,7 +125,7 @@ export function addHifzRange(range: HifzRange): 'added' | 'merged' | 'unchanged'
     }
   }
 
-  showToast(isMerge ? 'Hafalan digabung dengan yang sudah ada.' : 'Hafalan dicatat.', {
+  showToast(isMerge ? t('toast.hifzMerged') : t('toast.hifzRecorded'), {
     variant: 'success',
   });
   return isMerge ? 'merged' : 'added';
@@ -157,11 +158,11 @@ export function importBulkHifz(kind: 'surah' | 'juz', targetId: number): number 
 
   if (written > 0) {
     persistLocal(list);
-    showToast(`${written} hafalan dicatat. Murajaah dijadwalkan bertahap 30 hari.`, {
+    showToast(t('toast.hifzBulk', { count: written }), {
       variant: 'success',
     });
   } else {
-    showToast('Seluruh ayat ini sudah tercatat sebagai hafalan.');
+    showToast(t('toast.hifzAllRecorded'));
   }
   return written;
 }
@@ -189,5 +190,5 @@ export function removeHifzItem(id: string): void {
   persistLocal(hifzItems.value.filter((it) => it.id !== id));
   const uid = currentUid.value;
   if (uid) removeUserSubDoc(uid, 'hafalan', id).catch(() => {});
-  showToast('Hafalan dihapus.');
+  showToast(t('toast.hifzDeleted'));
 }

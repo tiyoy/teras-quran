@@ -1,10 +1,9 @@
 ---
 import PublicLayout from '@/layouts/PublicLayout.astro';
 import { LandingContent } from '@/components/public/LandingContent';
+import { t } from '@/stores/locale';
 ---
 
-<PublicLayout
-  title="Al-Qur'an Digital — Teras Qur'an · Baca, Dengarkan, dan Hafalkan Al-Qur'an"
->
+<PublicLayout title={t('pub.index.title')}>
   <LandingContent client:load />
 </PublicLayout>

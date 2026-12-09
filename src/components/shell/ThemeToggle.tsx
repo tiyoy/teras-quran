@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'preact/hooks';
 import { Moon, Sun } from 'lucide-preact';
+import { t } from '@/stores/locale';
 import { resolvedDark, toggleTheme } from '@/stores/theme';
 
 export function ThemeToggle() {
@@ -15,8 +16,8 @@ export function ThemeToggle() {
     <button
       type="button"
       onClick={toggleTheme}
-      aria-label={isDark ? 'Ganti ke mode terang' : 'Ganti ke mode gelap'}
-      title={isDark ? 'Mode terang' : 'Mode gelap'}
+      aria-label={isDark ? t('theme.toLightAria') : t('theme.toDarkAria')}
+      title={isDark ? t('theme.light') : t('theme.dark')}
       class="inline-flex size-9 items-center justify-center rounded-lg text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors cursor-pointer"
     >
       <Sun class="hidden size-[18px] dark:block" aria-hidden="true" />

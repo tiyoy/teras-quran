@@ -9,6 +9,7 @@ import {
 import { fetchSurahAyahs, type Ayah } from '@/lib/quran/api';
 import { computeAlignedScrollTop } from '@/lib/quran/scroll-anchor';
 import { showToast } from './toast';
+import { t } from './locale';
 
 export type RepeatAyahOption = 1 | 2 | 3 | 5 | 0; // 0 = endless
 export type GapOption = 0 | 2 | 5 | 'ayah';
@@ -195,9 +196,12 @@ function updateMediaSession() {
   const reciter = getReciter(audioPrefs.value.reciter);
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
-      title: `${currentSurahName.value || `Surah ${cur.surahId}`} · Ayat ${cur.n}`,
+      title: t('audio.mediaTitle', {
+        surah: currentSurahName.value || `${t('common.surah')} ${cur.surahId}`,
+        ayah: cur.n,
+      }),
       artist: reciter.name,
-      album: "Al-Qur'an Digital — Teras Qur'an",
+      album: t('audio.album'),
     });
     navigator.mediaSession.playbackState = isPlaying.value ? 'playing' : 'paused';
     navigator.mediaSession.setActionHandler('play', () => togglePlay());
@@ -225,8 +229,8 @@ function handleAudioError() {
   const offline = typeof navigator !== 'undefined' && !navigator.onLine;
   showToast(
     offline
-      ? 'Sedang offline. Audio surah ini belum diunduh — teks Al-Qur\'an tetap dapat dibaca offline.'
-      : 'Audio ayat ini tidak dapat diputar.',
+      ? t('audio.offlineNotDownloaded')
+      : t('audio.playFailed'),
     { variant: 'error' }
   );
 }
@@ -461,7 +465,7 @@ export function isSurahAudioDownloaded(reciterId: string, surahId: number): bool
 
 export async function downloadSurahAudio(reciterId: string, surahId: number, surahName: string): Promise<void> {
   if (typeof caches === 'undefined') {
-    showToast('Browser ini tidak mendukung unduhan audio offline.', { variant: 'error' });
+    showToast(t('toast.audioUnsupportedDownload'), { variant: 'error' });
     return;
   }
   const key = `${reciterId}:${surahId}`;
@@ -473,7 +477,7 @@ export async function downloadSurahAudio(reciterId: string, surahId: number, sur
     for (let i = 0; i < ayahs.length; i++) {
       if (downloadJob.value?.cancelled) {
         downloadJob.value = null;
-        showToast('Unduhan dibatalkan.');
+        showToast(t('toast.audioCancelled'));
         return;
       }
       const urls = getAyahAudioUrls(reciterId, ayahs[i].i, 'download');
@@ -486,10 +490,10 @@ export async function downloadSurahAudio(reciterId: string, surahId: number, sur
     downloadedSurahs.value = next;
     writeStorage(DL_KEY, next);
     downloadJob.value = null;
-    showToast(`${surahName} tersimpan untuk didengar offline.`, { variant: 'success' });
+    showToast(t('toast.audioSaved', { surah: surahName }), { variant: 'success' });
   } catch {
     downloadJob.value = null;
-    showToast('Unduhan audio gagal. Periksa koneksi lalu coba lagi.', { variant: 'error' });
+    showToast(t('toast.audioDownloadFailed'), { variant: 'error' });
   }
 }
 
@@ -512,7 +516,7 @@ export async function removeSurahAudioDownload(reciterId: string, surahId: numbe
   const { [key]: _removed, ...rest } = downloadedSurahs.value;
   downloadedSurahs.value = rest;
   writeStorage(DL_KEY, rest);
-  showToast('Unduhan audio dihapus.');
+  showToast(t('toast.audioRemoved'));
 }
 
 export async function removeAllAudioDownloads(): Promise<void> {
@@ -521,5 +525,5 @@ export async function removeAllAudioDownloads(): Promise<void> {
   }
   downloadedSurahs.value = {};
   writeStorage(DL_KEY, {});
-  showToast('Semua unduhan audio dihapus.');
+  showToast(t('toast.audioAllRemoved'));
 }

@@ -381,6 +381,7 @@ export function LandingContent() {
             <div class="mt-7 flex flex-wrap items-center gap-3">
               <a
                 href="/app"
+                aria-label={c.ctaRead}
                 class="inline-flex h-11 items-center gap-2 rounded-xl bg-[var(--primary)] px-5 text-sm font-semibold text-[var(--primary-foreground)] hover:bg-[var(--primary-hover)] transition-colors no-underline"
               >
                 <BookOpen class="size-4" />
@@ -389,6 +390,7 @@ export function LandingContent() {
               </a>
               <a
                 href="/app/surah"
+                aria-label={c.ctaSurahs}
                 class="inline-flex h-11 items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--card)] px-5 text-sm font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors no-underline"
               >
                 {c.ctaSurahs}

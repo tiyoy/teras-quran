@@ -13,6 +13,7 @@ import { hifzItems } from '@/stores/hifz';
 import { playAyah } from '@/stores/audio-player';
 import { useAuthGate } from '@/components/auth/LoginRequired';
 import { Badge, Button, Card, PageHeader } from '@/components/ui/Primitives';
+import { t } from '@/stores/locale';
 
 interface LoadedQ {
   q: SambungQuestion;
@@ -123,15 +124,15 @@ export function SambungAyatView() {
   return (
     <div class="mx-auto w-full max-w-2xl">
       <PageHeader
-        title="Latihan sambung ayat"
-        description="Lihat atau dengarkan satu ayat, lalu lanjutkan ayat sesudahnya dari hafalanmu."
+        title={t('page.sambung.title')}
+        description={t('page.sambung.desc')}
       />
 
       {stage === 'setup' && (
         <Card class="space-y-5 p-5 sm:p-6">
           {/* Sumber soal */}
           <div>
-            <p class="mb-2 text-sm font-semibold text-[var(--foreground)]">Sumber soal</p>
+            <p class="mb-2 text-sm font-semibold text-[var(--foreground)]">{t('sambung.source')}</p>
             <div class="grid grid-cols-2 overflow-hidden rounded-lg border border-[var(--border)] divide-x divide-[var(--border)]">
               <button
                 type="button"
@@ -142,7 +143,7 @@ export function SambungAyatView() {
                     : 'bg-[var(--card)] font-medium text-[var(--foreground)] hover:bg-[var(--muted)]'
                 }`}
               >
-                Pilih surah
+                {t('sambung.pickSurah')}
               </button>
               <button
                 type="button"
@@ -158,17 +159,17 @@ export function SambungAyatView() {
                       : 'bg-[var(--card)] font-medium text-[var(--foreground)] hover:bg-[var(--muted)] cursor-pointer'
                 }`}
               >
-                Hafalanku{canUseHafalan ? ` (${hifzCount})` : ''}
+                {t('sambung.myHifz')}{canUseHafalan ? ` (${hifzCount})` : ''}
               </button>
             </div>
             {gate === 'guest' && (
               <p class="mt-2 text-xs text-[var(--muted-foreground)]">
-                Masuk untuk berlatih dari hafalanmu.
+                {t('sambung.loginHint')}
               </p>
             )}
             {loggedIn && hifzCount === 0 && (
               <p class="mt-2 text-xs text-[var(--muted-foreground)]">
-                Belum ada hafalan yang ditandai. Tandai hafalan di halaman Hafalan terlebih dahulu.
+                {t('sambung.noHifz')}
               </p>
             )}
           </div>
@@ -194,7 +195,7 @@ export function SambungAyatView() {
                   }}
                   class="h-10 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm text-[var(--foreground)] focus:border-[var(--primary)] focus:outline-none"
                 >
-                  <option value={0}>Pilih surah</option>
+                  <option value={0}>{t('sambung.pickSurah')}</option>
                   {surahs.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.id}. {s.name} ({s.ayahCount} ayat)
@@ -206,7 +207,7 @@ export function SambungAyatView() {
               {selectedSurah && (
                 <div class="grid grid-cols-2 gap-3">
                   <label class="text-xs font-medium text-[var(--muted-foreground)]">
-                    Dari ayat (opsional)
+                    {t('sambung.fromVerseOptional')}
                     <input
                       id="sambung-from-ayah"
                       name="fromAyah"
@@ -220,7 +221,7 @@ export function SambungAyatView() {
                     />
                   </label>
                   <label class="text-xs font-medium text-[var(--muted-foreground)]">
-                    Sampai ayat (opsional)
+                    {t('sambung.toVerseOptional')}
                     <input
                       id="sambung-to-ayah"
                       name="toAyah"
@@ -240,7 +241,7 @@ export function SambungAyatView() {
 
           {/* Jumlah soal */}
           <div>
-            <p class="mb-2 text-sm font-semibold text-[var(--foreground)]">Jumlah soal</p>
+            <p class="mb-2 text-sm font-semibold text-[var(--foreground)]">{t('sambung.questionCount')}</p>
             <div class="grid grid-cols-3 overflow-hidden rounded-lg border border-[var(--border)] divide-x divide-[var(--border)]">
               {QUESTION_COUNTS.map((n) => (
                 <button
@@ -261,7 +262,7 @@ export function SambungAyatView() {
 
           <div class="pt-1">
             <Button size="sm" disabled={busy || !canStart} onClick={startQuiz}>
-              {busy ? 'Menyiapkan…' : 'Mulai'}
+              {busy ? t('sambung.preparing') : t('sambung.start')}
               <ArrowRight class="size-3.5" />
             </Button>
           </div>
@@ -272,17 +273,17 @@ export function SambungAyatView() {
         <Card class="space-y-5 p-6">
           <div class="flex items-center justify-between">
             <Badge variant="primary" class="tabular-nums">
-              Soal {idx + 1} dari {questions.length}
+              {t('sambung.questionOf', { current: idx + 1, total: questions.length })}
             </Badge>
             <Button size="sm" variant="ghost" onClick={() => setStage('setup')}>
-              Akhiri
+              {t('sambung.end')}
             </Button>
           </div>
 
           <div class="rounded-2xl border border-[var(--border)] bg-[var(--background)] p-5">
             <div class="mb-3 flex items-center justify-between">
               <p class="text-xs font-medium text-[var(--muted-foreground)]">
-                Lanjutkan setelah ayat ini ({current.surahName} : {current.promptAyah.n})
+                {t('sambung.continueAfter', { surah: current.surahName, ayah: current.promptAyah.n })}
               </p>
               <Button
                 size="sm"
@@ -290,7 +291,7 @@ export function SambungAyatView() {
                 onClick={() => playAyah(current.promptAyah, [current.promptAyah], current.surahName)}
               >
                 <Play class="size-3.5" />
-                Putar
+                {t('common.play')}
               </Button>
             </div>
             <p class="quran-text text-right text-3xl text-[var(--foreground)]" dir="rtl" lang="ar">
@@ -301,13 +302,13 @@ export function SambungAyatView() {
           {!revealed ? (
             <Button class="w-full" onClick={() => setRevealed(true)}>
               <Eye class="size-4" />
-              Tampilkan ayat berikutnya
+              {t('sambung.showNext')}
             </Button>
           ) : (
             <div class="space-y-4">
               <div class="rounded-2xl border border-[var(--primary)]/40 bg-[var(--accent)]/40 p-5">
                 <p class="mb-2 text-xs font-semibold text-[var(--primary)]">
-                  Ayat berikutnya ({current.surahName} : {current.answerAyah.n})
+                  {t('sambung.nextAnswer', { surah: current.surahName, ayah: current.answerAyah.n })}
                 </p>
                 <p class="quran-text text-right text-3xl text-[var(--foreground)]" dir="rtl" lang="ar">
                   {current.answerAyah.ar}
@@ -316,7 +317,7 @@ export function SambungAyatView() {
 
               <div>
                 <p class="mb-2 text-xs font-semibold text-[var(--muted-foreground)]">
-                  Bagaimana hafalanmu?
+                  {t('hifz.howMemorised')}
                 </p>
                 <div class="grid grid-cols-3 gap-2">
                   <Button size="sm" variant="destructive" onClick={() => gradeCurrent('forgot')}>
@@ -338,17 +339,17 @@ export function SambungAyatView() {
       {stage === 'done' && (
         <Card class="space-y-5 p-6">
           <div>
-            <h2 class="text-lg font-bold">Latihan selesai</h2>
+            <h2 class="text-lg font-bold">{t('sambung.doneTitle')}</h2>
             <p class="text-sm text-[var(--muted-foreground)]">
               {toRevise.length === 0
-                ? 'Semua lancar. Masya Allah!'
-                : `${grades.length - toRevise.length} lancar, ${toRevise.length} perlu diulang.`}
+                ? t('sambung.allGood')
+                : t('sambung.doneSummary', { ok: grades.length - toRevise.length, revise: toRevise.length })}
             </p>
           </div>
 
           {toRevise.length > 0 && (
             <div class="space-y-2">
-              <p class="text-xs font-semibold text-[var(--muted-foreground)]">Perlu diulang</p>
+              <p class="text-xs font-semibold text-[var(--muted-foreground)]">{t('sambung.needsReview')}</p>
               {toRevise.map(({ item }) => (
                 <div
                   key={item.answerAyah.i}
@@ -362,7 +363,7 @@ export function SambungAyatView() {
                     variant="outline"
                     href={`/app/baca/${item.answerAyah.surahId}?ayat=${item.answerAyah.n}`}
                   >
-                    Baca
+                    {t('khataman.read')}
                   </Button>
                 </div>
               ))}
@@ -382,11 +383,11 @@ export function SambungAyatView() {
                 }}
               >
                 <RefreshCw class="size-3.5" />
-                Ulangi yang belum lancar
+                {t('sambung.retryHard')}
               </Button>
             )}
             <Button size="sm" variant="outline" onClick={() => setStage('setup')}>
-              Latihan baru
+              {t('sambung.newPractice')}
             </Button>
           </div>
         </Card>

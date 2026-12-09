@@ -25,6 +25,7 @@ import { playAyah } from '@/stores/audio-player';
 import { showToast } from '@/stores/toast';
 import { AuthGateSkeleton, LoginRequired, useAuthGate } from '@/components/auth/LoginRequired';
 import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '@/components/ui/Primitives';
+import { t } from '@/stores/locale';
 import { Segmented } from '@/components/ui/motion';
 
 const STRENGTH_META = {
@@ -83,7 +84,7 @@ export function HifzView() {
   function submitRating(rating: HifzRating) {
     if (!activeReview) return;
     const updated = reviewHifzItem(activeReview.id, rating);
-    const sName = surahMap.get(activeReview.surahId)?.name ?? `Surah ${activeReview.surahId}`;
+    const sName = surahMap.get(activeReview.surahId)?.name ?? t('common.surah', { number: activeReview.surahId });
     if (updated) {
       showToast(`${sName} ${updated.fromAyah}–${updated.toAyah}: murajaah berikutnya ${updated.dueDate}.`);
     }
@@ -91,7 +92,7 @@ export function HifzView() {
       setReviewIdx((i) => i + 1);
     } else {
       setReviewQueue([]);
-      showToast('Murajaah selesai. Barakallahu fiik!', { variant: 'success' });
+      showToast(t('hifz.reviewDone'), { variant: 'success' });
     }
   }
 
@@ -103,19 +104,19 @@ export function HifzView() {
     return (
       <div>
         <PageHeader
-          title="Hafalan"
-          description="Catat hafalan, murajaah tepat waktu, dan lihat progresmu."
+          title={t('page.hifz.title')}
+          description={t('page.hifz.desc')}
           actions={
             <Button size="sm" variant="outline" href="/app/sambung-ayat">
               <Repeat class="size-3.5" />
-              Latihan sambung ayat
+              {t('hifz.practiceSambung')}
             </Button>
           }
         />
         {gate === 'loading' ? (
           <AuthGateSkeleton />
         ) : (
-          <LoginRequired description="Masuk untuk mencatat hafalan dan menerima jadwal murajaah." />
+          <LoginRequired description={t('hifz.loginHint')} />
         )}
       </div>
     );
@@ -124,17 +125,17 @@ export function HifzView() {
   return (
     <div data-stagger>
       <PageHeader
-        title="Hafalan"
-        description="Catat hafalan, murajaah tepat waktu, dan lihat progresmu."
+        title={t('page.hifz.title')}
+        description={t('page.hifz.desc')}
         actions={
           <>
             <Button size="sm" variant="outline" href="/app/sambung-ayat">
               <Repeat class="size-3.5" />
-              Latihan sambung ayat
+              {t('hifz.practiceSambung')}
             </Button>
             <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
               <Layers class="size-3.5" />
-              Tandai surah/juz
+              {t('hifz.markSurahJuz')}
             </Button>
           </>
         }
@@ -144,13 +145,13 @@ export function HifzView() {
       <Segmented
         class="mb-6"
         variant="fill"
-        ariaLabel="Filter hafalan"
+        ariaLabel={t('hifz.filterAria')}
         value={tab}
         onChange={(next) => setTab(next)}
         items={[
-          { id: 'today', label: `Hari ini (${due.length})` },
-          { id: 'all', label: `Semua (${hifzItems.value.length})` },
-          { id: 'progress', label: 'Progres' },
+          { id: 'today', label: t('hifz.tabToday', { count: due.length }) },
+          { id: 'all', label: t('hifz.tabAll', { count: hifzItems.value.length }) },
+          { id: 'progress', label: t('hifz.tabProgress') },
         ]}
       />
 
@@ -159,17 +160,17 @@ export function HifzView() {
         (hifzItems.value.length === 0 ? (
           <EmptyState
             icon={<BookHeart class="size-5" />}
-            title="Belum ada hafalan"
-            description="Tandai ayat yang sudah kamu hafal dari menu ⋮ pada halaman baca, atau tandai satu surah atau juz sekaligus."
+            title={t('hifz.emptyTitle')}
+            description={t('hifz.emptyDesc')}
             action={
               <>
                 <Button href="/app/surah" size="sm">
                   <BookOpen class="size-4" />
-                  Buka Al-Qur&apos;an
+                  {t('hifz.openQuran')}
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => setImportOpen(true)}>
                   <Layers class="size-4" />
-                  Tandai surah/juz
+                  {t('hifz.markSurahJuz')}
                 </Button>
               </>
             }
@@ -177,39 +178,39 @@ export function HifzView() {
         ) : due.length === 0 ? (
           <EmptyState
             icon={<BookHeart class="size-5" />}
-            title="Tidak ada murajaah hari ini"
-            description="Semua hafalan sudah diulang sesuai jadwal. Barakallahu fiik!"
+            title={t('hifz.noReviewTitle')}
+            description={t('hifz.noReviewDesc')}
           />
         ) : (
           <div class="space-y-4">
             <Card class="flex flex-wrap items-center justify-between gap-3 p-4">
               <div>
-                <p class="text-sm font-semibold">{due.length} murajaah jatuh tempo hari ini</p>
+                <p class="text-sm font-semibold">{t('hifz.dueToday', { count: due.length })}</p>
                 <p class="text-xs text-[var(--muted-foreground)]">
-                  Uji hafalan dan beri nilai agar jadwal pengulangan otomatis disesuaikan.
+                  {t('hifz.dueTodayHint')}
                 </p>
               </div>
               <Button size="sm" onClick={() => startReviewSession(due)}>
-                Mulai murajaah
+                {t('hifz.startReview')}
               </Button>
             </Card>
 
             <div class="space-y-2.5">
               {due.map((it) => {
-                const sName = surahMap.get(it.surahId)?.name ?? `Surah ${it.surahId}`;
+                const sName = surahMap.get(it.surahId)?.name ?? t('common.surah', { number: it.surahId });
                 const st = STRENGTH_META[getHifzStrength(it)];
                 return (
                   <Card key={it.id} class="flex items-center justify-between gap-3 p-4">
                     <div>
                       <div class="flex flex-wrap items-center gap-2">
                         <p class="text-sm font-semibold">
-                          {sName} · Ayat {it.fromAyah}
+                          {sName} · {t('hifz.verse')} {it.fromAyah}
                           {it.toAyah > it.fromAyah ? `–${it.toAyah}` : ''}
                         </p>
                         <Badge variant={st.variant}>{st.label}</Badge>
                       </div>
                       <p class="mt-0.5 text-xs text-[var(--muted-foreground)] tabular-nums">
-                        {it.ayahCount} ayat · Jatuh tempo {it.dueDate}
+                        {t('hifz.itemMeta', { count: it.ayahCount, date: it.dueDate })}
                       </p>
                     </div>
                     <Button size="sm" variant="secondary" onClick={() => startReviewSession([it])}>
@@ -233,30 +234,28 @@ export function HifzView() {
               checked={weakOnly}
               onChange={(e) => setWeakOnly((e.target as HTMLInputElement).checked)}
             />
-            Tampilkan hanya hafalan yang lemah
+            {t('hifz.weakOnly')}
           </label>
 
           {allItems.length === 0 ? (
             <EmptyState
               icon={<BookHeart class="size-5" />}
-              title={weakOnly ? 'Tidak ada hafalan yang lemah' : 'Belum ada hafalan'}
+              title={weakOnly ? t('hifz.weakEmpty') : t('hifz.emptyTitle')}
               description={
-                weakOnly
-                  ? 'Semua hafalanmu saat ini dalam kondisi cukup atau kuat.'
-                  : 'Tambahkan hafalan dari menu ayat atau tombol Tandai surah/juz.'
+                weakOnly ? t('hifz.weakEmptyDesc') : t('hifz.allEmptyDesc')
               }
             />
           ) : (
             <div class="space-y-2.5">
               {allItems.map((it) => {
-                const sName = surahMap.get(it.surahId)?.name ?? `Surah ${it.surahId}`;
+                const sName = surahMap.get(it.surahId)?.name ?? t('common.surah', { number: it.surahId });
                 const st = STRENGTH_META[getHifzStrength(it)];
                 return (
                   <Card key={it.id} class="flex flex-wrap items-center justify-between gap-3 p-4">
                     <div>
                       <div class="flex items-center gap-2">
                         <p class="text-sm font-semibold">
-                          {sName} · Ayat {it.fromAyah}
+                          {sName} · {t('hifz.verse')} {it.fromAyah}
                           {it.toAyah > it.fromAyah ? `–${it.toAyah}` : ''}
                         </p>
                         <Badge variant={st.variant}>{st.label}</Badge>
@@ -267,12 +266,12 @@ export function HifzView() {
                     </div>
                     <div class="flex items-center gap-1.5">
                       <Button size="sm" variant="outline" onClick={() => startReviewSession([it])}>
-                        Murajaah
+                        {t('hifz.review')}
                       </Button>
                       <Button
                         size="icon"
                         variant="ghost"
-                        aria-label="Hapus hafalan"
+                        aria-label={t('hifz.deleteAria')}
                         onClick={() => removeHifzItem(it.id)}
                       >
                         <Trash2 class="size-4 text-[var(--destructive)]" />
@@ -292,20 +291,20 @@ export function HifzView() {
           <div class="grid grid-cols-3 gap-3">
             <Card class="p-4 text-center">
               <p class="text-2xl font-bold tabular-nums text-[var(--primary)]">{totals.ayahs}</p>
-              <p class="text-xs text-[var(--muted-foreground)]">Ayat dihafal</p>
+              <p class="text-xs text-[var(--muted-foreground)]">{t('hifz.statAyahs')}</p>
             </Card>
             <Card class="p-4 text-center">
               <p class="text-2xl font-bold tabular-nums text-[var(--primary)]">{totals.surahs}</p>
-              <p class="text-xs text-[var(--muted-foreground)]">Surah selesai</p>
+              <p class="text-xs text-[var(--muted-foreground)]">{t('hifz.statSurahs')}</p>
             </Card>
             <Card class="p-4 text-center">
               <p class="text-2xl font-bold tabular-nums text-[var(--primary)]">{totals.juz}</p>
-              <p class="text-xs text-[var(--muted-foreground)]">Juz selesai</p>
+              <p class="text-xs text-[var(--muted-foreground)]">{t('hifz.statJuz')}</p>
             </Card>
           </div>
 
           <Card class="p-5">
-            <h3 class="mb-3 text-sm font-semibold">Progres per Juz</h3>
+            <h3 class="mb-3 text-sm font-semibold">{t('hifz.progressPerJuz')}</h3>
             <div class="grid grid-cols-5 gap-2 sm:grid-cols-10">
               {hifzJuzProgress.value.map((cov, idx) => (
                 <div
@@ -326,7 +325,7 @@ export function HifzView() {
           </Card>
 
           <Card class="p-5">
-            <h3 class="mb-3 text-sm font-semibold">Surah yang sedang/sudah dihafal</h3>
+            <h3 class="mb-3 text-sm font-semibold">{t('hifz.progressSurahs')}</h3>
             <div class="space-y-2">
               {hifzSurahProgress.value
                 .filter((sp) => sp.memorized > 0)
@@ -336,7 +335,7 @@ export function HifzView() {
                   return (
                     <div key={sp.surahId} class="space-y-1">
                       <div class="flex justify-between text-xs">
-                        <span class="font-medium">{s?.name ?? `Surah ${sp.surahId}`}</span>
+                        <span class="font-medium">{s?.name ?? t('common.surah', { number: sp.surahId })}</span>
                         <span class="tabular-nums text-[var(--muted-foreground)]">
                           {sp.memorized}/{sp.total} ({pct}%)
                         </span>
@@ -351,7 +350,7 @@ export function HifzView() {
                   );
                 })}
               {hifzSurahProgress.value.every((sp) => sp.memorized === 0) && (
-                <p class="text-xs text-[var(--muted-foreground)]">Belum ada surah yang dihafal.</p>
+                <p class="text-xs text-[var(--muted-foreground)]">{t('hifz.noSurahProgress')}</p>
               )}
             </div>
           </Card>
@@ -362,22 +361,22 @@ export function HifzView() {
       <Modal
         open={importOpen}
         onClose={() => setImportOpen(false)}
-        title="Tandai satu surah atau juz"
-        description="Untuk hafalan yang sudah kamu kuasai. Jadwal murajaah disebar bertahap dalam 30 hari."
+        title={t('hifz.importTitle')}
+        description={t('hifz.importDesc')}
       >
         <div class="space-y-4 text-sm">
           <Segmented
             variant="fill"
             size="sm"
-            ariaLabel="Pilih satuan impor"
+            ariaLabel={t('hifz.importUnitAria')}
             value={importKind}
             onChange={(next) => {
               setImportKind(next);
               setImportId(next === 'surah' ? 114 : 30);
             }}
             items={[
-              { id: 'surah', label: 'Surah' },
-              { id: 'juz', label: 'Juz' },
+              { id: 'surah', label: t('hifz.importSurah') },
+              { id: 'juz', label: t('hifz.importJuz') },
             ]}
           />
 
@@ -385,14 +384,15 @@ export function HifzView() {
             <select
               id="hifz-import-surah"
               name="importSurah"
-              aria-label="Pilih surah untuk ditandai"
+              aria-label={t('hifz.importPickSurah')}
               value={importId}
               onChange={(e) => setImportId(Number((e.target as HTMLSelectElement).value))}
               class="h-10 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
             >
               {surahs.map((s) => (
                 <option key={s.id} value={s.id}>
-                  {s.id}. {s.name} ({s.ayahCount} ayat)
+                  {s.id}. {s.name} ({t('common.ayahCount', { count: s.ayahCount })})
+
                 </option>
               ))}
             </select>
@@ -400,14 +400,14 @@ export function HifzView() {
             <select
               id="hifz-import-juz"
               name="importJuz"
-              aria-label="Pilih juz untuk ditandai"
+              aria-label={t('hifz.importPickJuz')}
               value={importId}
               onChange={(e) => setImportId(Number((e.target as HTMLSelectElement).value))}
               class="h-10 w-full rounded-lg border border-[var(--input)] bg-[var(--background)] px-3 text-sm"
             >
               {Array.from({ length: 30 }, (_, i) => i + 1).map((j) => (
                 <option key={j} value={j}>
-                  Juz {j}
+                  {t('hifz.importJuzN', { j })}
                 </option>
               ))}
             </select>
@@ -415,7 +415,7 @@ export function HifzView() {
 
           <div class="flex justify-end gap-2">
             <Button size="sm" variant="outline" onClick={() => setImportOpen(false)}>
-              Batal
+              {t('common.cancel')}
             </Button>
             <Button
               size="sm"
@@ -424,7 +424,7 @@ export function HifzView() {
                 setImportOpen(false);
               }}
             >
-              Tandai sudah hafal
+              {t('hifz.markMemorized')}
             </Button>
           </div>
         </div>
@@ -435,8 +435,8 @@ export function HifzView() {
         <Modal
           open={Boolean(activeReview)}
           onClose={() => setReviewQueue([])}
-          title={`Murajaah (${reviewIdx + 1}/${reviewQueue.length})`}
-          description={`${surahMap.get(activeReview.surahId)?.name ?? `Surah ${activeReview.surahId}`} · Ayat ${activeReview.fromAyah}–${activeReview.toAyah}`}
+          title={t('hifz.reviewSession', { current: reviewIdx + 1, total: reviewQueue.length })}
+          description={`${surahMap.get(activeReview.surahId)?.name ?? t('common.surah', { number: activeReview.surahId })} · ${t('hifz.verse')} ${activeReview.fromAyah}–${activeReview.toAyah}`}
           maxWidth="max-w-xl"
         >
           <div class="space-y-4">
@@ -447,7 +447,7 @@ export function HifzView() {
                 onClick={() => setRevealed((r) => !r)}
               >
                 <Eye class="size-3.5" />
-                {revealed ? 'Sembunyikan teks' : 'Tampilkan teks ayat'}
+                {revealed ? t('hifz.hideText') : t('hifz.showText')}
               </Button>
               {reviewAyahs.length > 0 && (
                 <Button
@@ -462,7 +462,7 @@ export function HifzView() {
                   }
                 >
                   <Play class="size-3.5" />
-                  Putar audio
+                  {t('hifz.playAudio')}
                 </Button>
               )}
             </div>
@@ -479,27 +479,27 @@ export function HifzView() {
                 </div>
               ) : (
                 <p class="py-10 text-center text-sm text-[var(--muted-foreground)]">
-                  Teks disembunyikan. Ucapkan hafalanmu terlebih dahulu, lalu tekan &ldquo;Tampilkan teks ayat&rdquo; untuk memeriksa.
+                  {t('hifz.hiddenText')}
                 </p>
               )}
             </div>
 
             <div>
               <p class="mb-2 text-xs font-semibold text-[var(--muted-foreground)]">
-                Bagaimana murajaahmu?
+                {t('hifz.howWasIt')}
               </p>
               <div class="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <Button size="sm" variant="destructive" onClick={() => submitRating(1)}>
-                  Lupa
+                  {t('hifz.grade1')}
                 </Button>
                 <Button size="sm" variant="outline" onClick={() => submitRating(3)}>
-                  Sulit
+                  {t('hifz.grade3')}
                 </Button>
                 <Button size="sm" variant="secondary" onClick={() => submitRating(4)}>
-                  Lancar
+                  {t('hifz.grade4')}
                 </Button>
                 <Button size="sm" onClick={() => submitRating(5)}>
-                  Sangat lancar
+                  {t('hifz.grade5')}
                 </Button>
               </div>
             </div>

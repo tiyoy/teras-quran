@@ -53,6 +53,7 @@ import { onAyahAudioCompleted, onAyahAudioPausedOrStopped } from './audio-player
 import { initPwaListener } from './pwa';
 import { initOfflineSync } from './offline';
 import { showToast } from './toast';
+import { t } from './locale';
 
 const SYNC_OWNER_KEY = 'tq:sync:ownerUid';
 
@@ -249,7 +250,7 @@ async function runGuestMigration(
     attachRealtimeListeners(uid);
 
     if (result.uploadCount > 0) {
-      showToast('Data bacaan lokal berhasil disinkronkan ke akun.', { variant: 'success' });
+      showToast(t('toast.readingSynced'), { variant: 'success' });
     }
   } catch {
     if (seq !== syncSessionSeq || currentUid.value !== uid) return;
@@ -364,7 +365,7 @@ export function bootstrapAppStores(): void {
       },
       alreadySaved
         ? { silent: true }
-        : { toastMessage: `Bacaan terakhir disimpan otomatis (Ayat ${ayah.n}).` }
+        : { toastMessage: t('toast.lastReadAuto', { ayah: ayah.n }) }
     );
   });
 

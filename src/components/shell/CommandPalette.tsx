@@ -3,6 +3,7 @@ import { BookOpen, CornerDownLeft, Search, X } from 'lucide-preact';
 import { fetchQuranMeta, type SurahMeta } from '@/lib/quran/api';
 import { parseVerseReference } from '@/lib/quran/search-logic';
 import { ALL_NAV_ITEMS } from './nav-items';
+import { t } from '@/stores/locale';
 
 export function CommandPalette({
   open,
@@ -41,8 +42,8 @@ export function CommandPalette({
     if (!trimmed) return ALL_NAV_ITEMS.slice(0, 8);
     return ALL_NAV_ITEMS.filter(
       (it) =>
-        it.label.toLowerCase().includes(trimmed) ||
-        it.description.toLowerCase().includes(trimmed)
+        t(it.labelKey).toLowerCase().includes(trimmed) ||
+        t(it.descriptionKey).toLowerCase().includes(trimmed)
     );
   }, [trimmed]);
 
@@ -67,7 +68,7 @@ export function CommandPalette({
       class="fixed inset-0 z-50 flex items-start justify-center bg-black/50 px-4 pt-16 sm:pt-24"
       role="dialog"
       aria-modal="true"
-      aria-label="Cari menu atau surah"
+      aria-label={t('shell.searchPlaceholder')}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -80,7 +81,7 @@ export function CommandPalette({
             id="command-palette-search"
             name="commandQuery"
             type="text"
-            aria-label="Cari menu, nama surah, atau ayat"
+            aria-label={t('shell.searchHint')}
             value={query}
             onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
             onKeyDown={(e) => {
@@ -97,14 +98,14 @@ export function CommandPalette({
                 }
               }
             }}
-            placeholder="Cari menu, nama surah, atau ayat (mis. 2:255)…"
+            placeholder={t('shell.searchPlaceholderFull')}
             class="w-full bg-transparent text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:outline-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              aria-label="Hapus pencarian"
+              aria-label={t('search.clearAria')}
               class="rounded p-1 text-[var(--muted-foreground)] hover:bg-[var(--muted)] cursor-pointer"
             >
               <X class="size-3.5" />
@@ -123,7 +124,7 @@ export function CommandPalette({
           {directRef && directSurah && (
             <div class="mb-2">
               <p class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-                Lompat ke ayat
+                {t('shell.jumpToVerse')}
               </p>
               <a
                 href={`/app/baca/${directRef.surah}?ayat=${directRef.ayah}`}
@@ -132,7 +133,7 @@ export function CommandPalette({
               >
                 <span class="flex items-center gap-2.5">
                   <BookOpen class="size-4 text-[var(--primary)]" />
-                  Buka QS. {directSurah.name} {directRef.surah}:{directRef.ayah}
+                  {t('shell.openSurah', { surah: directSurah.name, ref: `${directRef.surah}:${directRef.ayah}` })}
                 </span>
                 <CornerDownLeft class="size-3.5 opacity-70" />
               </a>
@@ -147,7 +148,7 @@ export function CommandPalette({
             >
               <span class="flex items-center gap-2">
                 <Search class="size-4" />
-                Cari &ldquo;{query.trim()}&rdquo; di seluruh Al-Qur&apos;an
+                {t('shell.searchAll', { query: query.trim() })}
               </span>
               <CornerDownLeft class="size-3.5" />
             </a>
@@ -156,7 +157,7 @@ export function CommandPalette({
           {matchedMenus.length > 0 && (
             <div class="mb-2">
               <p class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-                Menu
+                {t('shell.menuSection')}
               </p>
               {matchedMenus.map((item) => {
                 const Icon = item.icon;
@@ -168,9 +169,9 @@ export function CommandPalette({
                     class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm text-[var(--foreground)] hover:bg-[var(--muted)] no-underline"
                   >
                     <Icon class="size-4 shrink-0 text-[var(--muted-foreground)]" />
-                    <span class="font-medium">{item.label}</span>
+                    <span class="font-medium">{t(item.labelKey)}</span>
                     <span class="ml-auto truncate text-xs text-[var(--muted-foreground)]">
-                      {item.description}
+                      {t(item.descriptionKey)}
                     </span>
                   </a>
                 );
@@ -181,7 +182,7 @@ export function CommandPalette({
           {matchedSurahs.length > 0 && (
             <div>
               <p class="px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
-                Surah
+                {t('shell.surahSection')}
               </p>
               {matchedSurahs.map((s) => (
                 <a
@@ -196,7 +197,7 @@ export function CommandPalette({
                     </span>
                     <span class="font-medium">{s.name}</span>
                     <span class="text-xs text-[var(--muted-foreground)]">
-                      {s.meaning} · {s.ayahCount} ayat
+                      {s.meaning} · {t('common.ayahCount', { count: s.ayahCount })}
                     </span>
                   </span>
                   <span class="quran-text text-base text-[var(--muted-foreground)]" dir="rtl" lang="ar">

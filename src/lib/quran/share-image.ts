@@ -1,3 +1,5 @@
+import { t } from '@/stores/locale';
+
 export type ShareStyle = 'terang' | 'gelap' | 'polos';
 export type ShareSize = 'square' | 'story';
 
@@ -76,7 +78,7 @@ export async function renderAyahShareBlob(opts: ShareImageOptions): Promise<Blob
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Canvas 2D tidak tersedia');
+  if (!ctx) throw new Error(t('share.canvasUnavailable'));
 
   // Solid flat background
   ctx.fillStyle = pal.bg;
@@ -191,12 +193,12 @@ export async function renderAyahShareBlob(opts: ShareImageOptions): Promise<Blob
   ctx.textAlign = 'right';
   ctx.fillStyle = pal.primary;
   ctx.font = '700 22px "Plus Jakarta Sans Variable", system-ui, sans-serif';
-  ctx.fillText("Al-Qur'an Digital · Teras Qur'an", cardX + cardW - 64, footerY);
+  ctx.fillText(t('share.footer'), cardX + cardW - 64, footerY);
 
   return new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
       if (blob) resolve(blob);
-      else reject(new Error('Gagal menghasilkan gambar'));
+      else reject(new Error(t('share.generateFailed')));
     }, 'image/png');
   });
 }

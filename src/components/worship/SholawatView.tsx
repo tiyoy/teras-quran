@@ -25,6 +25,7 @@ import { upsertCustomTasbihPreset } from '@/stores/tasbih';
 import { showToast } from '@/stores/toast';
 import { Rosette } from '@/components/ui/Rosette';
 import { Badge, Button, Card, EmptyState, Modal, PageHeader, Switch } from '@/components/ui/Primitives';
+import { t } from '@/stores/locale';
 
 const SAVED_KEY = 'tq:sholawat:saved';
 const COUNTS_KEY = 'tq:sholawat:counts';
@@ -147,9 +148,9 @@ export function SholawatView() {
       await navigator.clipboard.writeText(text);
       setCopiedId(item.id);
       setTimeout(() => setCopiedId((cur) => (cur === item.id ? null : cur)), 1800);
-      showToast('Sholawat disalin.', { variant: 'success' });
+      showToast(t('sholawat.copied'), { variant: 'success' });
     } catch {
-      showToast('Tidak bisa menyalin teks sholawat.', { variant: 'error' });
+      showToast(t('sholawat.copyFailed'), { variant: 'error' });
     }
   }
 
@@ -175,8 +176,8 @@ export function SholawatView() {
   return (
     <div class="space-y-5">
       <PageHeader
-        title="Sholawat Nabi"
-        description={`${SHOLAWAT_NABI.length} bacaan sholawat lengkap — ma'tsur dari riwayat hadis dan sholawat populer para ulama — dilengkapi penghitung cepat dan integrasi Tasbih Digital.`}
+        title={t('page.sholawat.title')}
+        description={t('page.sholawat.desc', { count: SHOLAWAT_NABI.length })}
       />
 
       {/* QS. Al-Ahzab: 56 Opening Reference */}
@@ -184,7 +185,7 @@ export function SholawatView() {
         <Quote class="mt-0.5 size-5 shrink-0 text-[var(--primary)]" />
         <div class="text-sm">
           <p class="leading-relaxed text-[var(--foreground)]">
-            &ldquo;Sesungguhnya Allah dan para malaikat-Nya bersholawat untuk Nabi. Wahai orang-orang yang beriman! Bersholawatlah kamu untuk Nabi dan ucapkanlah salam dengan penuh penghormatan kepadanya.&rdquo;
+            {t('sholawat.verse')}
           </p>
           <p class="mt-1 text-xs text-[var(--muted-foreground)]">QS. al-Ahzab: 56</p>
         </div>
@@ -200,15 +201,15 @@ export function SholawatView() {
             type="text"
             value={query}
             onInput={(e) => setQuery((e.target as HTMLInputElement).value)}
-            placeholder="Cari nama sholawat, lafal, atau terjemahan…"
-            aria-label="Cari sholawat Nabi"
+            placeholder={t('sholawat.searchPlaceholder')}
+            aria-label={t('sholawat.searchAria')}
             class="h-10 w-full rounded-xl border border-[var(--input)] bg-[var(--card)] pl-10 pr-9 text-sm text-[var(--foreground)] placeholder:text-[var(--muted-foreground)] focus:border-[var(--primary)] focus:outline-none"
           />
           {query && (
             <button
               type="button"
               onClick={() => setQuery('')}
-              aria-label="Hapus pencarian"
+              aria-label={t('search.clear')}
               class="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-1 text-[var(--muted-foreground)] hover:bg-[var(--muted)] cursor-pointer"
             >
               <X class="size-3.5" />
@@ -226,7 +227,7 @@ export function SholawatView() {
                 : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
             }`}
           >
-            Latin
+            {t('common.latin')}
           </button>
           <button
             type="button"
@@ -237,7 +238,7 @@ export function SholawatView() {
                 : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:text-[var(--foreground)]'
             }`}
           >
-            Arti
+            {t('sholawat.meaning')}
           </button>
           <button
             type="button"
@@ -245,13 +246,13 @@ export function SholawatView() {
             class="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--card)] px-3 py-1.5 text-xs font-semibold text-[var(--foreground)] hover:border-[var(--primary)] hover:bg-[var(--muted)] transition-colors cursor-pointer"
           >
             <SlidersHorizontal class="size-3.5 text-[var(--primary)]" />
-            Ukuran teks
+            {t('sholawat.textSize')}
           </button>
         </div>
       </div>
 
       {/* Category Filter */}
-      <div class="flex flex-wrap gap-1.5" role="tablist" aria-label="Kategori sholawat">
+      <div class="flex flex-wrap gap-1.5" role="tablist" aria-label={t('sholawat.categoriesAria')}>
         <button
           type="button"
           role="tab"
@@ -263,7 +264,7 @@ export function SholawatView() {
               : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/50 hover:text-[var(--foreground)]'
           }`}
         >
-          Semua ({SHOLAWAT_NABI.length})
+          {t('sholawat.allCount', { count: SHOLAWAT_NABI.length })}
         </button>
 
         <button
@@ -282,7 +283,7 @@ export function SholawatView() {
               category === 'saved' ? 'fill-current' : 'text-[var(--primary)]'
             }`}
           />
-          Tersimpan ({activeSaved.length})
+          {t('sholawat.savedCount', { count: activeSaved.length })}
         </button>
 
         {SHOLAWAT_CATEGORIES.map((cat) => (
@@ -298,7 +299,7 @@ export function SholawatView() {
                 : 'border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:border-[var(--primary)]/50 hover:text-[var(--foreground)]'
             }`}
           >
-            {cat.label}
+            {t(`sholawat.cat.${cat.id}`)}
           </button>
         ))}
       </div>
@@ -307,11 +308,11 @@ export function SholawatView() {
       {filtered.length === 0 ? (
         <EmptyState
           icon={category === 'saved' ? <Star class="size-5" /> : <SearchX class="size-5" />}
-          title={category === 'saved' ? 'Belum ada sholawat tersimpan' : 'Sholawat tidak ditemukan'}
+          title={category === 'saved' ? t('sholawat.emptySaved') : t('sholawat.notFound')}
           description={
             category === 'saved'
-              ? 'Ketuk ikon bintang pada kartu sholawat mana pun untuk menyimpannya di daftar favorit.'
-              : 'Coba kata kunci lain atau pilih kategori Semua.'
+              ? t('sholawat.emptySavedDesc')
+              : t('sholawat.notFoundDesc')
           }
           action={
             <Button
@@ -322,7 +323,7 @@ export function SholawatView() {
                 setCategory('all');
               }}
             >
-              Tampilkan semua sholawat
+              {t('sholawat.showAll')}
             </Button>
           }
         />
@@ -346,7 +347,7 @@ export function SholawatView() {
                       </h2>
                       <div class="mt-1 flex flex-wrap items-center gap-1.5">
                         <Badge variant={item.category === 'matsur' ? 'primary' : 'default'}>
-                          {item.category === 'matsur' ? "Ma'tsur (Hadis)" : 'Populer / Ulama'}
+                          {t(`sholawat.cat.${item.category}`)}
                         </Badge>
                         <Badge>Anjuran {item.recommendedCount}×</Badge>
                       </div>
@@ -357,8 +358,8 @@ export function SholawatView() {
                     <button
                       type="button"
                       onClick={() => handleToggleSave(item.id)}
-                      aria-label={isSaved ? 'Hapus dari tersimpan' : 'Simpan sholawat'}
-                      title={isSaved ? 'Hapus dari tersimpan' : 'Simpan sholawat'}
+                      aria-label={isSaved ? t('sholawat.unsave') : t('sholawat.save')}
+                      title={isSaved ? t('sholawat.unsave') : t('sholawat.save')}
                       class="inline-flex size-8 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
                     >
                       <Star
@@ -368,8 +369,8 @@ export function SholawatView() {
                     <button
                       type="button"
                       onClick={() => handleCopy(item)}
-                      aria-label="Salin sholawat"
-                      title="Salin sholawat"
+                      aria-label={t('sholawat.copy')}
+                      title={t('sholawat.copy')}
                       class="inline-flex size-8 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
                     >
                       {isCopied ? (
@@ -381,8 +382,8 @@ export function SholawatView() {
                     <button
                       type="button"
                       onClick={() => handleShare(item)}
-                      aria-label="Bagikan sholawat"
-                      title="Bagikan sholawat"
+                      aria-label={t('sholawat.share')}
+                      title={t('sholawat.share')}
                       class="inline-flex size-8 items-center justify-center rounded-lg text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
                     >
                       <Share2 class="size-4" />
@@ -447,8 +448,8 @@ export function SholawatView() {
                       <button
                         type="button"
                         onClick={() => handleResetCount(item.id)}
-                        aria-label={`Reset hitungan ${item.title}`}
-                        title="Reset hitungan"
+                        aria-label={t('sholawat.resetAria', { title: item.title })}
+                        title={t('sholawat.reset')}
                         class="inline-flex size-8 items-center justify-center rounded-lg border border-[var(--border)] bg-[var(--card)] text-[var(--muted-foreground)] hover:bg-[var(--muted)] hover:text-[var(--foreground)] cursor-pointer"
                       >
                         <RotateCcw class="size-3.5" />
@@ -462,7 +463,7 @@ export function SholawatView() {
                     onClick={() => handleOpenInTasbih(item)}
                   >
                     <CircleDot class="size-3.5 text-[var(--primary)]" />
-                    Hitung di Tasbih
+                    {t('sholawat.countInTasbih')}
                   </Button>
                 </div>
               </Card>
@@ -475,8 +476,8 @@ export function SholawatView() {
       <Modal
         open={displayModalOpen}
         onClose={() => setDisplayModalOpen(false)}
-        title="Tampilan & ukuran teks"
-        description="Atur ukuran teks Arab, Latin, dan terjemahan sesuai kenyamanan membacamu."
+        title={t('sholawat.displayTitle')}
+        description={t('sholawat.displayDesc')}
       >
         <div class="space-y-5 text-sm">
           {/* Live Preview */}
@@ -502,7 +503,7 @@ export function SholawatView() {
                 style={{ fontSize: `${activeDisplay.translationSize}px` }}
                 class="mt-1.5 leading-relaxed text-[var(--foreground)]"
               >
-                &ldquo;Semoga Allah melimpahkan rahmat dan kasih sayang kepada Nabi Muhammad.&rdquo;
+                {t('sholawat.previewTranslation')}
               </p>
             )}
           </div>
@@ -512,7 +513,7 @@ export function SholawatView() {
             <div>
               <div class="mb-1.5 flex items-center justify-between">
                 <label for="sholawat-arabic-size" class="font-medium">
-                  Ukuran teks Arab
+                  {t('sholawat.arabicSize')}
                 </label>
                 <span class="text-xs font-semibold tabular-nums text-[var(--primary)]">
                   {activeDisplay.arabicSize}px
@@ -536,7 +537,7 @@ export function SholawatView() {
             <div>
               <div class="mb-1.5 flex items-center justify-between">
                 <label for="sholawat-latin-size" class="font-medium">
-                  Ukuran teks Latin
+                  {t('reader.latinSize')}
                 </label>
                 <span class="text-xs font-semibold tabular-nums text-[var(--primary)]">
                   {activeDisplay.latinSize}px
@@ -560,7 +561,7 @@ export function SholawatView() {
             <div>
               <div class="mb-1.5 flex items-center justify-between">
                 <label for="sholawat-translation-size" class="font-medium">
-                  Ukuran teks Terjemahan
+                  {t('reader.translationSize')}
                 </label>
                 <span class="text-xs font-semibold tabular-nums text-[var(--primary)]">
                   {activeDisplay.translationSize}px
@@ -585,21 +586,21 @@ export function SholawatView() {
           {/* Toggles */}
           <div class="space-y-3 border-t border-[var(--border)] pt-4">
             <div class="flex items-center justify-between gap-4">
-              <p class="font-medium">Tampilkan teks Latin</p>
+              <p class="font-medium">{t('sholawat.showLatin')}</p>
               <Switch
                 id="sholawat-toggle-latin"
                 checked={activeDisplay.showLatin}
                 onChange={(v) => updateDisplay({ showLatin: v })}
-                label="Tampilkan teks Latin"
+                label={t('sholawat.showLatin')}
               />
             </div>
             <div class="flex items-center justify-between gap-4">
-              <p class="font-medium">Tampilkan terjemahan</p>
+              <p class="font-medium">{t('sholawat.showTranslation')}</p>
               <Switch
                 id="sholawat-toggle-translation"
                 checked={activeDisplay.showTranslation}
                 onChange={(v) => updateDisplay({ showTranslation: v })}
-                label="Tampilkan terjemahan"
+                label={t('sholawat.showTranslation')}
               />
             </div>
           </div>
@@ -611,7 +612,7 @@ export function SholawatView() {
               onClick={() => updateDisplay({ ...DEFAULT_DISPLAY })}
             >
               <RotateCcw class="size-3.5" />
-              Reset standar
+              {t('sholawat.resetDefaults')}
             </Button>
             <Button size="sm" onClick={() => setDisplayModalOpen(false)}>
               Selesai
