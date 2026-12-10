@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
-import { Bell, CheckCheck } from 'lucide-preact';
+import { Bell, CheckCheck, Trash2 } from 'lucide-preact';
 import {
+  clearReadNotifications,
   markAllNotificationsRead,
   markNotificationRead,
   notifications,
@@ -39,12 +40,20 @@ export function NotificationsView() {
         title={t('page.notifications.title')}
         description={unread > 0 ? t('page.notifications.unread', { count: unread }) : t('page.notifications.empty')}
         actions={
-          unread > 0 && (
-            <Button size="sm" variant="outline" onClick={markAllNotificationsRead}>
-              <CheckCheck class="size-4" />
-              {t('notif.markAllRead')}
-            </Button>
-          )
+          <div class="flex flex-wrap items-center gap-2">
+            {unread > 0 && (
+              <Button size="sm" variant="outline" onClick={markAllNotificationsRead}>
+                <CheckCheck class="size-4" />
+                {t('notif.markAllRead')}
+              </Button>
+            )}
+            {list.some((n) => n.read) && (
+              <Button size="sm" variant="ghost" onClick={clearReadNotifications}>
+                <Trash2 class="size-4" />
+                {t('notif.clearRead')}
+              </Button>
+            )}
+          </div>
         }
       />
 

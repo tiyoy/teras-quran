@@ -1,4 +1,4 @@
-const SHELL_CACHE = 'tq-shell-v8';
+const SHELL_CACHE = 'tq-shell-v9-__TQ_BUILD_ID__';
 const QURAN_CACHE = 'tq-quran-offline-v1';
 const AUDIO_CACHE = 'tq-audio-v1';
 
@@ -195,6 +195,7 @@ function warmOfflineCache(options = {}) {
       const saveData = Boolean(self.navigator?.connection?.saveData) && !options.forceExtra;
 
       const shellUrls = [...new Set([...(manifest.shellPages || []), ...(manifest.assets || [])])];
+      const refreshShell = Boolean(options.forceShell);
       const coreQuran = manifest.quranCore || [];
       const extraQuran = saveData ? [] : manifest.quranExtra || [];
       const tafsirUrls = saveData ? [] : manifest.tafsir || [];
@@ -226,7 +227,9 @@ function warmOfflineCache(options = {}) {
         else if (/^\/quran\/v1\/tafsir\/\d+\.json$/.test(p)) tafsirCached++;
       }
 
-      const missingShell = shellUrls.filter((u) => !cachedShellPaths.has(u));
+      const missingShell = refreshShell
+        ? shellUrls
+        : shellUrls.filter((u) => !cachedShellPaths.has(u));
       const missingCore = coreQuran.filter((u) => !cachedQuranPaths.has(u));
       const missingExtra = extraQuran.filter((u) => !cachedQuranPaths.has(u));
       const missingTafsir = tafsirUrls.filter((u) => !cachedQuranPaths.has(u));
@@ -277,7 +280,7 @@ function warmOfflineCache(options = {}) {
           bgConcurrency,
           (url, ok) => {
             done++;
-            if (ok && !/\.[a-z0-9]+$/i.test(url)) pagesCached++;
+            if (ok && !refreshShell && !/\.[a-z0-9]+$/i.test(url)) pagesCached++;
             emit('shell');
           },
           bgYield
@@ -436,6 +439,42 @@ async function matchDynamicTemplate(cache, pathname) {
   return null;
 }
 
+async function migratePreviousShellCaches() {
+  const target = await caches.open(SHELL_CACHE);
+  const names = (await caches.keys()).filter(
+    (name) => name.startsWith('tq-shell-') && name !== SHELL_CACHE
+  );
+  for (const name of names) {
+    const source = await caches.open(name);
+    const requests = await source.keys();
+    for (const request of requests) {
+      const existing = await target.match(request, { ignoreSearch: true });
+      if (existing) continue;
+      const response = await source.match(request, { ignoreSearch: true });
+      if (response) await target.put(request, response.clone()).catch(() => {});
+    }
+  }
+}
+
+async function deletePreviousShellCaches() {
+  const names = (await caches.keys()).filter(
+    (name) => name.startsWith('tq-shell-') && name !== SHELL_CACHE
+  );
+  await Promise.all(names.map((name) => caches.delete(name)));
+}
+
+async function deleteUnrelatedCaches() {
+  const names = await caches.keys();
+  await Promise.all(
+    names
+      .filter(
+        (name) =>
+          name !== QURAN_CACHE && name !== AUDIO_CACHE && !name.startsWith('tq-shell-')
+      )
+      .map((name) => caches.delete(name))
+  );
+}
+
 self.addEventListener('install', (event) => {
   self.skipWaiting();
   event.waitUntil(
@@ -453,15 +492,14 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  const keep = new Set([SHELL_CACHE, QURAN_CACHE, AUDIO_CACHE]);
   event.waitUntil(
-    caches
-      .keys()
-      .then((keys) => Promise.all(keys.filter((k) => !keep.has(k)).map((k) => caches.delete(k))))
-      .then(() => self.clients.claim())
-      .then(() => {
-        warmOfflineCache();
-      })
+    (async () => {
+      await migratePreviousShellCaches().catch(() => {});
+      await deletePreviousShellCaches().catch(() => {});
+      await deleteUnrelatedCaches().catch(() => {});
+      await self.clients.claim();
+      await warmOfflineCache({ forceShell: true });
+    })()
   );
 });
 

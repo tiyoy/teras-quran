@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'preact/hooks';
-import { ArrowLeft, Bell, Feather, LogIn, Menu, Search, WifiOff, X } from 'lucide-preact';
+import { ArrowLeft, Feather, LogIn, Menu, Search, WifiOff, X } from 'lucide-preact';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { ToastContainer } from '@/components/ui/Primitives';
 import { ThemeToggle } from './ThemeToggle';
+import { LocaleToggle } from './LocaleToggle';
+import { NotificationMenu } from './NotificationMenu';
 import { CommandPalette } from './CommandPalette';
 import { AudioPlayerBar } from './AudioPlayerBar';
 import {
@@ -15,7 +17,6 @@ import {
 } from './nav-items';
 import { authUser, isAuthenticated, userInitials, userPhotoUrl, userProfile } from '@/stores/auth';
 import { UserAvatar } from '@/components/ui/UserAvatar';
-import { unreadNotificationCount } from '@/stores/notifications';
 import { bootstrapAppStores } from '@/stores/sync';
 import { checkAndTriggerReminder } from '@/stores/reminders';
 import { todayLog } from '@/stores/progress';
@@ -72,8 +73,6 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
       window.removeEventListener('keydown', onKeyDown);
     };
   }, []);
-
-  const unread = mounted ? unreadNotificationCount.value : 0;
 
   const renderSidebarNav = (isDrawer = false) => (
     <div
@@ -224,18 +223,9 @@ export function AppShellChrome({ initialPath }: { initialPath: string }) {
             <span class="hidden sm:inline">{t('shell.home')}</span>
           </a>
 
+          <LocaleToggle compact />
           <ThemeToggle />
-
-          <a
-            href="/app/notifikasi"
-            aria-label={unread > 0 ? t('shell.notificationsUnread', { count: unread }) : t('shell.notifications')}
-            class="relative inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors sm:size-9"
-          >
-            <Bell class="size-[18px]" />
-            {unread > 0 && (
-              <span class="absolute top-1.5 right-1.5 flex size-2 rounded-full bg-[var(--primary)]" />
-            )}
-          </a>
+          <NotificationMenu />
 
           {mounted && isAuthenticated.value ? (
             <a

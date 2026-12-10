@@ -2,7 +2,7 @@ import { useEffect, useState } from 'preact/hooks';
 import { Languages } from 'lucide-preact';
 import { applyDomLocale, locale, setLocale } from '@/stores/locale';
 
-export function LocaleToggle() {
+export function LocaleToggle({ compact = false }: { compact?: boolean }) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -25,10 +25,12 @@ export function LocaleToggle() {
           ? 'Bahasa: Indonesia (klik untuk English)'
           : 'Language: English (click for Indonesian)'
       }
-      class="inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors cursor-pointer"
+      class={`inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg text-xs font-semibold text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors cursor-pointer sm:h-9 ${
+        compact ? 'px-2 sm:px-2.5' : 'px-2.5'
+      }`}
     >
       <Languages class="size-4" />
-      <span class="uppercase">{cur}</span>
+      <span class={`uppercase ${compact ? 'hidden sm:inline' : ''}`}>{cur}</span>
     </button>
   );
 }

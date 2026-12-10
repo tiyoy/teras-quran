@@ -31,10 +31,6 @@ const currentYear = new Date().getFullYear();
   </head>
   <body class="relative isolate min-h-dvh bg-[var(--background)] text-[var(--foreground)]">
     <SplashScreen />
-    {/* Soft sapphire / gold ambience — fixed, decorative, never interactive. */}
-    <div class="pointer-events-none fixed inset-0 -z-10 overflow-hidden" aria-hidden="true">
-      <div class="tq-ambient" style="--tq-ambient-min: 0.5; --tq-ambient-max: 0.8;"></div>
-    </div>
     <AppShellChrome
       client:load
       initialPath={currentPath}

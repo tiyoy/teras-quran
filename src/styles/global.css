@@ -317,28 +317,8 @@ html.tq-splash-skip #tq-splash {
   transform: translate3d(0, 0, 0);
 }
 
-@supports (backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px)) {
-  .tq-glass-header {
-    background-color: var(--glass-header);
-    -webkit-backdrop-filter: blur(12px) saturate(155%);
-    backdrop-filter: blur(12px) saturate(155%);
-    box-shadow: var(--glass-header-shadow);
-  }
-
-  .tq-glass-bar {
-    background-color: var(--glass-bar);
-    -webkit-backdrop-filter: blur(12px) saturate(160%);
-    backdrop-filter: blur(12px) saturate(160%);
-    box-shadow: var(--glass-bar-shadow);
-  }
-
-  .tq-glass-drawer {
-    background-color: var(--glass-drawer);
-    -webkit-backdrop-filter: blur(14px) saturate(165%);
-    backdrop-filter: blur(14px) saturate(165%);
-    box-shadow: var(--glass-drawer-shadow);
-  }
-}
+/* Opaque surfaces intentionally avoid backdrop-filter: blurring a fixed header
+   over scrolling Arabic text forces a re-blur every frame on low-end devices. */
 
 /* Skip off-screen layout, Arabic OpenType shaping, and paint on long lists */
 .tq-cv-card {

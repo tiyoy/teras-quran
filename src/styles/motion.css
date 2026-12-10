@@ -20,8 +20,6 @@
   --tq-dur-5: 520ms; /* hero / large reveal */
 
   /* Choreography */
-  --tq-stagger-step: 55ms;
-  --tq-reveal-shift: 14px;
   --tq-lift: -2px;
   --tq-press: 0.975;
 }
@@ -100,27 +98,6 @@
   to { transform: translateX(100%); }
 }
 
-/* Ambient / Islamic identity — deliberately very slow */
-@keyframes tq-breathe {
-  0%, 100% { transform: scale(1) translate3d(0, 0, 0); opacity: var(--tq-ambient-min, 0.55); }
-  50% { transform: scale(1.06) translate3d(0, -1.2%, 0); opacity: var(--tq-ambient-max, 0.9); }
-}
-
-@keyframes tq-orbit {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-@keyframes tq-float {
-  from { transform: translate3d(0, 0, 0); opacity: var(--tq-float-min, 0.25); }
-  to { transform: translate3d(var(--tq-float-x, 6px), -18px, 0); opacity: var(--tq-float-max, 0.7); }
-}
-
-@keyframes tq-crescent {
-  0%, 100% { transform: translate3d(0, 0, 0) rotate(-4deg); }
-  50% { transform: translate3d(2px, -6px, 0) rotate(2deg); }
-}
-
 @keyframes tq-glow {
   0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 38%, transparent); }
   100% { box-shadow: 0 0 0 14px color-mix(in oklab, var(--primary) 0%, transparent); }
@@ -130,59 +107,6 @@
    explicit utility on an element always wins. */
 
 @layer components {
-
-/* ------------------------------------------------------------ page entrance */
-
-/* `backwards` (not `both`) so the animation releases the element once it
-   ends — otherwise its final `transform: none` would outrank hover/press
-   styles on the very same node. */
-html.tq-enter .tq-page {
-  animation: tq-fade-up var(--tq-dur-4) var(--tq-ease-out) backwards;
-  --tq-fade-shift: 8px;
-}
-
-/* Staggered entrance for page sections. Only direct children animate. */
-html.tq-enter [data-stagger] > * {
-  animation: tq-fade-up var(--tq-dur-4) var(--tq-ease-out) backwards;
-}
-
-html.tq-enter [data-stagger] > :nth-child(1) { animation-delay: 0ms; }
-html.tq-enter [data-stagger] > :nth-child(2) { animation-delay: 55ms; }
-html.tq-enter [data-stagger] > :nth-child(3) { animation-delay: 110ms; }
-html.tq-enter [data-stagger] > :nth-child(4) { animation-delay: 165ms; }
-html.tq-enter [data-stagger] > :nth-child(5) { animation-delay: 220ms; }
-html.tq-enter [data-stagger] > :nth-child(6) { animation-delay: 275ms; }
-html.tq-enter [data-stagger] > :nth-child(7) { animation-delay: 330ms; }
-html.tq-enter [data-stagger] > :nth-child(8) { animation-delay: 385ms; }
-html.tq-enter [data-stagger] > :nth-child(n + 9) { animation-delay: 420ms; }
-
-/* Slow sections ease in a touch later so the eye lands top-down. */
-html.tq-enter [data-stagger] > [data-stagger-late] { animation-delay: 180ms; }
-
-/* ----------------------------------------------------------- in-view reveal */
-
-/* .tq-pending is only added by JS to elements below the fold, so content is
-   never hidden when scripting or observation is unavailable. */
-[data-reveal].tq-pending {
-  opacity: 0;
-  transform: translate3d(0, var(--tq-reveal-shift), 0);
-}
-
-[data-reveal].tq-pending[data-reveal="fade"] {
-  transform: none;
-}
-
-[data-reveal].tq-pending[data-reveal="scale"] {
-  transform: scale(0.97);
-}
-
-[data-reveal].tq-in {
-  opacity: 1;
-  transform: none;
-  transition:
-    opacity var(--tq-dur-5) var(--tq-ease-out) var(--tq-reveal-delay, 0ms),
-    transform var(--tq-dur-5) var(--tq-ease-out) var(--tq-reveal-delay, 0ms);
-}
 
 /* ------------------------------------------------------- micro-interactions */
 
@@ -409,41 +333,6 @@ html.tq-enter [data-stagger] > [data-stagger-late] { animation-delay: 180ms; }
   animation: tq-sheen 1.6s var(--tq-ease-in-out) infinite;
 }
 
-/* ------------------------------------------------------- ambient decorations */
-
-.tq-ambient {
-  position: absolute;
-  inset: -25%;
-  pointer-events: none;
-  background:
-    radial-gradient(closest-side at 28% 32%, color-mix(in oklab, var(--primary) 9%, transparent), transparent 72%),
-    radial-gradient(closest-side at 76% 62%, color-mix(in oklab, var(--gold) 8%, transparent), transparent 70%);
-  animation: tq-breathe 22s var(--tq-ease-in-out) infinite;
-  will-change: transform, opacity;
-}
-
-.tq-ornament {
-  animation: tq-orbit 180s linear infinite;
-  transform-origin: center;
-  will-change: transform;
-}
-
-.tq-particle {
-  position: absolute;
-  border-radius: 9999px;
-  background-color: var(--gold);
-  opacity: 0.35;
-  animation: tq-float var(--tq-particle-dur, 24s) var(--tq-ease-in-out) infinite alternate;
-  animation-delay: var(--tq-particle-delay, 0s);
-  will-change: transform, opacity;
-}
-
-.tq-crescent {
-  animation: tq-crescent 14s var(--tq-ease-in-out) infinite;
-  transform-origin: center;
-  will-change: transform;
-}
-
 /* Audio buffering: a calm three-bar meter instead of a generic spinner */
 .tq-eq-bar {
   display: block;
@@ -518,18 +407,6 @@ html.tq-enter [data-stagger] > [data-stagger-late] { animation-delay: 180ms; }
     transition-duration: 0.01ms !important;
     transition-delay: 0ms !important;
     scroll-behavior: auto !important;
-  }
-
-  [data-reveal].tq-pending {
-    opacity: 1 !important;
-    transform: none !important;
-  }
-
-  .tq-ambient,
-  .tq-ornament,
-  .tq-particle,
-  .tq-crescent {
-    animation: none !important;
   }
 
   .tq-skeleton::after {

@@ -1,7 +1,7 @@
 import { computed, signal } from '@preact/signals';
 import { readStorage, removeStorage, writeStorage } from '@/lib/storage';
 import { getFirebaseDb } from '@/lib/firebase/client';
-import { collection, doc, onSnapshot, query, setDoc, where } from '@/lib/firebase/firestore';
+import { collection, doc, onSnapshot, query, setDoc, where, writeBatch } from '@/lib/firebase/firestore';
 import { currentUid } from './auth';
 import { t } from './locale';
 
@@ -79,6 +79,21 @@ export function clearLocalNotifications(): void {
   notifications.value = [];
 }
 
+export function clearReadNotifications(): void {
+  const removed = notifications.value.filter((n) => n.read);
+  if (!removed.length) return;
+  notifications.value = notifications.value.filter((n) => !n.read);
+  writeStorage(KEY, notifications.value);
+  const db = getFirebaseDb();
+  if (db && currentUid.value) {
+    const batch = writeBatch(db);
+    for (const n of removed) {
+      batch.delete(doc(db, 'notifications', n.id));
+    }
+    batch.commit().catch(() => {});
+  }
+}
+
 export function bindNotificationsSync(uid: string | null): () => void {
   const db = getFirebaseDb();
   if (!db || !uid) return () => {};
@@ -86,13 +101,14 @@ export function bindNotificationsSync(uid: string | null): () => void {
   return onSnapshot(
     q,
     (snap) => {
-      if (snap.docs.length) {
-        const sorted = snap.docs
-          .map((d) => ({ ...(d.data() as AppNotification), id: d.id }))
-          .sort((a, b) => b.timestamp - a.timestamp);
-        notifications.value = sorted;
-        writeStorage(KEY, sorted);
-      }
+      const sorted = snap.docs
+        .map((d) => ({ ...(d.data() as AppNotification), id: d.id }))
+        .sort((a, b) => b.timestamp - a.timestamp);
+      const next = snap.docs.length
+        ? sorted
+        : notifications.value.filter((n) => !n.userId);
+      notifications.value = next;
+      writeStorage(KEY, next);
     },
     () => {}
   );

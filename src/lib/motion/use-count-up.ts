@@ -1,6 +1,5 @@
-import { animate } from 'motion';
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { TQ_EASE, prefersReducedMotion } from './tokens';
+import { prefersReducedMotion } from './tokens';
 
 interface CountUpOptions {
   /** Seconds. */
@@ -9,9 +8,14 @@ interface CountUpOptions {
   from?: number;
 }
 
+function easeOutCubic(t: number): number {
+  return 1 - (1 - t) ** 3;
+}
+
 /**
- * Animates a number towards `target`, continuing from wherever it currently is.
- * Renders the final value immediately when the user prefers reduced motion.
+ * Animates a number towards `target` with a single requestAnimationFrame loop.
+ * No animation library is loaded; renders the final value immediately when the
+ * user prefers reduced motion.
  */
 export function useCountUp(target: number, options: CountUpOptions = {}): number {
   const { duration = 0.9, from = 0 } = options;
@@ -27,29 +31,30 @@ export function useCountUp(target: number, options: CountUpOptions = {}): number
       return;
     }
 
-    const controls = animate(current.current, target, {
-      duration,
-      ease: TQ_EASE.out,
-      onUpdate: (latest: number) => {
-        const next = Math.round(latest);
-        if (next === current.current) return;
+    const startValue = current.current;
+    if (startValue === target) return;
+
+    const ms = Math.max(0, duration * 1000);
+    const startedAt = performance.now();
+    let frame = 0;
+
+    const tick = (now: number) => {
+      const progress = ms === 0 ? 1 : Math.min(1, (now - startedAt) / ms);
+      const next = Math.round(startValue + (target - startValue) * easeOutCubic(progress));
+      if (next !== current.current) {
         current.current = next;
         setValue(next);
-      },
-    });
-
-    /* Safety net: if the frame loop is throttled (hidden tab, embedded webview)
-       the number must still settle on its real value. */
-    const settle = window.setTimeout(() => {
-      if (current.current === target) return;
-      current.current = target;
-      setValue(target);
-    }, duration * 1000 + 250);
-
-    return () => {
-      window.clearTimeout(settle);
-      controls.stop();
+      }
+      if (progress < 1) {
+        frame = requestAnimationFrame(tick);
+      } else if (current.current !== target) {
+        current.current = target;
+        setValue(target);
+      }
     };
+
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
   }, [target, duration]);
 
   return value;

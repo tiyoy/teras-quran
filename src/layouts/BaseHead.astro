@@ -1,6 +1,5 @@
 ---
 import '@/styles/global.css';
-import MotionRuntime from '@/components/shell/MotionRuntime.astro';
 import { DICT } from '@/data/i18n';
 
 interface Props {
@@ -48,7 +47,6 @@ const localizedTitle = localizedTitleProp ?? `${lookupEn(baseTitle)}${hasSuffix 
 <meta property="og:site_name" content="Al-Qur'an Digital — Teras Qur'an" />
 <meta property="og:title" content={title} />
 <meta property="og:description" content={description} />
-<MotionRuntime />
 <script is:inline>
   (function () {
     function applySavedTheme(root) {
@@ -117,7 +115,12 @@ const localizedTitle = localizedTitleProp ?? `${lookupEn(baseTitle)}${hasSuffix 
       window.__tqPwaBound = true;
       if ('serviceWorker' in navigator) {
         window.addEventListener('load', function () {
-          navigator.serviceWorker.register('/sw.js').catch(function () {});
+          navigator.serviceWorker
+            .register('/sw.js', { updateViaCache: 'none' })
+            .then(function (registration) {
+              registration.update().catch(function () {});
+            })
+            .catch(function () {});
         });
       }
     }

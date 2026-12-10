@@ -100,8 +100,9 @@ export function swManifestIntegration() {
         ]);
 
         const surahRange = Array.from({ length: 114 }, (_, i) => i + 1);
+        const buildId = `v${Date.now()}`;
         const manifest = {
-          version: `tq-${Date.now()}`,
+          version: `tq-${buildId}`,
           shellPages: SHELL_PAGES,
           assets: [
             '/favicon.svg',
@@ -130,8 +131,22 @@ export function swManifestIntegration() {
           'utf8'
         );
 
+        const swPath = path.join(outDir, 'sw.js');
+        const swSource = await fs.readFile(swPath, 'utf8').catch((error) => {
+          throw new Error(`Unable to read ${swPath} for build id injection: ${error.message}`);
+        });
+        const placeholders = swSource.split('__TQ_BUILD_ID__').length - 1;
+        if (placeholders === 0) {
+          throw new Error(`${swPath} is missing the __TQ_BUILD_ID__ placeholder`);
+        }
+        const nextSw = swSource.split('__TQ_BUILD_ID__').join(buildId);
+        if (nextSw.includes('__TQ_BUILD_ID__')) {
+          throw new Error(`Build id injection left a placeholder in ${swPath}`);
+        }
+        await fs.writeFile(swPath, nextSw, 'utf8');
+
         logger.info(
-          `Generated sw-manifest.json (${manifest.shellPages.length} pages, ${manifest.assets.length} assets, ${manifest.quranCore.length} core Quran files)`
+          `Generated sw-manifest.json (${manifest.shellPages.length} pages, ${manifest.assets.length} assets, ${manifest.quranCore.length} core Quran files, build ${buildId})`
         );
       },
     },
