@@ -35,7 +35,7 @@ import {
   toggleSavedSurah,
 } from '@/stores/library';
 import { playAyah } from '@/stores/audio-player';
-import { AuthGateSkeleton, LoginRequired, useAuthGate } from '@/components/auth/LoginRequired';
+import { AuthGateSkeleton, LocalDataNotice, useAuthGate } from '@/components/auth/LoginRequired';
 import { AyahCard } from '@/components/quran/AyahCard';
 import { Rosette } from '@/components/ui/Rosette';
 import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '@/components/ui/Primitives';
@@ -45,13 +45,12 @@ import { Segmented } from '@/components/ui/motion';
 /* ======================== BACAANKU ======================== */
 export function LastReadView() {
   const gate = useAuthGate();
-  const loggedIn = gate === 'authenticated';
   const lr = lastRead.value;
   const [ayah, setAyah] = useState<Ayah | null>(null);
   const [surah, setSurah] = useState<SurahMeta | null>(null);
 
   useEffect(() => {
-    if (!loggedIn || !lr) {
+    if (!lr) {
       setAyah(null);
       return;
     }
@@ -61,7 +60,7 @@ export function LastReadView() {
         setAyah(list[0] ?? null);
       })
       .catch(() => {});
-  }, [loggedIn, lr?.globalAyahId]);
+  }, [lr?.globalAyahId]);
 
   return (
     <div>
@@ -72,22 +71,24 @@ export function LastReadView() {
 
       {gate === 'loading' ? (
         <AuthGateSkeleton />
-      ) : gate === 'guest' ? (
-        <LoginRequired description={t('lib.lastReadLogin')} />
       ) : !lr ? (
-        <EmptyState
-          icon={<Bookmark class="size-5" />}
-          title={t('lib.lastReadEmpty')}
-          description={t('lib.lastReadEmptyDesc')}
-          action={
-            <Button href="/app/surah" size="sm">
-              <BookOpen class="size-4" />
-              {t('lib.viewSurahs')}
-            </Button>
-          }
-        />
+        <>
+          {gate === 'guest' && <LocalDataNotice />}
+          <EmptyState
+            icon={<Bookmark class="size-5" />}
+            title={t('lib.lastReadEmpty')}
+            description={t('lib.lastReadEmptyDesc')}
+            action={
+              <Button href="/app/surah" size="sm">
+                <BookOpen class="size-4" />
+                {t('lib.viewSurahs')}
+              </Button>
+            }
+          />
+        </>
       ) : (
         <div class="space-y-4">
+          {gate === 'guest' && <LocalDataNotice />}
           {ayah && surah && <AyahCard ayah={ayah} surahName={surah.name} />}
           <div class="flex flex-wrap gap-2">
             <Button href={`/app/baca/${lr.surahId}?ayat=${lr.ayahNumber}`} size="sm">
@@ -113,7 +114,6 @@ export function LastReadView() {
 /* ======================== TERSIMPAN (FAVORIT & KOLEKSI) ======================== */
 export function FavoritesView() {
   const gate = useAuthGate();
-  const loggedIn = gate === 'authenticated';
   const [tab, setTab] = useState<'favorites' | 'collections'>('favorites');
   const [surahs, setSurahs] = useState<SurahMeta[]>([]);
   const [ayahs, setAyahs] = useState<Ayah[]>([]);
@@ -124,34 +124,29 @@ export function FavoritesView() {
   const colList = collections.value;
 
   useEffect(() => {
-    if (!loggedIn) return;
     fetchQuranMeta().then((m) => setSurahs(m.surahs)).catch(() => {});
-  }, [loggedIn]);
+  }, []);
 
   useEffect(() => {
-    if (!loggedIn || !favList.length) {
+    if (!favList.length) {
       setAyahs([]);
       return;
     }
     fetchAyahsByGlobalIds(favList.map((f) => f.ayaId))
       .then(setAyahs)
       .catch(() => {});
-  }, [loggedIn, favList]);
+  }, [favList]);
 
   const surahMap = useMemo(() => new Map(surahs.map((s) => [s.id, s])), [surahs]);
 
-  if (gate !== 'authenticated') {
+  if (gate === 'loading') {
     return (
       <div>
         <PageHeader
           title={t('page.saved.title')}
           description={t('page.saved.desc')}
         />
-        {gate === 'loading' ? (
-          <AuthGateSkeleton />
-        ) : (
-          <LoginRequired description={t('lib.favLogin')} />
-        )}
+        <AuthGateSkeleton />
       </div>
     );
   }
@@ -170,6 +165,8 @@ export function FavoritesView() {
           )
         }
       />
+
+      {gate === 'guest' && <LocalDataNotice />}
 
       <Segmented
         class="mb-6"
@@ -285,7 +282,6 @@ export function FavoritesView() {
 /* ======================== DETAIL KOLEKSI ======================== */
 export function CollectionDetailView() {
   const gate = useAuthGate();
-  const loggedIn = gate === 'authenticated';
   const [colId, setColId] = useState('');
   const [surahs, setSurahs] = useState<SurahMeta[]>([]);
   const [ayahs, setAyahs] = useState<Ayah[]>([]);
@@ -294,24 +290,22 @@ export function CollectionDetailView() {
 
   useEffect(() => {
     setColId(new URLSearchParams(window.location.search).get('id') || '');
-    if (loggedIn) {
-      fetchQuranMeta().then((m) => setSurahs(m.surahs)).catch(() => {});
-    }
-  }, [loggedIn]);
+    fetchQuranMeta().then((m) => setSurahs(m.surahs)).catch(() => {});
+  }, []);
 
   const col = collections.value.find((c) => c.id === colId) ?? null;
 
   useEffect(() => {
-    if (!loggedIn || !col?.ayahIds.length) {
+    if (!col?.ayahIds.length) {
       setAyahs([]);
       return;
     }
     fetchAyahsByGlobalIds(col.ayahIds).then(setAyahs).catch(() => {});
-  }, [loggedIn, col?.ayahIds]);
+  }, [col?.ayahIds]);
 
   const surahMap = useMemo(() => new Map(surahs.map((s) => [s.id, s])), [surahs]);
 
-  if (gate !== 'authenticated') {
+  if (gate === 'loading') {
     return (
       <div>
         <a
@@ -322,28 +316,34 @@ export function CollectionDetailView() {
           {t('lib.backToSaved')}
         </a>
         <PageHeader title={t('page.collections.title')} />
-        {gate === 'loading' ? (
-          <AuthGateSkeleton />
-        ) : (
-          <LoginRequired description={t('lib.colLogin')} />
-        )}
+        <AuthGateSkeleton />
       </div>
     );
   }
 
   if (!col) {
     return (
-      <EmptyState
-        icon={<FolderPlus class="size-5" />}
-        title={t('lib.colNotFound')}
-        description={t('lib.colNotFoundDesc')}
-        action={
-          <Button href="/app/favorit" size="sm" variant="outline">
-            <ArrowLeft class="size-4" />
-            {t('lib.backToSaved')}
-          </Button>
-        }
-      />
+      <div>
+        <a
+          href="/app/favorit"
+          class="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--primary)] hover:underline no-underline"
+        >
+          <ArrowLeft class="size-3.5" />
+          {t('lib.backToSaved')}
+        </a>
+        {gate === 'guest' && <LocalDataNotice />}
+        <EmptyState
+          icon={<FolderPlus class="size-5" />}
+          title={t('lib.colNotFound')}
+          description={t('lib.colNotFoundDesc')}
+          action={
+            <Button href="/app/favorit" size="sm" variant="outline">
+              <ArrowLeft class="size-4" />
+              {t('lib.backToSaved')}
+            </Button>
+          }
+        />
+      </div>
     );
   }
 
@@ -402,6 +402,8 @@ export function CollectionDetailView() {
           </>
         }
       />
+
+      {gate === 'guest' && <LocalDataNotice />}
 
       {ayahs.length === 0 ? (
         <EmptyState
@@ -474,15 +476,13 @@ export function CollectionDetailView() {
 /* ======================== CATATAN ======================== */
 export function NotesView() {
   const gate = useAuthGate();
-  const loggedIn = gate === 'authenticated';
   const [surahs, setSurahs] = useState<SurahMeta[]>([]);
   const [query, setQuery] = useState('');
   const [editing, setEditing] = useState<{ ayaId: number; surahId: number; ayahNumber: number; text: string } | null>(null);
 
   useEffect(() => {
-    if (!loggedIn) return;
     fetchQuranMeta().then((m) => setSurahs(m.surahs)).catch(() => {});
-  }, [loggedIn]);
+  }, []);
 
   const surahMap = useMemo(() => new Map(surahs.map((s) => [s.id, s])), [surahs]);
   const list = notes.value;
@@ -495,18 +495,14 @@ export function NotesView() {
     });
   }, [list, query, surahMap]);
 
-  if (gate !== 'authenticated') {
+  if (gate === 'loading') {
     return (
       <div>
         <PageHeader
           title={t('page.notes.title')}
           description={t('page.notes.desc')}
         />
-        {gate === 'loading' ? (
-          <AuthGateSkeleton />
-        ) : (
-          <LoginRequired description={t('lib.notesLogin')} />
-        )}
+        <AuthGateSkeleton />
       </div>
     );
   }
@@ -517,6 +513,8 @@ export function NotesView() {
         title={t('page.notes.title')}
         description={t('page.notes.desc')}
       />
+
+      {gate === 'guest' && <LocalDataNotice />}
 
       {list.length === 0 ? (
         <EmptyState
@@ -651,29 +649,23 @@ export function NotesView() {
 /* ======================== SURAH PILIHAN ======================== */
 export function SavedSurahsView() {
   const gate = useAuthGate();
-  const loggedIn = gate === 'authenticated';
   const [surahs, setSurahs] = useState<SurahMeta[]>([]);
   const ids = savedSurahs.value;
 
   useEffect(() => {
-    if (!loggedIn) return;
     fetchQuranMeta().then((m) => setSurahs(m.surahs)).catch(() => {});
-  }, [loggedIn]);
+  }, []);
 
   const list = surahs.filter((s) => ids.includes(s.id));
 
-  if (gate !== 'authenticated') {
+  if (gate === 'loading') {
     return (
       <div>
         <PageHeader
           title={t('page.starred.title')}
           description={t('page.starred.desc')}
         />
-        {gate === 'loading' ? (
-          <AuthGateSkeleton />
-        ) : (
-          <LoginRequired description={t('lib.starredLogin')} />
-        )}
+        <AuthGateSkeleton />
       </div>
     );
   }
@@ -684,6 +676,8 @@ export function SavedSurahsView() {
         title={t('page.starred.title')}
         description={t('page.starred.desc')}
       />
+
+      {gate === 'guest' && <LocalDataNotice />}
 
       {ids.length === 0 ? (
         <EmptyState

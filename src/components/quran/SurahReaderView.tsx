@@ -37,7 +37,7 @@ import {
 import { Badge, Button, Card } from '@/components/ui/Primitives';
 import { AyahCard } from './AyahCard';
 import { ReaderSettingsSheet } from './ReaderSettingsSheet';
-import { t } from '@/stores/locale';
+import { t, locale } from '@/stores/locale';
 
 function parseSurahIdFromUrl(fallback: number): number {
   if (typeof window === 'undefined') return fallback;
@@ -450,13 +450,15 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
           <div>
             <div class="mb-2 flex flex-wrap items-center gap-2">
               <Badge variant="primary">{t('reader.surahNo', { n: surah.id })}</Badge>
-              <Badge>{surah.revelation}</Badge>
-              <Badge>{surah.ayahCount} ayat</Badge>
+              <Badge>{locale.value === 'en' ? surah.revelationEn : surah.revelation}</Badge>
+              <Badge>{surah.ayahCount} {t('common.verses')}</Badge>
             </div>
             <h1 class="text-2xl font-bold tracking-tight text-[var(--foreground)]">
               {surah.name}
             </h1>
-            <p class="mt-0.5 text-sm text-[var(--muted-foreground)]">{surah.meaning}</p>
+            <p class="mt-0.5 text-sm text-[var(--muted-foreground)]">
+              {locale.value === 'en' ? surah.englishMeaning : surah.meaning}
+            </p>
           </div>
           <p class="quran-text text-3xl text-[var(--primary)] sm:text-right" dir="rtl" lang="ar">
             {surah.arabicName}
@@ -496,6 +498,7 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
             size="sm"
             variant={saved ? 'secondary' : 'outline'}
             onClick={() => toggleSavedSurah(surah.id)}
+            aria-pressed={saved}
           >
             <Star class={`size-3.5 ${saved ? 'fill-current text-[var(--primary)]' : ''}`} />
             {saved ? t('reader.favouriteSurah') : t('reader.saveSurah')}
@@ -513,7 +516,7 @@ export function SurahReaderView({ surahId: initialSurahId }: { surahId: number }
 
           <Button size="sm" variant="outline" onClick={() => setSettingsOpen(true)}>
             <SlidersHorizontal class="size-3.5" />
-            Tampilan
+            {t('reader.displaySettings')}
           </Button>
         </div>
       </Card>

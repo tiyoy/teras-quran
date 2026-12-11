@@ -391,7 +391,7 @@ async function matchRoute(cache, pathname) {
   const clean = pathname.replace(/\/+$/, '') || '/';
   const candidates = clean === '/' ? ['/'] : [pathname, clean, `${clean}/`];
   for (const c of candidates) {
-    const hit = await cache.match(c, { ignoreSearch: true });
+    const hit = await cache.match(c, { ignoreSearch: true, ignoreVary: true });
     if (hit) return hit;
   }
   return null;
@@ -569,7 +569,7 @@ self.addEventListener('fetch', (event) => {
   if (url.hostname === 'cdn.islamic.network' || url.hostname === 'cdn.alquran.cloud') {
     event.respondWith(
       caches.open(AUDIO_CACHE).then(async (cache) => {
-        const hit = await cache.match(request);
+        const hit = await cache.match(request, { ignoreSearch: true, ignoreVary: true });
         if (hit) return hit;
         try {
           return await fetch(request);
@@ -592,7 +592,10 @@ self.addEventListener('fetch', (event) => {
   ) {
     event.respondWith(
       caches.open(SHELL_CACHE).then(async (cache) => {
-        const hit = await cache.match(request);
+        // Assets are precached by the service worker without an Origin header, while
+        // module-script requests send one (Vary: Origin). Astro retries add ?astro-retry.
+        // Ignore both so precached chunks remain usable on the first offline cold start.
+        const hit = await cache.match(request, { ignoreSearch: true, ignoreVary: true });
         if (hit) return hit;
         try {
           const res = await fetch(request);
@@ -638,21 +641,37 @@ self.addEventListener('fetch', (event) => {
           return dynamicTpl;
         }
 
-        // First-ever uncached visit: fetch from network and cache clean response
+        // First-ever uncached visit: fetch from network and cache clean response.
+        // Return real HTTP errors (404/500) while online instead of masking them with
+        // the app shell. The offline fallback is only used when the network fails.
         try {
-          const fresh = await fetchClean(request.url);
-          if (fresh) {
-            if (!isDynamicSurah && !isDynamicPage) {
-              cache.put(clean, fresh.clone()).catch(() => {});
+          const res = await fetch(request.url, { redirect: 'follow' });
+          if (res) {
+            if (!res.ok) return res;
+            let cacheable = res;
+            if (res.redirected) {
+              const buf = await res.arrayBuffer();
+              const headers = new Headers(res.headers);
+              headers.delete('content-encoding');
+              cacheable = new Response(buf, { status: 200, statusText: 'OK', headers });
             }
-            return fresh;
+            if (!isDynamicSurah && !isDynamicPage) {
+              cache.put(clean, cacheable.clone()).catch(() => {});
+            }
+            return cacheable;
           }
         } catch {
-          // Offline fallback below
+          // Network failed -> offline fallback below
         }
 
-        const fallback = (await matchRoute(cache, '/app')) || (await matchRoute(cache, '/'));
-        if (fallback) return fallback;
+        // Only known shell routes get the cached app shell offline. Unknown URLs
+        // must not silently render the dashboard at the wrong address.
+        const isKnownShell =
+          FALLBACK_SHELL_PAGES.includes(clean) || isDynamicSurah || isDynamicPage;
+        if (isKnownShell) {
+          const fallback = (await matchRoute(cache, '/app')) || (await matchRoute(cache, '/'));
+          if (fallback) return fallback;
+        }
 
         return new Response('Offline — buka aplikasi sekali saat terhubung internet untuk menyimpan data.', {
           status: 503,

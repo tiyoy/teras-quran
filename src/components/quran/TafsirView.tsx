@@ -157,8 +157,8 @@ export function TafsirView() {
               value={tab}
               onChange={(next) => setTab(next)}
               items={[
-                { id: 'short', label: 'Ringkas (Wajiz)' },
-                { id: 'long', label: 'Lengkap (Tahlili)' },
+                { id: 'short', label: t('tafsir.shortTab') },
+                { id: 'long', label: t('tafsir.longTab') },
               ]}
             />
 

@@ -113,9 +113,15 @@ export function SholawatView() {
       const next = { ...prev, [item.id]: nextCount };
       writeStorage(COUNTS_KEY, next);
       if (nextCount === item.recommendedCount) {
-        showToast(`Alhamdulillah, ${item.title} mencapai ${item.recommendedCount}×.`, {
-          variant: 'success',
-        });
+        showToast(
+          t('sholawat.sequenceDone', {
+            title: item.title,
+            count: item.recommendedCount,
+          }),
+          {
+            variant: 'success',
+          }
+        );
       }
       return next;
     });

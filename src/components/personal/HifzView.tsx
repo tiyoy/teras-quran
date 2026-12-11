@@ -23,20 +23,19 @@ import { getHifzStrength, type HifzItem, type HifzRating } from '@/lib/hifz/sm2'
 import { fetchQuranMeta, fetchSurahAyahs, type Ayah, type SurahMeta } from '@/lib/quran/api';
 import { playAyah } from '@/stores/audio-player';
 import { showToast } from '@/stores/toast';
-import { AuthGateSkeleton, LoginRequired, useAuthGate } from '@/components/auth/LoginRequired';
+import { AuthGateSkeleton, LocalDataNotice, useAuthGate } from '@/components/auth/LoginRequired';
 import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '@/components/ui/Primitives';
 import { t } from '@/stores/locale';
 import { Segmented } from '@/components/ui/motion';
 
 const STRENGTH_META = {
-  weak: { label: 'Lemah', variant: 'destructive' as const },
-  fair: { label: 'Cukup', variant: 'gold' as const },
-  strong: { label: 'Kuat', variant: 'success' as const },
+  weak: { labelKey: 'hifz.strengthWeak', variant: 'destructive' as const },
+  fair: { labelKey: 'hifz.strengthFair', variant: 'gold' as const },
+  strong: { labelKey: 'hifz.strengthStrong', variant: 'success' as const },
 };
 
 export function HifzView() {
   const gate = useAuthGate();
-  const loggedIn = gate === 'authenticated';
   const [tab, setTab] = useState<'today' | 'all' | 'progress'>('today');
   const [surahs, setSurahs] = useState<SurahMeta[]>([]);
   const [weakOnly, setWeakOnly] = useState(false);
@@ -53,9 +52,8 @@ export function HifzView() {
   const [revealed, setRevealed] = useState(false);
 
   useEffect(() => {
-    if (!loggedIn) return;
     fetchQuranMeta().then((m) => setSurahs(m.surahs)).catch(() => {});
-  }, [loggedIn]);
+  }, []);
 
   const surahMap = useMemo(() => new Map(surahs.map((s) => [s.id, s])), [surahs]);
   const activeReview = reviewQueue[reviewIdx] ?? null;
@@ -86,7 +84,14 @@ export function HifzView() {
     const updated = reviewHifzItem(activeReview.id, rating);
     const sName = surahMap.get(activeReview.surahId)?.name ?? t('common.surah', { number: activeReview.surahId });
     if (updated) {
-      showToast(`${sName} ${updated.fromAyah}–${updated.toAyah}: murajaah berikutnya ${updated.dueDate}.`);
+      showToast(
+        t('hifz.reviewNext', {
+          surah: sName,
+          from: updated.fromAyah,
+          to: updated.toAyah,
+          date: updated.dueDate,
+        })
+      );
     }
     if (reviewIdx + 1 < reviewQueue.length) {
       setReviewIdx((i) => i + 1);
@@ -100,24 +105,14 @@ export function HifzView() {
   const due = dueHifzItems.value;
   const totals = hifzTotals.value;
 
-  if (gate !== 'authenticated') {
+  if (gate === 'loading') {
     return (
       <div>
         <PageHeader
           title={t('page.hifz.title')}
           description={t('page.hifz.desc')}
-          actions={
-            <Button size="sm" variant="outline" href="/app/sambung-ayat">
-              <Repeat class="size-3.5" />
-              {t('hifz.practiceSambung')}
-            </Button>
-          }
         />
-        {gate === 'loading' ? (
-          <AuthGateSkeleton />
-        ) : (
-          <LoginRequired description={t('hifz.loginHint')} />
-        )}
+        <AuthGateSkeleton />
       </div>
     );
   }
@@ -140,6 +135,8 @@ export function HifzView() {
           </>
         }
       />
+
+      {gate === 'guest' && <LocalDataNotice />}
 
       {/* 3 Tabs */}
       <Segmented
@@ -207,14 +204,14 @@ export function HifzView() {
                           {sName} · {t('hifz.verse')} {it.fromAyah}
                           {it.toAyah > it.fromAyah ? `–${it.toAyah}` : ''}
                         </p>
-                        <Badge variant={st.variant}>{st.label}</Badge>
+                        <Badge variant={st.variant}>{t(st.labelKey)}</Badge>
                       </div>
                       <p class="mt-0.5 text-xs text-[var(--muted-foreground)] tabular-nums">
                         {t('hifz.itemMeta', { count: it.ayahCount, date: it.dueDate })}
                       </p>
                     </div>
                     <Button size="sm" variant="secondary" onClick={() => startReviewSession([it])}>
-                      Murajaah
+                      {t('hifz.review')}
                     </Button>
                   </Card>
                 );
@@ -258,10 +255,11 @@ export function HifzView() {
                           {sName} · {t('hifz.verse')} {it.fromAyah}
                           {it.toAyah > it.fromAyah ? `–${it.toAyah}` : ''}
                         </p>
-                        <Badge variant={st.variant}>{st.label}</Badge>
+                        <Badge variant={st.variant}>{t(st.labelKey)}</Badge>
                       </div>
                       <p class="mt-0.5 text-xs text-[var(--muted-foreground)] tabular-nums">
-                        {it.ayahCount} ayat · Murajaah berikutnya {it.dueDate} · Interval {it.interval} hari
+                        {t('hifz.itemMeta', { count: it.ayahCount, date: it.dueDate })} ·{' '}
+                        {t('hifz.intervalDays', { days: it.interval })}
                       </p>
                     </div>
                     <div class="flex items-center gap-1.5">

@@ -313,7 +313,7 @@ export function TasbihView() {
                 )}
               </span>
               <span class="mt-2 rounded-full bg-[var(--accent)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--accent-foreground)]">
-                Ketuk / Spasi
+                {t('tasbih.tapHint')}
               </span>
             </div>
           </button>

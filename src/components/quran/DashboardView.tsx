@@ -418,6 +418,11 @@ export function DashboardView() {
                 size="sm"
                 variant="outline"
                 onClick={() => toggleFavoriteAyah(dailyAyah.i, dailyAyah.surahId, dailyAyah.n)}
+                aria-label={
+                  isFavoriteAyah(dailyAyah.i) ? t('ayah.unfavorite') : t('ayah.favorite')
+                }
+                title={isFavoriteAyah(dailyAyah.i) ? t('ayah.unfavorite') : t('ayah.favorite')}
+                aria-pressed={isFavoriteAyah(dailyAyah.i)}
               >
                 <Heart
                   class={`size-3.5 ${

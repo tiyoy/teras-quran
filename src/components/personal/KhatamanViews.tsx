@@ -24,7 +24,7 @@ import {
 import { currentUid } from '@/stores/auth';
 import { fetchQuranMeta, type JuzRef } from '@/lib/quran/api';
 import { showToast } from '@/stores/toast';
-import { AuthGateSkeleton, LoginRequired, useAuthGate } from '@/components/auth/LoginRequired';
+import { AuthGateSkeleton, LocalDataNotice, useAuthGate } from '@/components/auth/LoginRequired';
 import { Badge, Button, Card, EmptyState, PageHeader } from '@/components/ui/Primitives';
 import { t } from '@/stores/locale';
 import { ProgressBar } from '@/components/ui/motion';
@@ -37,18 +37,14 @@ export function KhatamanListView() {
 
   const groups = myKhatamanGroups.value;
 
-  if (gate !== 'authenticated') {
+  if (gate === 'loading') {
     return (
       <div>
         <PageHeader
           title={t('page.khataman.title')}
           description={t('page.khataman.desc')}
         />
-        {gate === 'loading' ? (
-          <AuthGateSkeleton />
-        ) : (
-          <LoginRequired description={t('khataman.loginHint')} />
-        )}
+        <AuthGateSkeleton />
       </div>
     );
   }
@@ -74,6 +70,8 @@ export function KhatamanListView() {
         title={t('page.khataman.title')}
         description={t('page.khataman.desc')}
       />
+
+      {gate === 'guest' && <LocalDataNotice />}
 
       <Card class="p-5 sm:p-6">
         <form onSubmit={onCreate} class="space-y-3">
@@ -135,7 +133,6 @@ export function KhatamanListView() {
 /* ======================== GROUP KHATAMAN ======================== */
 export function KhatamanGroupView() {
   const gate = useAuthGate();
-  const loggedIn = gate === 'authenticated';
   const [groupId, setGroupId] = useState('');
   const [group, setGroup] = useState<KhatamanGroup | null>(null);
   const [juzRefs, setJuzRefs] = useState<JuzRef[]>([]);
@@ -144,10 +141,6 @@ export function KhatamanGroupView() {
   const actorUid = currentUid.value ?? 'local-user';
 
   useEffect(() => {
-    if (!loggedIn) {
-      setLoading(false);
-      return;
-    }
     const id = new URLSearchParams(window.location.search).get('id') || '';
     setGroupId(id);
     fetchQuranMeta().then((m) => setJuzRefs(m.juzs)).catch(() => {});
@@ -160,9 +153,9 @@ export function KhatamanGroupView() {
       setLoading(false);
     });
     return unsub;
-  }, [loggedIn]);
+  }, []);
 
-  if (gate !== 'authenticated') {
+  if (gate === 'loading') {
     return (
       <div>
         <a
@@ -173,11 +166,7 @@ export function KhatamanGroupView() {
           {t('khataman.backToList')}
         </a>
         <PageHeader title={t('page.khataman.title')} />
-        {gate === 'loading' ? (
-          <AuthGateSkeleton />
-        ) : (
-          <LoginRequired description={t('khataman.loginHint')} />
-        )}
+        <AuthGateSkeleton />
       </div>
     );
   }
@@ -216,17 +205,27 @@ export function KhatamanGroupView() {
 
   if (!group) {
     return (
-      <EmptyState
-        icon={<Users class="size-5" />}
-        title={t('khataman.notFound')}
-        description={t('khataman.notFoundDesc')}
-        action={
-          <Button href="/app/khataman" size="sm" variant="outline">
-            <ArrowLeft class="size-4" />
-            {t('khataman.backToKhataman')}
-          </Button>
-        }
-      />
+      <div>
+        <a
+          href="/app/khataman"
+          class="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--primary)] hover:underline no-underline"
+        >
+          <ArrowLeft class="size-3.5" />
+          {t('khataman.backToList')}
+        </a>
+        {gate === 'guest' && <LocalDataNotice />}
+        <EmptyState
+          icon={<Users class="size-5" />}
+          title={t('khataman.notFound')}
+          description={t('khataman.notFoundDesc')}
+          action={
+            <Button href="/app/khataman" size="sm" variant="outline">
+              <ArrowLeft class="size-4" />
+              {t('khataman.backToKhataman')}
+            </Button>
+          }
+        />
+      </div>
     );
   }
 
@@ -265,6 +264,8 @@ export function KhatamanGroupView() {
           </>
         }
       />
+
+      {gate === 'guest' && <LocalDataNotice />}
 
       <Card class="p-4">
         <ProgressBar class="h-2.5" value={pct} label={t('khataman.progressLabel')} />

@@ -118,7 +118,7 @@ export function TajwidView() {
     const now = Date.now();
     if (now - lastCopyToastRef.current > 2500) {
       lastCopyToastRef.current = now;
-      showToast('Menyalin teks dinonaktifkan selama latihan tajwid.');
+      showToast(t('tajwid.copyDisabled'));
     }
   }
 

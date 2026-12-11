@@ -31,7 +31,12 @@ service cloud.firestore {
         && request.resource.data.title is string
         && request.resource.data.title.size() >= 1
         && request.resource.data.title.size() <= 60;
-      allow update: if isSignedIn();
+      allow update: if isSignedIn()
+        // Group metadata is immutable after creation; members may only update
+        // their shared progress fields below.
+        && request.resource.data.createdBy == resource.data.createdBy
+        && request.resource.data.title == resource.data.title
+        && request.resource.data.createdAt == resource.data.createdAt;
       allow delete: if isSignedIn() && resource.data.createdBy == request.auth.uid;
 
       match /participants/{uid} {

@@ -281,7 +281,7 @@ export function AyahCard({
               class="inline-flex items-center gap-1 rounded-md border border-[var(--border)] bg-[var(--secondary)] px-2 py-0.5 text-[11px] font-medium text-[var(--secondary-foreground)] hover:border-[var(--primary)] cursor-pointer"
             >
               <NotebookPen class="size-3" />
-              Catatan
+              {t('ayah.note')}
             </button>
           )}
         </div>
@@ -306,6 +306,7 @@ export function AyahCard({
             onClick={() => toggleFavoriteAyah(ayah.i, ayah.surahId, ayah.n)}
             aria-label={fav ? t('ayah.unfavorite') : t('ayah.favorite')}
             title={fav ? t('ayah.unfavorite') : t('ayah.favorite')}
+            aria-pressed={fav}
             class={`inline-flex size-8 items-center justify-center rounded-lg transition-colors cursor-pointer ${
               fav
                 ? 'text-[var(--destructive)] bg-[var(--destructive-surface)]'

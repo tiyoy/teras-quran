@@ -18,6 +18,7 @@ export function ThemeToggle() {
       onClick={toggleTheme}
       aria-label={isDark ? t('theme.toLightAria') : t('theme.toDarkAria')}
       title={isDark ? t('theme.light') : t('theme.dark')}
+      aria-pressed={isDark}
       class="inline-flex size-9 items-center justify-center rounded-lg text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors cursor-pointer"
     >
       <Sun class="hidden size-[18px] dark:block" aria-hidden="true" />

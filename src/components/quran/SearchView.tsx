@@ -134,7 +134,7 @@ export function SearchView() {
             items={LANG_OPTIONS.map((opt) => ({ id: opt.id, label: opt.label }))}
           />
 
-          {!parsed.tooShort && !loadingIdx && (
+          {!parsed.tooShort && !loadingIdx && !directRef && (
             <span class="text-xs text-[var(--muted-foreground)] tabular-nums">
               {t('search.totalFound', { count: result.total })}
             </span>
@@ -150,8 +150,9 @@ export function SearchView() {
         >
           <span class="flex items-center gap-2.5">
             <BookOpen class="size-4 text-[var(--primary)]" />
-            Buka QS. {surahMap.get(directRef.surah)?.name ?? `Surah ${directRef.surah}`}{' '}
-            {directRef.surah}:{directRef.ayah}
+            {t('search.jumpTo', {
+              ref: `${surahMap.get(directRef.surah)?.name ?? `Surah ${directRef.surah}`} ${directRef.surah}:${directRef.ayah}`,
+            })}
           </span>
           <ArrowRight class="size-4 text-[var(--primary)]" />
         </a>
@@ -179,11 +180,13 @@ export function SearchView() {
           }
         />
       ) : result.hits.length === 0 ? (
-        <EmptyState
-          icon={<SearchX class="size-5" />}
-          title={t('search.noneFor', { query: query.trim() })}
-          description={t('search.emptyDesc')}
-        />
+        directRef ? null : (
+          <EmptyState
+            icon={<SearchX class="size-5" />}
+            title={t('search.noneFor', { query: query.trim() })}
+            description={t('search.emptyDesc')}
+          />
+        )
       ) : (
         <div class="space-y-3">
           {result.hits.map(({ row }) => {

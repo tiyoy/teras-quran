@@ -4,7 +4,7 @@ import { fetchQuranMeta, type SurahMeta } from '@/lib/quran/api';
 import { isSurahSaved, toggleSavedSurah } from '@/stores/library';
 import { Rosette } from '@/components/ui/Rosette';
 import { Button, EmptyState, PageHeader } from '@/components/ui/Primitives';
-import { t } from '@/stores/locale';
+import { t, locale } from '@/stores/locale';
 import { Segmented } from '@/components/ui/motion';
 
 export function SurahListView() {
@@ -31,6 +31,7 @@ export function SurahListView() {
         String(s.id) === q ||
         s.name.toLowerCase().includes(q) ||
         s.meaning.toLowerCase().includes(q) ||
+        s.englishMeaning.toLowerCase().includes(q) ||
         s.englishName.toLowerCase().includes(q)
       );
     });
@@ -124,7 +125,8 @@ export function SurahListView() {
                       {s.name}
                     </p>
                     <p class="truncate text-xs text-[var(--muted-foreground)]">
-                      {s.meaning} · {s.ayahCount} ayat
+                      {locale.value === 'en' ? s.englishMeaning : s.meaning} · {s.ayahCount}{' '}
+                      {t('common.verses')}
                     </p>
                   </div>
                   <span
