@@ -129,6 +129,8 @@ const endedCallbacks = new Set<(ayah: Ayah) => void>();
 const pausedOrStoppedCallbacks = new Set<(ayah: Ayah, reason: 'pause' | 'stop') => void>();
 let lastPauseNotifyKey = '';
 let lastPauseNotifyAt = 0;
+let mediaSessionBound = false;
+let lastPositionSyncAt = 0;
 
 export function onAyahAudioCompleted(cb: (ayah: Ayah) => void): () => void {
   endedCallbacks.add(cb);
@@ -164,20 +166,41 @@ function getAudio(): HTMLAudioElement | null {
   if (!audioEl) {
     audioEl = new Audio();
     audioEl.preload = 'auto';
-    audioEl.addEventListener('play', () => (isPlaying.value = true));
+    audioEl.setAttribute('playsinline', '');
+    audioEl.setAttribute('aria-hidden', 'true');
+    // Keep the element attached to the document so mobile browsers treat it as
+    // page media and keep it playing when the screen locks or the app is hidden.
+    audioEl.style.position = 'fixed';
+    audioEl.style.width = '1px';
+    audioEl.style.height = '1px';
+    audioEl.style.opacity = '0';
+    audioEl.style.pointerEvents = 'none';
+    audioEl.style.bottom = '0';
+    audioEl.style.left = '0';
+    document.body.appendChild(audioEl);
+    audioEl.addEventListener('play', () => {
+      isPlaying.value = true;
+      updateMediaSession();
+    });
     audioEl.addEventListener('pause', () => {
       isPlaying.value = false;
+      updateMediaSession();
       if (audioEl && !audioEl.ended && currentAyah.value) {
         notifyPausedOrStopped(currentAyah.value, 'pause');
       }
     });
     audioEl.addEventListener('waiting', () => (isBuffering.value = true));
-    audioEl.addEventListener('playing', () => (isBuffering.value = false));
+    audioEl.addEventListener('playing', () => {
+      isBuffering.value = false;
+      updateMediaSession();
+    });
     audioEl.addEventListener('timeupdate', () => {
       currentTime.value = audioEl?.currentTime ?? 0;
+      syncMediaPosition();
     });
     audioEl.addEventListener('loadedmetadata', () => {
       duration.value = audioEl?.duration || 0;
+      updateMediaSession();
     });
     audioEl.addEventListener('ended', handleEnded);
     audioEl.addEventListener('error', handleAudioError);
@@ -185,15 +208,105 @@ function getAudio(): HTMLAudioElement | null {
   return audioEl;
 }
 
+function mediaArtwork(): MediaImage[] {
+  if (typeof location === 'undefined') return [];
+  const url = (path: string) => new URL(path, location.origin).href;
+  return [
+    { src: url('/icons/icon-192.png'), sizes: '192x192', type: 'image/png' },
+    { src: url('/icons/icon-512.png'), sizes: '512x512', type: 'image/png' },
+    { src: url('/icons/icon-maskable-512.png'), sizes: '512x512', type: 'image/png' },
+  ];
+}
+
+function bindMediaSessionHandlers() {
+  if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+  if (mediaSessionBound) return;
+  mediaSessionBound = true;
+  const ms = navigator.mediaSession;
+  const setHandler = (action: MediaSessionAction, handler: MediaSessionActionHandler | null) => {
+    try {
+      ms.setActionHandler(action, handler);
+    } catch {
+      // Ignore unsupported actions
+    }
+  };
+  setHandler('play', () => {
+    const el = getAudio();
+    if (el) el.play().catch(() => {});
+  });
+  setHandler('pause', () => {
+    getAudio()?.pause();
+  });
+  setHandler('stop', () => stopAudio());
+  setHandler('previoustrack', () => playPrevAyah());
+  setHandler('nexttrack', () => playNextAyah());
+  setHandler('seekbackward', (details) => {
+    const el = getAudio();
+    if (!el) return;
+    const offset = details.seekOffset ?? 10;
+    el.currentTime = Math.max(0, el.currentTime - offset);
+    currentTime.value = el.currentTime;
+    syncMediaPosition();
+  });
+  setHandler('seekforward', (details) => {
+    const el = getAudio();
+    if (!el) return;
+    const offset = details.seekOffset ?? 10;
+    const max = Number.isFinite(el.duration) ? el.duration : el.currentTime + offset;
+    el.currentTime = Math.min(max, el.currentTime + offset);
+    currentTime.value = el.currentTime;
+    syncMediaPosition();
+  });
+  setHandler('seekto', (details) => {
+    const el = getAudio();
+    if (!el || details.seekTime == null) return;
+    const target = Math.max(0, details.seekTime);
+    if ('fastSeek' in el && typeof el.fastSeek === 'function') {
+      el.fastSeek(target);
+    } else {
+      el.currentTime = target;
+    }
+    currentTime.value = el.currentTime;
+    syncMediaPosition();
+  });
+}
+
+function syncMediaPosition() {
+  if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
+  const el = audioEl;
+  if (!el || !currentAyah.value) return;
+  const dur = el.duration;
+  if (!Number.isFinite(dur) || dur <= 0) return;
+  const now = Date.now();
+  if (now - lastPositionSyncAt < 900) return;
+  lastPositionSyncAt = now;
+  try {
+    navigator.mediaSession.setPositionState?.({
+      duration: dur,
+      playbackRate: el.playbackRate || 1,
+      position: Math.min(dur, Math.max(0, el.currentTime)),
+    });
+  } catch {
+    // Ignore position sync errors on browsers without full support
+  }
+}
+
 function updateMediaSession() {
   if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
   const cur = currentAyah.value;
   if (!cur) {
-    navigator.mediaSession.metadata = null;
-    navigator.mediaSession.playbackState = 'none';
+    try {
+      navigator.mediaSession.metadata = null;
+      navigator.mediaSession.playbackState = 'none';
+      navigator.mediaSession.setPositionState?.();
+    } catch {
+      // Ignore MediaSession errors on older browsers
+    }
     return;
   }
+  bindMediaSessionHandlers();
   const reciter = getReciter(audioPrefs.value.reciter);
+  lastPositionSyncAt = 0;
   try {
     navigator.mediaSession.metadata = new MediaMetadata({
       title: t('audio.mediaTitle', {
@@ -202,15 +315,13 @@ function updateMediaSession() {
       }),
       artist: reciter.name,
       album: t('audio.album'),
+      artwork: mediaArtwork(),
     });
     navigator.mediaSession.playbackState = isPlaying.value ? 'playing' : 'paused';
-    navigator.mediaSession.setActionHandler('play', () => togglePlay());
-    navigator.mediaSession.setActionHandler('pause', () => togglePlay());
-    navigator.mediaSession.setActionHandler('previoustrack', () => playPrevAyah());
-    navigator.mediaSession.setActionHandler('nexttrack', () => playNextAyah());
   } catch {
     // Ignore MediaSession errors on older browsers
   }
+  syncMediaPosition();
 }
 
 function handleAudioError() {
@@ -226,6 +337,7 @@ function handleAudioError() {
   }
   isBuffering.value = false;
   isPlaying.value = false;
+  updateMediaSession();
   const offline = typeof navigator !== 'undefined' && !navigator.onLine;
   showToast(
     offline
@@ -320,6 +432,27 @@ function scheduleRun(fn: () => void, delayMs: number) {
   }
 }
 
+function playWithRecovery(el: HTMLAudioElement) {
+  el.play()
+    .then(() => {
+      isBuffering.value = false;
+      updateMediaSession();
+    })
+    .catch(() => {
+      isBuffering.value = false;
+      // Browsers (notably iOS) can reject programmatic play() while the page is
+      // in the background between ayahs. Retry when the page becomes visible.
+      if (typeof document === 'undefined' || document.visibilityState !== 'hidden') return;
+      const retry = () => {
+        document.removeEventListener('visibilitychange', retry);
+        if (document.visibilityState === 'visible' && el.paused && currentAyah.value) {
+          el.play().catch(() => {});
+        }
+      };
+      document.addEventListener('visibilitychange', retry);
+    });
+}
+
 function loadAndPlay(ayah: Ayah) {
   clearGapTimer();
   const el = getAudio();
@@ -329,6 +462,7 @@ function loadAndPlay(ayah: Ayah) {
   playsInAyah.value = 0;
   currentTime.value = 0;
   duration.value = 0;
+  lastPositionSyncAt = 0;
 
   const dlKey = `${audioPrefs.value.reciter}:${ayah.surahId}`;
   const mode = downloadedSurahs.value[dlKey] ? 'download' : 'stream';
@@ -338,14 +472,8 @@ function loadAndPlay(ayah: Ayah) {
   el.src = fallbackUrls[0];
   el.playbackRate = audioPrefs.value.rate;
   isBuffering.value = true;
-  el.play()
-    .then(() => {
-      isBuffering.value = false;
-      updateMediaSession();
-    })
-    .catch(() => {
-      isBuffering.value = false;
-    });
+  updateMediaSession();
+  playWithRecovery(el);
 }
 
 export function playAyah(ayah: Ayah, queue: Ayah[] = [ayah], surahName = ''): void {
