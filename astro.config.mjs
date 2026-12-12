@@ -19,7 +19,7 @@ const privateSitemapPaths = [
 ];
 
 export default defineConfig({
-  site: 'https://terasquran.web.app',
+  site: 'https://teras-quran.vercel.app',
   output: 'static',
   integrations: [
     preact({ compat: false }),

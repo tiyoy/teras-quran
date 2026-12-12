@@ -148,7 +148,7 @@ const html = `<!doctype html>
     <div class="right">
       <div class="logo"><img src="${icon}" alt="" /></div>
     </div>
-    <div class="url">terasquran.web.app</div>
+    <div class="url">teras-quran.vercel.app</div>
   </div>
 </body>
 </html>`;

@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://terasquran.web.app/sitemap-index.xml
+Sitemap: https://teras-quran.vercel.app/sitemap-index.xml
