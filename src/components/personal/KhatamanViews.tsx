@@ -230,6 +230,7 @@ export function KhatamanGroupView() {
   }
 
   const pct = Math.round((group.doneCount / 30) * 100);
+  const canStartNewRound = group.createdBy === (currentUid.value ?? 'local-user');
 
   return (
     <div class="space-y-5">
@@ -277,10 +278,16 @@ export function KhatamanGroupView() {
                 {t('khataman.completeDesc')}
               </p>
             </div>
-            <Button size="sm" onClick={() => act(() => startNextKhatamanRound(groupId))}>
-              <RefreshCw class="size-3.5" />
-              {t('khataman.startNewRound')}
-            </Button>
+            {canStartNewRound ? (
+              <Button size="sm" onClick={() => act(() => startNextKhatamanRound(groupId))}>
+                <RefreshCw class="size-3.5" />
+                {t('khataman.startNewRound')}
+              </Button>
+            ) : (
+              <p class="text-xs font-medium text-[var(--accent-foreground)]/80">
+                {t('khataman.waitCreator')}
+              </p>
+            )}
           </div>
         )}
       </Card>

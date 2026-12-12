@@ -6,10 +6,15 @@ import {
   deleteDoc,
   doc,
   getDoc,
+  getDocs,
   onSnapshot,
+  query,
   runTransaction,
   setDoc,
-} from '@/lib/firebase/firestore';
+  updateDoc,
+  where,
+  type Firestore,
+} from 'firebase/firestore';
 import { authUser, currentUid, userProfile } from './auth';
 import { showToast } from './toast';
 import { t } from './locale';
@@ -31,6 +36,20 @@ export interface KhatamanGroup {
   slots: Record<string, KhatamanSlot>;
 }
 
+interface CloudGroupDoc {
+  title: string;
+  createdBy: string;
+  createdAt: number;
+  round: number;
+  slots?: Record<string, KhatamanSlot>;
+}
+
+interface CloudSlotDoc extends KhatamanSlot {
+  juz: number;
+  juzKey: string;
+  round: number;
+}
+
 const LOCAL_KEY = 'tq:guest:khatamanGroups';
 export const myKhatamanGroups = signal<KhatamanGroup[]>(
   readStorage<KhatamanGroup[]>(LOCAL_KEY, [])
@@ -46,6 +65,81 @@ function getActor(): { uid: string; name: string } {
 function saveLocalGroups(groups: KhatamanGroup[]) {
   myKhatamanGroups.value = groups;
   writeStorage(LOCAL_KEY, groups);
+}
+
+function withDerivedCount(g: KhatamanGroup): KhatamanGroup {
+  const doneCount = Object.values(g.slots ?? {}).filter((s) => s.doneAt !== null).length;
+  return doneCount === g.doneCount ? g : { ...g, doneCount };
+}
+
+function mergeCloudGroup(
+  groupId: string,
+  data: CloudGroupDoc,
+  slotDocs: CloudSlotDoc[]
+): KhatamanGroup {
+  const merged: Record<string, KhatamanSlot> = {
+    ...(data.round === 1 ? (data.slots ?? {}) : {}),
+  };
+  for (const slot of slotDocs) {
+    const key = String(slot.juz);
+    if (slot.uid === null && slot.doneAt === null) {
+      delete merged[key];
+    } else {
+      merged[key] = {
+        uid: slot.uid,
+        name: slot.name,
+        claimedAt: slot.claimedAt,
+        doneAt: slot.doneAt,
+      };
+    }
+  }
+  const doneCount = Object.values(merged).filter((s) => s.doneAt !== null).length;
+  return {
+    id: groupId,
+    title: data.title,
+    createdBy: data.createdBy,
+    createdAt: data.createdAt,
+    round: data.round,
+    doneCount,
+    slots: merged,
+  };
+}
+
+function slotDocRef(db: Firestore, groupId: string, round: number, juz: number) {
+  return doc(db, 'khataman', groupId, 'slots', `${round}_${juz}`);
+}
+
+function slotDocData(
+  actorUid: string | null,
+  name: string | null,
+  juz: number,
+  round: number,
+  claimedAt: number,
+  doneAt: number | null
+) {
+  return {
+    uid: actorUid,
+    name,
+    juz,
+    juzKey: String(juz),
+    round,
+    claimedAt,
+    doneAt,
+  };
+}
+
+async function loadCloudGroup(db: Firestore, groupId: string): Promise<KhatamanGroup | null> {
+  const snap = await getDoc(doc(db, 'khataman', groupId));
+  if (!snap.exists()) return null;
+  const data = snap.data() as CloudGroupDoc;
+  const slotSnap = await getDocs(
+    query(collection(db, 'khataman', groupId, 'slots'), where('round', '==', data.round))
+  );
+  return mergeCloudGroup(
+    groupId,
+    data,
+    slotSnap.docs.map((d) => d.data() as CloudSlotDoc)
+  );
 }
 
 export async function createKhatamanGroup(rawTitle: string): Promise<KhatamanGroup | null> {
@@ -65,7 +159,13 @@ export async function createKhatamanGroup(rawTitle: string): Promise<KhatamanGro
 
   const db = getFirebaseDb();
   if (db && currentUid.value) {
-    await setDoc(doc(db, 'khataman', id), group);
+    await setDoc(doc(db, 'khataman', id), {
+      title,
+      createdBy: actor.uid,
+      createdAt: group.createdAt,
+      round: 1,
+      slots: {},
+    });
     await setDoc(doc(db, 'khataman', id, 'participants', actor.uid), {
       uid: actor.uid,
       name: actor.name,
@@ -78,19 +178,18 @@ export async function createKhatamanGroup(rawTitle: string): Promise<KhatamanGro
   }
 
   saveLocalGroups([group, ...myKhatamanGroups.value.filter((g) => g.id !== id)]);
-    showToast(t('toast.khatamanCreated'), { variant: 'success' });
+  showToast(t('toast.khatamanCreated'), { variant: 'success' });
   return group;
 }
 
 export async function loadKhatamanGroup(groupId: string): Promise<KhatamanGroup | null> {
   const db = getFirebaseDb();
   if (db && currentUid.value) {
-    const snap = await getDoc(doc(db, 'khataman', groupId));
-    if (snap.exists()) {
-      return { ...(snap.data() as Omit<KhatamanGroup, 'id'>), id: snap.id };
-    }
+    const cloud = await loadCloudGroup(db, groupId);
+    if (cloud) return cloud;
   }
-  return myKhatamanGroups.value.find((g) => g.id === groupId) ?? null;
+  const local = myKhatamanGroups.value.find((g) => g.id === groupId) ?? null;
+  return local ? withDerivedCount(local) : null;
 }
 
 export function subscribeKhatamanGroup(
@@ -99,58 +198,91 @@ export function subscribeKhatamanGroup(
 ): () => void {
   const db = getFirebaseDb();
   if (db && currentUid.value) {
-    return onSnapshot(
+    let unsubSlots = () => {};
+    const unsubGroup = onSnapshot(
       doc(db, 'khataman', groupId),
       (snap) => {
-        cb(snap.exists() ? { ...(snap.data() as Omit<KhatamanGroup, 'id'>), id: snap.id } : null);
+        unsubSlots();
+        unsubSlots = () => {};
+        if (!snap.exists()) {
+          cb(null);
+          return;
+        }
+        const data = snap.data() as CloudGroupDoc;
+        unsubSlots = onSnapshot(
+          query(
+            collection(db, 'khataman', groupId, 'slots'),
+            where('round', '==', data.round)
+          ),
+          (slotSnap) => {
+            cb(
+              mergeCloudGroup(
+                groupId,
+                data,
+                slotSnap.docs.map((d) => d.data() as CloudSlotDoc)
+              )
+            );
+          },
+          () => cb(null)
+        );
       },
       () => cb(myKhatamanGroups.value.find((g) => g.id === groupId) ?? null)
     );
+    return () => {
+      unsubSlots();
+      unsubGroup();
+    };
   }
-  cb(myKhatamanGroups.value.find((g) => g.id === groupId) ?? null);
-  return () => { };
+  const local = myKhatamanGroups.value.find((g) => g.id === groupId) ?? null;
+  cb(local ? withDerivedCount(local) : null);
+  return () => {};
 }
 
-async function mutateGroup(
+function mutateLocalGroup(
   groupId: string,
   updater: (g: KhatamanGroup) => KhatamanGroup
-): Promise<KhatamanGroup | null> {
-  const db = getFirebaseDb();
-  if (db && currentUid.value) {
-    let result: KhatamanGroup | null = null;
-    await runTransaction(db, async (tx) => {
-      const ref = doc(db, 'khataman', groupId);
-      const snap = await tx.get(ref);
-      if (!snap.exists()) throw new Error('not-found');
-      const current = { ...(snap.data() as Omit<KhatamanGroup, 'id'>), id: snap.id };
-      result = updater(current);
-      tx.update(ref, {
-        slots: result.slots,
-        doneCount: result.doneCount,
-        round: result.round,
-      });
-    });
-    if (result) {
-      saveLocalGroups(
-        myKhatamanGroups.value.some((g) => g.id === groupId)
-          ? myKhatamanGroups.value.map((g) => (g.id === groupId ? result! : g))
-          : [result, ...myKhatamanGroups.value]
-      );
-    }
-    return result;
-  }
-
+): KhatamanGroup | null {
   const found = myKhatamanGroups.value.find((g) => g.id === groupId);
   if (!found) return null;
-  const updated = updater(found);
+  const updated = withDerivedCount(updater(found));
   saveLocalGroups(myKhatamanGroups.value.map((g) => (g.id === groupId ? updated : g)));
   return updated;
 }
 
-export async function claimKhatamanJuz(groupId: string, juz: number, customName?: string): Promise<KhatamanGroup | null> {
+export async function claimKhatamanJuz(
+  groupId: string,
+  juz: number,
+  customName?: string
+): Promise<KhatamanGroup | null> {
   const actor = getActor();
   const displayName = (customName?.trim() || actor.name).slice(0, 60);
-  return mutateGroup(groupId, (g) => {
+  const db = getFirebaseDb();
+
+  if (db && currentUid.value) {
+    await runTransaction(db, async (tx) => {
+      const groupRef = doc(db, 'khataman', groupId);
+      const groupSnap = await tx.get(groupRef);
+      if (!groupSnap.exists()) throw new Error('not-found');
+      const data = groupSnap.data() as CloudGroupDoc;
+      const ref = slotDocRef(db, groupId, data.round, juz);
+      const slotSnap = await tx.get(ref);
+      const tombstone =
+        slotSnap.exists() &&
+        (slotSnap.data() as CloudSlotDoc).uid === null &&
+        (slotSnap.data() as CloudSlotDoc).doneAt === null;
+      if (slotSnap.exists() && !tombstone) throw new Error('taken');
+      if (data.round === 1 && data.slots?.[String(juz)] && !tombstone) {
+        throw new Error('taken');
+      }
+      tx.set(
+        ref,
+        slotDocData(actor.uid, displayName, juz, data.round, Date.now(), null)
+      );
+    });
+    return loadCloudGroup(db, groupId);
+  }
+
+  return mutateLocalGroup(groupId, (g) => {
     const key = String(juz);
     if (g.slots[key]) throw new Error('taken');
     return {
@@ -163,9 +295,47 @@ export async function claimKhatamanJuz(groupId: string, juz: number, customName?
   });
 }
 
-export async function toggleKhatamanJuzDone(groupId: string, juz: number, done: boolean): Promise<KhatamanGroup | null> {
+export async function toggleKhatamanJuzDone(
+  groupId: string,
+  juz: number,
+  done: boolean
+): Promise<KhatamanGroup | null> {
   const actor = getActor();
-  return mutateGroup(groupId, (g) => {
+  const db = getFirebaseDb();
+
+  if (db && currentUid.value) {
+    await runTransaction(db, async (tx) => {
+      const groupRef = doc(db, 'khataman', groupId);
+      const groupSnap = await tx.get(groupRef);
+      if (!groupSnap.exists()) throw new Error('not-found');
+      const data = groupSnap.data() as CloudGroupDoc;
+      const ref = slotDocRef(db, groupId, data.round, juz);
+      const slotSnap = await tx.get(ref);
+      let slot: KhatamanSlot | null = null;
+      if (slotSnap.exists()) {
+        slot = slotSnap.data() as KhatamanSlot;
+      } else if (data.round === 1 && data.slots?.[String(juz)]) {
+        slot = data.slots[String(juz)];
+      }
+      if (!slot || slot.uid !== actor.uid) throw new Error('not-yours');
+      const wasDone = slot.doneAt !== null;
+      if (wasDone === done) return;
+      tx.set(
+        ref,
+        slotDocData(
+          actor.uid,
+          slot.name,
+          juz,
+          data.round,
+          slot.claimedAt,
+          done ? Date.now() : null
+        )
+      );
+    });
+    return loadCloudGroup(db, groupId);
+  }
+
+  return mutateLocalGroup(groupId, (g) => {
     const key = String(juz);
     const slot = g.slots[key];
     if (!slot || slot.uid !== actor.uid) throw new Error('not-yours');
@@ -179,9 +349,42 @@ export async function toggleKhatamanJuzDone(groupId: string, juz: number, done: 
   });
 }
 
-export async function releaseKhatamanJuz(groupId: string, juz: number): Promise<KhatamanGroup | null> {
+export async function releaseKhatamanJuz(
+  groupId: string,
+  juz: number
+): Promise<KhatamanGroup | null> {
   const actor = getActor();
-  return mutateGroup(groupId, (g) => {
+  const db = getFirebaseDb();
+
+  if (db && currentUid.value) {
+    await runTransaction(db, async (tx) => {
+      const groupRef = doc(db, 'khataman', groupId);
+      const groupSnap = await tx.get(groupRef);
+      if (!groupSnap.exists()) throw new Error('not-found');
+      const data = groupSnap.data() as CloudGroupDoc;
+      const ref = slotDocRef(db, groupId, data.round, juz);
+      const slotSnap = await tx.get(ref);
+      if (slotSnap.exists()) {
+        const slot = slotSnap.data() as KhatamanSlot;
+        if (slot.uid !== actor.uid || slot.doneAt !== null) return;
+        tx.delete(ref);
+        return;
+      }
+      if (data.round === 1) {
+        const legacy = data.slots?.[String(juz)];
+        if (legacy && legacy.uid === actor.uid && legacy.doneAt === null) {
+          // Tombstone hides the legacy slot without editing the group document.
+          tx.set(
+            ref,
+            slotDocData(null, null, juz, 1, legacy.claimedAt, null)
+          );
+        }
+      }
+    });
+    return loadCloudGroup(db, groupId);
+  }
+
+  return mutateLocalGroup(groupId, (g) => {
     const key = String(juz);
     const slot = g.slots[key];
     if (!slot || slot.uid !== actor.uid || slot.doneAt !== null) return g;
@@ -190,8 +393,21 @@ export async function releaseKhatamanJuz(groupId: string, juz: number): Promise<
   });
 }
 
-export async function startNextKhatamanRound(groupId: string): Promise<KhatamanGroup | null> {
-  return mutateGroup(groupId, (g) => ({
+export async function startNextKhatamanRound(
+  groupId: string
+): Promise<KhatamanGroup | null> {
+  const db = getFirebaseDb();
+
+  if (db && currentUid.value) {
+    const group = await loadCloudGroup(db, groupId);
+    if (!group) return null;
+    if (group.createdBy !== currentUid.value) throw new Error('not-creator');
+    // Round-scoped slot IDs keep the old round intact; new slots start empty.
+    await updateDoc(doc(db, 'khataman', groupId), { round: group.round + 1 });
+    return loadCloudGroup(db, groupId);
+  }
+
+  return mutateLocalGroup(groupId, (g) => ({
     ...g,
     round: g.round + 1,
     slots: {},
@@ -201,25 +417,51 @@ export async function startNextKhatamanRound(groupId: string): Promise<KhatamanG
 
 export async function leaveKhatamanGroup(groupId: string): Promise<void> {
   const actor = getActor();
-  await mutateGroup(groupId, (g) => {
-    const nextSlots: Record<string, KhatamanSlot> = {};
-    for (const [k, slot] of Object.entries(g.slots)) {
-      if (slot.uid === actor.uid) {
-        if (slot.doneAt !== null) {
-          nextSlots[k] = { ...slot, uid: null, name: null };
+  const db = getFirebaseDb();
+
+  if (db && currentUid.value) {
+    const group = await loadCloudGroup(db, groupId);
+    if (group) {
+      for (const [key, slot] of Object.entries(group.slots)) {
+        if (slot.uid !== actor.uid) continue;
+        const juz = Number(key);
+        const ref = slotDocRef(db, groupId, group.round, juz);
+        if (slot.doneAt === null) {
+          const existing = await getDoc(ref);
+          if (existing.exists()) {
+            await deleteDoc(ref);
+          } else {
+            await setDoc(
+              ref,
+              slotDocData(null, null, juz, group.round, slot.claimedAt, null)
+            );
+          }
+        } else {
+          await setDoc(
+            ref,
+            slotDocData(null, null, juz, group.round, slot.claimedAt, slot.doneAt)
+          );
         }
-      } else {
-        nextSlots[k] = slot;
       }
     }
-    return { ...g, slots: nextSlots };
-  }).catch(() => { });
-
-  const db = getFirebaseDb();
-  if (db && currentUid.value) {
-    await deleteDoc(doc(db, 'khataman', groupId, 'participants', actor.uid)).catch(() => { });
-    await deleteDoc(doc(db, 'users', actor.uid, 'khataman_groups', groupId)).catch(() => { });
+    await deleteDoc(doc(db, 'khataman', groupId, 'participants', actor.uid)).catch(() => {});
+    await deleteDoc(doc(db, 'users', actor.uid, 'khataman_groups', groupId)).catch(() => {});
+  } else {
+    mutateLocalGroup(groupId, (g) => {
+      const nextSlots: Record<string, KhatamanSlot> = {};
+      for (const [k, slot] of Object.entries(g.slots)) {
+        if (slot.uid === actor.uid) {
+          if (slot.doneAt !== null) {
+            nextSlots[k] = { ...slot, uid: null, name: null };
+          }
+        } else {
+          nextSlots[k] = slot;
+        }
+      }
+      return { ...g, slots: nextSlots };
+    });
   }
+
   saveLocalGroups(myKhatamanGroups.value.filter((g) => g.id !== groupId));
   showToast(t('toast.khatamanLeft'));
 }
@@ -231,7 +473,7 @@ export function clearLocalKhataman(): void {
 
 export function bindKhatamanListSync(uid: string | null): () => void {
   const db = getFirebaseDb();
-  if (!db || !uid) return () => { };
+  if (!db || !uid) return () => {};
   return onSnapshot(
     collection(db, 'users', uid, 'khataman_groups'),
     async (snap) => {
@@ -242,6 +484,6 @@ export function bindKhatamanListSync(uid: string | null): () => void {
       }
       if (loaded.length) saveLocalGroups(loaded);
     },
-    () => { }
+    () => {}
   );
 }

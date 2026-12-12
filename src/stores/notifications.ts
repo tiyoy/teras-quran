@@ -1,7 +1,12 @@
 import { computed, signal } from '@preact/signals';
 import { readStorage, removeStorage, writeStorage } from '@/lib/storage';
-import { getFirebaseDb } from '@/lib/firebase/client';
-import { collection, doc, onSnapshot, query, setDoc, where, writeBatch } from '@/lib/firebase/firestore';
+import {
+  deleteNotifications,
+  listenUserNotifications,
+  setNotificationRead,
+  setNotificationsRead,
+  writeNotification,
+} from '@/lib/firebase/notifications';
 import { currentUid } from './auth';
 import { t } from './locale';
 
@@ -48,30 +53,19 @@ export function addLocalNotification(
   };
   notifications.value = [item, ...notifications.value].slice(0, 50);
   writeStorage(KEY, notifications.value);
-  const db = getFirebaseDb();
-  if (db && currentUid.value) {
-    setDoc(doc(db, 'notifications', item.id), item).catch(() => {});
-  }
+  if (currentUid.value) writeNotification(currentUid.value, item);
 }
 
 export function markNotificationRead(id: string): void {
   notifications.value = notifications.value.map((n) => (n.id === id ? { ...n, read: true } : n));
   writeStorage(KEY, notifications.value);
-  const db = getFirebaseDb();
-  if (db && currentUid.value) {
-    setDoc(doc(db, 'notifications', id), { read: true }, { merge: true }).catch(() => {});
-  }
+  if (currentUid.value) setNotificationRead(id);
 }
 
 export function markAllNotificationsRead(): void {
   notifications.value = notifications.value.map((n) => ({ ...n, read: true }));
   writeStorage(KEY, notifications.value);
-  const db = getFirebaseDb();
-  if (db && currentUid.value) {
-    for (const n of notifications.value) {
-      setDoc(doc(db, 'notifications', n.id), { read: true }, { merge: true }).catch(() => {});
-    }
-  }
+  if (currentUid.value) setNotificationsRead(notifications.value.map((n) => n.id));
 }
 
 export function clearLocalNotifications(): void {
@@ -84,32 +78,16 @@ export function clearReadNotifications(): void {
   if (!removed.length) return;
   notifications.value = notifications.value.filter((n) => !n.read);
   writeStorage(KEY, notifications.value);
-  const db = getFirebaseDb();
-  if (db && currentUid.value) {
-    const batch = writeBatch(db);
-    for (const n of removed) {
-      batch.delete(doc(db, 'notifications', n.id));
-    }
-    batch.commit().catch(() => {});
-  }
+  if (currentUid.value) deleteNotifications(removed.map((n) => n.id));
 }
 
 export function bindNotificationsSync(uid: string | null): () => void {
-  const db = getFirebaseDb();
-  if (!db || !uid) return () => {};
-  const q = query(collection(db, 'notifications'), where('userId', '==', uid));
-  return onSnapshot(
-    q,
-    (snap) => {
-      const sorted = snap.docs
-        .map((d) => ({ ...(d.data() as AppNotification), id: d.id }))
-        .sort((a, b) => b.timestamp - a.timestamp);
-      const next = snap.docs.length
-        ? sorted
-        : notifications.value.filter((n) => !n.userId);
-      notifications.value = next;
-      writeStorage(KEY, next);
-    },
-    () => {}
-  );
+  if (!uid) return () => {};
+  return listenUserNotifications<AppNotification>(uid, (items) => {
+    const next = items.length
+      ? items.sort((a, b) => b.timestamp - a.timestamp)
+      : notifications.value.filter((n) => !n.userId);
+    notifications.value = next;
+    writeStorage(KEY, next);
+  });
 }

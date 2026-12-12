@@ -36,6 +36,10 @@ npm run dev
 - `npm run preview` — Meninjau hasil build produksi
 - `npm run check` — Pemeriksaan tipe TypeScript & Astro
 - `npm test` — Menjalankan seluruh unit test Vitest
+- `npm run test:e2e` — Build lalu menjalankan suite Playwright E2E (guest, i18n, offline, a11y, budget JS)
+- `npm run test:e2e:install` — Memasang browser Chromium untuk Playwright
+- `npm run test:rules` — Menguji Firestore rules per-slot Khataman dengan emulator
+- `npm run gen:og` — Membuat ulang `public/og-cover.png` (1200×630)
 - `npm run fetch:quran` — Memperbarui dataset statis `/public/quran/v1/` dari eQuran.id + AlQuran.cloud
 
 ## Konfigurasi Firebase
@@ -44,6 +48,13 @@ npm run dev
 2. Aktifkan **Authentication** (Provider: Google dan Email/Password).
 3. Aktifkan **Cloud Firestore** lalu terapkan aturan keamanan dari [`firestore.rules`](./firestore.rules).
 4. Salin `.env.example` menjadi `.env` dan isi seluruh nilai `PUBLIC_FIREBASE_*`.
+
+## Verifikasi Offline
+
+1. Deploy lalu pastikan `/sw.js` dan `/sw-manifest.json` merespons 200.
+2. Chrome desktop: buka `/app`, tunggu precache Quran selesai, lalu DevTools → Network → **Offline**. Reload `/app` dan `/app/baca/36`; keduanya harus tetap ter-hydrate.
+3. iOS Safari: buka situs online sekali, tambahkan ke Home Screen, buka satu surah, aktifkan Airplane Mode, lalu buka kembali dari Home Screen.
+4. Cek header aset di hosting. SW sudah memakai `ignoreSearch`/`ignoreVary`, tetapi `Vary: Origin` yang tidak lazim tetap perlu diverifikasi pada domain produksi.
 
 ## Pedoman Proyek
 

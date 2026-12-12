@@ -12,6 +12,7 @@ import {
 } from '@/lib/firebase/auth';
 import { t } from '@/stores/locale';
 import { authUser, initAuthListener } from '@/stores/auth';
+import { writeStorage } from '@/lib/storage';
 import { Button, Card } from '@/components/ui/Primitives';
 
 function FirebaseNotice() {
@@ -113,6 +114,7 @@ export function LoginForm() {
     setBusy(true);
     try {
       await loginWithEmail(email, password);
+      writeStorage('tq:auth:hasSession', true);
       window.location.href = getSafeRedirect();
     } catch (err) {
       setError(mapAuthError(err));
@@ -126,6 +128,7 @@ export function LoginForm() {
     setBusy(true);
     try {
       await loginWithGoogle();
+      writeStorage('tq:auth:hasSession', true);
       window.location.href = getSafeRedirect();
     } catch (err) {
       setError(mapAuthError(err));
@@ -256,6 +259,7 @@ export function RegisterForm() {
     setBusy(true);
     try {
       await registerWithEmail(name, email, password);
+      writeStorage('tq:auth:hasSession', true);
       window.location.href = '/auth/verifikasi';
     } catch (err) {
       setError(mapAuthError(err));
@@ -269,6 +273,7 @@ export function RegisterForm() {
     setBusy(true);
     try {
       await loginWithGoogle();
+      writeStorage('tq:auth:hasSession', true);
       window.location.href = getSafeRedirect();
     } catch (err) {
       setError(mapAuthError(err));

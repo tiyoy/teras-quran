@@ -10,3 +10,8 @@ screenshot.zip
 .DS_Store
 Thumbs.db
 PRD.md
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+.firebase/

@@ -25,7 +25,7 @@ import {
 } from '@/lib/quran/api';
 import { addDaysToDateKey, formatDateKey, getSurahAyahCount } from '@/lib/quran/meta';
 import { formatPrayerClock, getNextPrayer, type PrayerName } from '@/lib/worship/prayer-times';
-import { authUser, initAuthListener, userProfile } from '@/stores/auth';
+import { authUser, userProfile } from '@/stores/auth';
 import { favorites, isFavoriteAyah, lastRead, notes, savedSurahs, toggleFavoriteAyah } from '@/stores/library';
 import { currentStreak, longestStreak, readingDays, todayLog, todayTargetAyahs } from '@/stores/progress';
 import { dueHifzItems, hifzTotals } from '@/stores/hifz';
@@ -85,7 +85,6 @@ export function DashboardView() {
 
   useEffect(() => {
     setMounted(true);
-    initAuthListener();
     const timer = setInterval(() => setNow(new Date()), 30_000);
     fetchQuranMeta().then((m) => setSurahs(m.surahs)).catch(() => {});
     const dailyId = getDailyAyahGlobalId();

@@ -23,21 +23,134 @@ service cloud.firestore {
       }
     }
 
-    // Khataman bersama 30 juz
+    // Khataman bersama 30 juz.
+    // Slots live in a subcollection so rules can validate each slot owner
+    // without hitting Firestore's 1,000-expression limit (Spark plan safe).
     match /khataman/{groupId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn()
         && request.resource.data.createdBy == request.auth.uid
+        && request.resource.data.round == 1
         && request.resource.data.title is string
         && request.resource.data.title.size() >= 1
         && request.resource.data.title.size() <= 60;
+
+      // Only the creator may start the next round; metadata is immutable.
       allow update: if isSignedIn()
-        // Group metadata is immutable after creation; members may only update
-        // their shared progress fields below.
+        && resource != null
+        && request.auth.uid == resource.data.createdBy
         && request.resource.data.createdBy == resource.data.createdBy
         && request.resource.data.title == resource.data.title
-        && request.resource.data.createdAt == resource.data.createdAt;
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.round == resource.data.round + 1;
+
       allow delete: if isSignedIn() && resource.data.createdBy == request.auth.uid;
+
+      match /slots/{slotId} {
+        allow read: if isSignedIn();
+
+        function groupDoc() {
+          return get(/databases/$(database)/documents/khataman/$(groupId));
+        }
+
+        function groupExists() {
+          return exists(/databases/$(database)/documents/khataman/$(groupId));
+        }
+
+        function legacyField(key) {
+          return groupDoc().data.get('slots', {}).get(request.resource.data.juzKey, {}).get(key, null);
+        }
+
+        function legacyOwnedByMe() {
+          return groupDoc().data.round == 1 && legacyField('uid') == request.auth.uid;
+        }
+
+        // Claim an empty slot, migrate your own legacy slot, release it with a
+        // tombstone, or anonymise a finished legacy slot when leaving.
+        allow create: if isSignedIn()
+          && groupExists()
+          && request.resource.data.round == groupDoc().data.round
+          && request.resource.data.juz is int
+          && request.resource.data.juz >= 1
+          && request.resource.data.juz <= 30
+          && request.resource.data.juzKey is string
+          && request.resource.data.claimedAt is number
+          && (
+            (
+              request.resource.data.uid == request.auth.uid
+              && request.resource.data.name is string
+              && request.resource.data.name.size() <= 60
+              && (request.resource.data.doneAt == null || request.resource.data.doneAt is number)
+              // Do not let a new-round slot override a legacy slot owned by someone else.
+              && (groupDoc().data.round > 1 || legacyField('uid') == null || legacyField('uid') == request.auth.uid)
+            )
+            ||
+            (
+              groupDoc().data.round == 1
+              && request.resource.data.uid == null
+              && request.resource.data.name == null
+              && request.resource.data.doneAt == null
+              && legacyOwnedByMe()
+              && legacyField('doneAt') == null
+            )
+            ||
+            (
+              groupDoc().data.round == 1
+              && request.resource.data.uid == null
+              && request.resource.data.name == null
+              && request.resource.data.doneAt is number
+              && legacyOwnedByMe()
+              && legacyField('doneAt') is number
+            )
+          );
+
+        // Toggle your own done state, anonymise a finished slot when leaving,
+        // or claim a tombstone left by a released legacy slot.
+        allow update: if isSignedIn()
+          && resource != null
+          && request.resource.data.juz == resource.data.juz
+          && request.resource.data.juzKey == resource.data.juzKey
+          && request.resource.data.round == resource.data.round
+          && (
+            (
+              resource.data.uid == request.auth.uid
+              && request.resource.data.claimedAt == resource.data.claimedAt
+              && (
+                (
+                  request.resource.data.uid == request.auth.uid
+                  && request.resource.data.name == resource.data.name
+                  && (
+                    (resource.data.doneAt == null && request.resource.data.doneAt is number)
+                    || (resource.data.doneAt is number && request.resource.data.doneAt == null)
+                  )
+                )
+                ||
+                (
+                  resource.data.doneAt is number
+                  && request.resource.data.uid == null
+                  && request.resource.data.name == null
+                  && request.resource.data.doneAt == resource.data.doneAt
+                )
+              )
+            )
+            ||
+            (
+              resource.data.uid == null
+              && resource.data.doneAt == null
+              && request.resource.data.uid == request.auth.uid
+              && request.resource.data.name is string
+              && request.resource.data.name.size() <= 60
+              && request.resource.data.doneAt == null
+              && request.resource.data.claimedAt is number
+              && request.resource.data.round == groupDoc().data.round
+            )
+          );
+
+        // Release an unfinished slot you own.
+        allow delete: if isSignedIn()
+          && resource.data.uid == request.auth.uid
+          && resource.data.doneAt == null;
+      }
 
       match /participants/{uid} {
         allow read: if isSignedIn();

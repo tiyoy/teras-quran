@@ -39,7 +39,6 @@ import {
   type ReadingDayLog,
 } from './progress';
 import { applySyncedHifz, bindHifzSync, clearLocalHifz, readLocalHifzSnapshot } from './hifz';
-import { bindKhatamanListSync, clearLocalKhataman } from './khataman';
 import { bindNotificationsSync, clearLocalNotifications } from './notifications';
 import {
   applySyncedTasbih,
@@ -217,7 +216,14 @@ function attachRealtimeListeners(uid: string | null): void {
   bindTasbihSync(uid);
 
   unsubKhataman?.();
-  unsubKhataman = bindKhatamanListSync(uid);
+  unsubKhataman = null;
+  if (uid) {
+    // Khataman pulls in Firestore directly; keep it out of the guest /app bundle.
+    void import('./khataman').then((mod) => {
+      if (activeBoundUid !== uid) return;
+      unsubKhataman = mod.bindKhatamanListSync(uid);
+    });
+  }
 
   unsubNotifs?.();
   unsubNotifs = bindNotificationsSync(uid);
@@ -315,7 +321,7 @@ export function clearLocalUserSessionData(): void {
   clearLocalHifz();
   clearLocalTasbih();
   clearLocalReminder();
-  clearLocalKhataman();
+  void import('./khataman').then((mod) => mod.clearLocalKhataman());
   clearLocalNotifications();
 }
 
@@ -323,7 +329,12 @@ export function bootstrapAppStores(): void {
   if (started || typeof window === 'undefined') return;
   started = true;
 
-  initAuthListener();
+  // Firebase Auth is code-split; the shell only boots it when a cloud session
+  // hint exists. Auth pages and Settings call initAuthListener() themselves.
+  const hasCloudSessionHint =
+    readStorage<boolean>('tq:auth:hasSession', false) ||
+    readStorage<string | null>(SYNC_OWNER_KEY, null) !== null;
+  if (hasCloudSessionHint) initAuthListener();
   initPwaListener();
 
   // Register Service Worker quietly & start automatic full-app offline sync

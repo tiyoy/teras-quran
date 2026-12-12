@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'preact/hooks';
 import { CloudOff, LockKeyhole, LogIn } from 'lucide-preact';
 import { authReady, initAuthListener, isAuthenticated } from '@/stores/auth';
+import { readStorage } from '@/lib/storage';
 import { Button } from '@/components/ui/Primitives';
 import { t } from '@/stores/locale';
 
@@ -15,7 +16,10 @@ export function useAuthGate(): AuthGateState {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    initAuthListener();
+    const hasCloudSessionHint =
+      readStorage<boolean>('tq:auth:hasSession', false) ||
+      readStorage<string | null>('tq:sync:ownerUid', null) !== null;
+    if (hasCloudSessionHint) initAuthListener();
     setMounted(true);
   }, []);
 
