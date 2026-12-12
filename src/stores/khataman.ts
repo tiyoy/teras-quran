@@ -415,6 +415,43 @@ export async function startNextKhatamanRound(
   }));
 }
 
+export async function renameKhatamanGroup(
+  groupId: string,
+  rawTitle: string
+): Promise<KhatamanGroup | null> {
+  const title = rawTitle.replace(/\s+/g, ' ').trim().slice(0, 60);
+  if (!title) return null;
+  const db = getFirebaseDb();
+
+  if (db && currentUid.value) {
+    const group = await loadCloudGroup(db, groupId);
+    if (!group) return null;
+    if (group.createdBy !== currentUid.value) throw new Error('not-creator');
+    await updateDoc(doc(db, 'khataman', groupId), { title });
+    showToast(t('toast.khatamanRenamed'), { variant: 'success' });
+    return loadCloudGroup(db, groupId);
+  }
+
+  const updated = mutateLocalGroup(groupId, (g) => ({ ...g, title }));
+  if (updated) showToast(t('toast.khatamanRenamed'), { variant: 'success' });
+  return updated;
+}
+
+export async function deleteKhatamanGroup(groupId: string): Promise<void> {
+  const db = getFirebaseDb();
+
+  if (db && currentUid.value) {
+    const group = await loadCloudGroup(db, groupId);
+    if (group && group.createdBy !== currentUid.value) throw new Error('not-creator');
+    await deleteDoc(doc(db, 'khataman', groupId));
+    await deleteDoc(doc(db, 'khataman', groupId, 'participants', currentUid.value)).catch(() => {});
+    await deleteDoc(doc(db, 'users', currentUid.value, 'khataman_groups', groupId)).catch(() => {});
+  }
+
+  saveLocalGroups(myKhatamanGroups.value.filter((g) => g.id !== groupId));
+  showToast(t('toast.khatamanDeleted'));
+}
+
 export async function leaveKhatamanGroup(groupId: string): Promise<void> {
   const actor = getActor();
   const db = getFirebaseDb();

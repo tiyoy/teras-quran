@@ -35,14 +35,22 @@ service cloud.firestore {
         && request.resource.data.title.size() >= 1
         && request.resource.data.title.size() <= 60;
 
-      // Only the creator may start the next round; metadata is immutable.
+      // The creator may rename the group or start the next round. Other
+      // group fields (and the legacy embedded slot map) stay immutable.
       allow update: if isSignedIn()
         && resource != null
         && request.auth.uid == resource.data.createdBy
         && request.resource.data.createdBy == resource.data.createdBy
-        && request.resource.data.title == resource.data.title
         && request.resource.data.createdAt == resource.data.createdAt
-        && request.resource.data.round == resource.data.round + 1;
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 1
+        && request.resource.data.title.size() <= 60
+        && request.resource.data.round is int
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['title', 'round'])
+        && (
+          request.resource.data.round == resource.data.round
+          || request.resource.data.round == resource.data.round + 1
+        );
 
       allow delete: if isSignedIn() && resource.data.createdBy == request.auth.uid;
 

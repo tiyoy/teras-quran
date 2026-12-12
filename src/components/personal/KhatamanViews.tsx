@@ -5,17 +5,21 @@ import {
   BookOpen,
   Check,
   LogOut,
+  Pencil,
   Plus,
   RefreshCw,
   Share2,
+  Trash2,
   Users,
 } from 'lucide-preact';
 import {
   claimKhatamanJuz,
   createKhatamanGroup,
+  deleteKhatamanGroup,
   leaveKhatamanGroup,
   myKhatamanGroups,
   releaseKhatamanJuz,
+  renameKhatamanGroup,
   startNextKhatamanRound,
   subscribeKhatamanGroup,
   toggleKhatamanJuzDone,
@@ -25,7 +29,7 @@ import { currentUid } from '@/stores/auth';
 import { fetchQuranMeta, type JuzRef } from '@/lib/quran/api';
 import { showToast } from '@/stores/toast';
 import { AuthGateSkeleton, LocalDataNotice, useAuthGate } from '@/components/auth/LoginRequired';
-import { Badge, Button, Card, EmptyState, PageHeader } from '@/components/ui/Primitives';
+import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '@/components/ui/Primitives';
 import { t } from '@/stores/locale';
 import { ProgressBar } from '@/components/ui/motion';
 
@@ -34,6 +38,10 @@ export function KhatamanListView() {
   const gate = useAuthGate();
   const [title, setTitle] = useState('');
   const [busy, setBusy] = useState(false);
+  const [editing, setEditing] = useState<KhatamanGroup | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [deleting, setDeleting] = useState<KhatamanGroup | null>(null);
+  const [busyAction, setBusyAction] = useState(false);
 
   const groups = myKhatamanGroups.value;
 
@@ -61,6 +69,38 @@ export function KhatamanListView() {
       }
     } finally {
       setBusy(false);
+    }
+  }
+
+  function openRename(group: KhatamanGroup) {
+    setEditing(group);
+    setEditTitle(group.title);
+  }
+
+  async function onRename(e: Event) {
+    e.preventDefault();
+    if (!editing || !editTitle.trim()) return;
+    setBusyAction(true);
+    try {
+      const updated = await renameKhatamanGroup(editing.id, editTitle);
+      if (updated) setEditing(null);
+    } catch {
+      showToast(t('khataman.notCreator'), { variant: 'error' });
+    } finally {
+      setBusyAction(false);
+    }
+  }
+
+  async function onDelete() {
+    if (!deleting) return;
+    setBusyAction(true);
+    try {
+      await deleteKhatamanGroup(deleting.id);
+      setDeleting(null);
+    } catch {
+      showToast(t('khataman.notCreator'), { variant: 'error' });
+    } finally {
+      setBusyAction(false);
     }
   }
 
@@ -108,24 +148,124 @@ export function KhatamanListView() {
           />
         ) : (
           <div class="grid gap-3 sm:grid-cols-2">
-            {groups.map((g) => (
-              <a
-                key={g.id}
-                href={`/app/khataman/grup?id=${encodeURIComponent(g.id)}`}
-                class="flex items-center justify-between rounded-xl border border-[var(--border)] bg-[var(--card)] p-4 transition-colors hover:border-[var(--primary)] no-underline"
-              >
-                <div class="min-w-0">
-                  <p class="truncate font-semibold text-[var(--foreground)]">{g.title}</p>
-                  <p class="mt-0.5 text-xs text-[var(--muted-foreground)] tabular-nums">
-                    {t('khataman.groupMeta', { round: g.round, done: g.doneCount })}
-                  </p>
+            {groups.map((g) => {
+              const canManage = g.createdBy === (currentUid.value ?? 'local-user');
+              return (
+                <div
+                  key={g.id}
+                  class="flex items-center gap-1 rounded-xl border border-[var(--border)] bg-[var(--card)] p-2 pl-4 transition-colors hover:border-[var(--primary)]"
+                >
+                  <a
+                    href={`/app/khataman/grup?id=${encodeURIComponent(g.id)}`}
+                    class="flex min-w-0 flex-1 items-center justify-between py-2 no-underline"
+                  >
+                    <div class="min-w-0">
+                      <p class="truncate font-semibold text-[var(--foreground)]">{g.title}</p>
+                      <p class="mt-0.5 text-xs text-[var(--muted-foreground)] tabular-nums">
+                        {t('khataman.groupMeta', { round: g.round, done: g.doneCount })}
+                      </p>
+                    </div>
+                    <ArrowRight class="size-4 shrink-0 text-[var(--muted-foreground)]" />
+                  </a>
+                  {canManage && (
+                    <div class="flex shrink-0 items-center gap-1 border-l border-[var(--border)] pl-2">
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        onClick={() => openRename(g)}
+                        aria-label={t('khataman.editAction')}
+                        title={t('khataman.editAction')}
+                      >
+                        <Pencil class="size-3.5" />
+                      </Button>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        class="text-[var(--destructive)]"
+                        onClick={() => setDeleting(g)}
+                        aria-label={t('khataman.deleteAction')}
+                        title={t('khataman.deleteAction')}
+                      >
+                        <Trash2 class="size-3.5" />
+                      </Button>
+                    </div>
+                  )}
                 </div>
-                <ArrowRight class="size-4 shrink-0 text-[var(--muted-foreground)]" />
-              </a>
-            ))}
+              );
+            })}
           </div>
         )}
       </div>
+
+      <Modal
+        open={editing !== null}
+        onClose={() => {
+          if (!busyAction) setEditing(null);
+        }}
+        title={t('khataman.editTitle')}
+        maxWidth="max-w-sm"
+      >
+        <form onSubmit={onRename} class="space-y-3">
+          <label class="block text-sm font-semibold" for="khataman-rename">
+            {t('khataman.nameLabel')}
+          </label>
+          <input
+            id="khataman-rename"
+            type="text"
+            maxLength={60}
+            required
+            value={editTitle}
+            onInput={(e) => setEditTitle((e.target as HTMLInputElement).value)}
+            class="h-10 w-full rounded-xl border border-[var(--input)] bg-[var(--background)] px-3.5 text-sm focus:border-[var(--primary)] focus:outline-none"
+          />
+          <div class="flex justify-end gap-2 pt-1">
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              disabled={busyAction}
+              onClick={() => setEditing(null)}
+            >
+              {t('khataman.cancel')}
+            </Button>
+            <Button type="submit" size="sm" disabled={busyAction || !editTitle.trim()}>
+              {t('khataman.saveTitle')}
+            </Button>
+          </div>
+        </form>
+      </Modal>
+
+      <Modal
+        open={deleting !== null}
+        onClose={() => {
+          if (!busyAction) setDeleting(null);
+        }}
+        title={t('khataman.deleteTitle')}
+        description={t('khataman.deleteDesc')}
+        maxWidth="max-w-sm"
+      >
+        <div class="flex justify-end gap-2">
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            disabled={busyAction}
+            onClick={() => setDeleting(null)}
+          >
+            {t('khataman.cancel')}
+          </Button>
+          <Button
+            type="button"
+            size="sm"
+            variant="destructive"
+            disabled={busyAction}
+            onClick={onDelete}
+          >
+            <Trash2 class="size-3.5" />
+            {t('khataman.deleteAction')}
+          </Button>
+        </div>
+      </Modal>
     </div>
   );
 }
@@ -299,7 +439,7 @@ export function KhatamanGroupView() {
           const isDone = Boolean(slot?.doneAt);
           const ref = juzRefs.find((r) => r.juz === juz);
 
-          return (
+  return (
             <Card
               key={juz}
               class={`flex flex-col justify-between p-4 ${

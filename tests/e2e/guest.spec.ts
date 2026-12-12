@@ -43,3 +43,23 @@ for (const route of ['/app/favorit', '/app/bacaanku', '/app/catatan', '/app/sura
     await expect(page.getByText('Masuk untuk melanjutkan')).toHaveCount(0);
   });
 }
+
+test('guest can rename and delete a local khataman group', async ({ page }) => {
+  await page.goto('/app/khataman', { waitUntil: 'domcontentloaded' });
+  await page.locator('#khataman-name').fill('Grup Uji');
+  await page.getByRole('button', { name: /buat|create/i }).click();
+  await expect(page).toHaveURL(/\/app\/khataman\/grup/);
+
+  await page.goto('/app/khataman', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByText('Grup Uji')).toBeVisible();
+
+  await page.getByRole('button', { name: 'Ubah nama' }).click();
+  await page.locator('#khataman-rename').fill('Grup Baru');
+  await page.getByRole('dialog').getByRole('button', { name: 'Simpan' }).click();
+  await expect(page.getByText('Grup Baru')).toBeVisible();
+  await expect(page.getByText('Grup Uji')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Hapus' }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Hapus' }).click();
+  await expect(page.getByText('Grup Baru')).toHaveCount(0);
+});

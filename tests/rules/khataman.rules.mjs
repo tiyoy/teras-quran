@@ -102,6 +102,15 @@ await assertSucceeds(
   setDoc(slotRef(aliceDb, 1, 1, 'g4'), slot(1, null, null, 1000, 2000))
 );
 
+// The creator can rename or delete the group; other members cannot.
+await assertSucceeds(
+  setDoc(groupRef(aliceDb, 'g5'), { ...base, title: 'Editable' })
+);
+await assertFails(updateDoc(groupRef(bobDb, 'g5'), { title: 'Hacked' }));
+await assertSucceeds(updateDoc(groupRef(aliceDb, 'g5'), { title: 'Renamed' }));
+await assertFails(deleteDoc(groupRef(bobDb, 'g5')));
+await assertSucceeds(deleteDoc(groupRef(aliceDb, 'g5')));
+
 // Notifications remain private.
 await assertSucceeds(
   setDoc(doc(aliceDb, 'notifications', 'n1'), {
