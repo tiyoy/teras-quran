@@ -23,7 +23,7 @@ import { getHifzStrength, type HifzItem, type HifzRating } from '@/lib/hifz/sm2'
 import { fetchQuranMeta, fetchSurahAyahs, type Ayah, type SurahMeta } from '@/lib/quran/api';
 import { playAyah } from '@/stores/audio-player';
 import { showToast } from '@/stores/toast';
-import { AuthGateSkeleton, LocalDataNotice, useAuthGate } from '@/components/auth/LoginRequired';
+import { AuthGateSkeleton, LoginRequired, useAuthGate } from '@/components/auth/LoginRequired';
 import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '@/components/ui/Primitives';
 import { t } from '@/stores/locale';
 import { Segmented } from '@/components/ui/motion';
@@ -136,8 +136,10 @@ export function HifzView() {
         }
       />
 
-      {gate === 'guest' && <LocalDataNotice />}
-
+      {gate === 'guest' ? (
+        <LoginRequired description={t('hifz.loginHint')} />
+      ) : (
+        <>
       {/* 3 Tabs */}
       <Segmented
         class="mb-6"
@@ -353,6 +355,8 @@ export function HifzView() {
             </div>
           </Card>
         </div>
+      )}
+        </>
       )}
 
       {/* Bulk Import Modal */}

@@ -21,8 +21,9 @@ npm install
 # 2. (Opsional jika /public/quran/v1 belum ada) Unduh dataset Al-Qur'an statis sekali jalan
 npm run fetch:quran
 
-# 3. (Opsional) Konfigurasi Firebase untuk login & sinkronisasi cloud
-# Jika tidak diisi, aplikasi tetap berjalan penuh dalam mode lokal (localStorage).
+# 3. Konfigurasi Firebase untuk login dan fitur pribadi
+# Tanpa Firebase, bacaan/tafsir/audio tetap berjalan, tetapi Bacaanku, Tersimpan,
+# Catatan, Surah Pilihan, Progres, Hafalan, dan Khataman tetap terkunci.
 cp .env.example .env
 
 # 4. Jalankan server pengembangan

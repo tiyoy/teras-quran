@@ -35,7 +35,7 @@ import {
   toggleSavedSurah,
 } from '@/stores/library';
 import { playAyah } from '@/stores/audio-player';
-import { AuthGateSkeleton, LocalDataNotice, useAuthGate } from '@/components/auth/LoginRequired';
+import { AuthGateSkeleton, LoginRequired, useAuthGate } from '@/components/auth/LoginRequired';
 import { AyahCard } from '@/components/quran/AyahCard';
 import { Rosette } from '@/components/ui/Rosette';
 import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '@/components/ui/Primitives';
@@ -62,6 +62,30 @@ export function LastReadView() {
       .catch(() => {});
   }, [lr?.globalAyahId]);
 
+  if (gate === 'loading') {
+    return (
+      <div>
+        <PageHeader
+          title={t('page.lastRead.title')}
+          description={t('page.lastRead.desc')}
+        />
+        <AuthGateSkeleton />
+      </div>
+    );
+  }
+
+  if (gate === 'guest') {
+    return (
+      <div>
+        <PageHeader
+          title={t('page.lastRead.title')}
+          description={t('page.lastRead.desc')}
+        />
+        <LoginRequired description={t('lib.lastReadLogin')} />
+      </div>
+    );
+  }
+
   return (
     <div>
       <PageHeader
@@ -69,26 +93,20 @@ export function LastReadView() {
         description={t('page.lastRead.desc')}
       />
 
-      {gate === 'loading' ? (
-        <AuthGateSkeleton />
-      ) : !lr ? (
-        <>
-          {gate === 'guest' && <LocalDataNotice />}
-          <EmptyState
-            icon={<Bookmark class="size-5" />}
-            title={t('lib.lastReadEmpty')}
-            description={t('lib.lastReadEmptyDesc')}
-            action={
-              <Button href="/app/surah" size="sm">
-                <BookOpen class="size-4" />
-                {t('lib.viewSurahs')}
-              </Button>
-            }
-          />
-        </>
+      {!lr ? (
+        <EmptyState
+          icon={<Bookmark class="size-5" />}
+          title={t('lib.lastReadEmpty')}
+          description={t('lib.lastReadEmptyDesc')}
+          action={
+            <Button href="/app/surah" size="sm">
+              <BookOpen class="size-4" />
+              {t('lib.viewSurahs')}
+            </Button>
+          }
+        />
       ) : (
         <div class="space-y-4">
-          {gate === 'guest' && <LocalDataNotice />}
           {ayah && surah && <AyahCard ayah={ayah} surahName={surah.name} />}
           <div class="flex flex-wrap gap-2">
             <Button href={`/app/baca/${lr.surahId}?ayat=${lr.ayahNumber}`} size="sm">
@@ -151,6 +169,18 @@ export function FavoritesView() {
     );
   }
 
+  if (gate === 'guest') {
+    return (
+      <div>
+        <PageHeader
+          title={t('page.saved.title')}
+          description={t('page.saved.desc')}
+        />
+        <LoginRequired description={t('lib.favLogin')} />
+      </div>
+    );
+  }
+
   return (
     <div>
       <PageHeader
@@ -165,8 +195,6 @@ export function FavoritesView() {
           )
         }
       />
-
-      {gate === 'guest' && <LocalDataNotice />}
 
       <Segmented
         class="mb-6"
@@ -321,6 +349,22 @@ export function CollectionDetailView() {
     );
   }
 
+  if (gate === 'guest') {
+    return (
+      <div>
+        <a
+          href="/app/favorit"
+          class="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--primary)] hover:underline no-underline"
+        >
+          <ArrowLeft class="size-3.5" />
+          {t('lib.backToSaved')}
+        </a>
+        <PageHeader title={t('page.collections.title')} />
+        <LoginRequired description={t('lib.colLogin')} />
+      </div>
+    );
+  }
+
   if (!col) {
     return (
       <div>
@@ -331,7 +375,6 @@ export function CollectionDetailView() {
           <ArrowLeft class="size-3.5" />
           {t('lib.backToSaved')}
         </a>
-        {gate === 'guest' && <LocalDataNotice />}
         <EmptyState
           icon={<FolderPlus class="size-5" />}
           title={t('lib.colNotFound')}
@@ -402,8 +445,6 @@ export function CollectionDetailView() {
           </>
         }
       />
-
-      {gate === 'guest' && <LocalDataNotice />}
 
       {ayahs.length === 0 ? (
         <EmptyState
@@ -507,14 +548,24 @@ export function NotesView() {
     );
   }
 
+  if (gate === 'guest') {
+    return (
+      <div>
+        <PageHeader
+          title={t('page.notes.title')}
+          description={t('page.notes.desc')}
+        />
+        <LoginRequired description={t('lib.notesLogin')} />
+      </div>
+    );
+  }
+
   return (
     <div>
       <PageHeader
         title={t('page.notes.title')}
         description={t('page.notes.desc')}
       />
-
-      {gate === 'guest' && <LocalDataNotice />}
 
       {list.length === 0 ? (
         <EmptyState
@@ -670,14 +721,24 @@ export function SavedSurahsView() {
     );
   }
 
+  if (gate === 'guest') {
+    return (
+      <div>
+        <PageHeader
+          title={t('page.starred.title')}
+          description={t('page.starred.desc')}
+        />
+        <LoginRequired description={t('lib.starredLogin')} />
+      </div>
+    );
+  }
+
   return (
     <div>
       <PageHeader
         title={t('page.starred.title')}
         description={t('page.starred.desc')}
       />
-
-      {gate === 'guest' && <LocalDataNotice />}
 
       {ids.length === 0 ? (
         <EmptyState

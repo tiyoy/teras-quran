@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { BookOpen, Flame, History, LogIn, RefreshCw, Target } from 'lucide-preact';
+import { BookOpen, Flame, History, RefreshCw, Target } from 'lucide-preact';
 import {
   activeKhatam,
   currentStreak,
@@ -14,7 +14,7 @@ import {
   todayTargetAyahs,
   type ReadingGoal,
 } from '@/stores/progress';
-import { useAuthGate } from '@/components/auth/LoginRequired';
+import { AuthGateSkeleton, LoginRequired, useAuthGate } from '@/components/auth/LoginRequired';
 import { lastRead } from '@/stores/library';
 import { addDaysToDateKey, formatDateKey, TOTAL_AYAHS } from '@/lib/quran/meta';
 import { Button, Card, Modal, PageHeader } from '@/components/ui/Primitives';
@@ -37,7 +37,11 @@ export function ProgressView() {
   }, []);
 
   const authGate = useAuthGate();
-  const loggedIn = authGate === 'authenticated';
+  const isGuest = authGate === 'guest';
+  const goToLogin = () => {
+    const redirect = window.location.pathname + window.location.search;
+    window.location.href = `/auth/login?redirect=${encodeURIComponent(redirect)}`;
+  };
   const today = mounted
     ? todayLog.value
     : { date: '', ayahIds: [] as number[], ayahCount: 0, goalMet: false, updatedAt: 0 };
@@ -81,12 +85,26 @@ export function ProgressView() {
         .slice(0, 30)
     : [];
 
+  if (authGate === 'loading') {
+    return (
+      <div>
+        <PageHeader
+          title={t('page.progress.title')}
+          description={t('page.progress.desc')}
+        />
+        <AuthGateSkeleton />
+      </div>
+    );
+  }
+
   return (
     <div class="space-y-5" data-stagger>
       <PageHeader
         title={t('page.progress.title')}
         description={t('page.progress.desc')}
       />
+
+      {isGuest && <LoginRequired description={t('progress.loginHint')} />}
 
       {/* Hari Ini Card */}
       <Card class="p-5 sm:p-6">
@@ -135,6 +153,10 @@ export function ProgressView() {
               size="sm"
               variant="outline"
               onClick={() => {
+                if (isGuest) {
+                  goToLogin();
+                  return;
+                }
                 setUnit(readingGoal.value?.unit ?? 'ayah');
                 setAmount(readingGoal.value?.amount ?? 20);
                 setTargetDate(readingGoal.value?.targetDate ?? '');
@@ -145,19 +167,6 @@ export function ProgressView() {
               {mounted && readingGoal.value ? t('onboard.editTarget') : t('onboard.setTarget')}
             </Button>
           </div>
-
-          {authGate === 'guest' && (
-            <p class="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-[var(--muted-foreground)]">
-              <span>{t('progress.deviceOnly')}</span>
-              <a
-                href="/auth/login?redirect=%2Fapp%2Fprogres"
-                class="inline-flex items-center gap-1 font-semibold text-[var(--primary)] hover:underline no-underline"
-              >
-                <LogIn class="size-3.5" />
-                {t('auth.signInTitle')}
-              </a>
-            </p>
-          )}
         </div>
       </Card>
 
@@ -194,95 +203,76 @@ export function ProgressView() {
         </div>
       </Card>
 
-      {/* Khatam 30 Juz (Hydration-safe loading / Guest prompt / Authenticated tracker) */}
-      {authGate === 'loading' ? (
-        <div
-          key="khatam-loading"
-          role="status"
-          aria-busy="true"
-          aria-label={t('progress.loadingKhatam')}
-          class="tq-skeleton h-36 rounded-2xl"
-        />
-      ) : !loggedIn ? (
-        <Card key="khatam-guest" class="p-5 sm:p-6">
+      {/* Khatam 30 Juz */}
+      <Card key="khatam-auth" class="p-5 sm:p-6">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
           <h2 class="text-sm font-semibold">{t('progress.khatam')}</h2>
-          <p class="mt-2 text-sm text-[var(--muted-foreground)]">
-            {t('progress.khatamGuest')}
+          <Button
+            size="sm"
+            variant="outline"
+            onClick={() => (isGuest ? goToLogin() : setConfirmNewOpen(true))}
+          >
+            <RefreshCw class="size-3.5" />
+            {t('progress.startNewKhatam')}
+          </Button>
+        </div>
+
+        <div class="flex items-baseline justify-between">
+          <p class="text-3xl font-bold tabular-nums text-[var(--foreground)]">
+            {khatamPercent.value}%
           </p>
-          <div class="mt-3.5">
-            <Button href="/auth/login?redirect=%2Fapp%2Fprogres" size="sm" variant="outline">
-              <LogIn class="size-3.5" />
-              {t('auth.signInTitle')}
-            </Button>
-          </div>
-        </Card>
-      ) : (
-        <Card key="khatam-auth" class="p-5 sm:p-6">
-          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
-            <h2 class="text-sm font-semibold">{t('progress.khatam')}</h2>
-            <Button size="sm" variant="outline" onClick={() => setConfirmNewOpen(true)}>
-              <RefreshCw class="size-3.5" />
-              {t('progress.startNewKhatam')}
-            </Button>
-          </div>
-
-          <div class="flex items-baseline justify-between">
-            <p class="text-3xl font-bold tabular-nums text-[var(--foreground)]">
-              {khatamPercent.value}%
-            </p>
-            <p class="text-xs text-[var(--muted-foreground)] tabular-nums">
-              {t('progress.khatamCount', { read: khatam.readCount.toLocaleString(numLocale), total: TOTAL_AYAHS.toLocaleString(numLocale) })}
-            </p>
-          </div>
-
-          <ProgressBar
-            class="mt-2 h-2"
-            value={khatamPercent.value}
-            label={t('progress.khatamProgress')}
-          />
-
-          <p class="mt-2.5 text-xs text-[var(--muted-foreground)]">
-            {khatam.completedAt ? t('progress.khatamDone') : t('progress.khatamStarted')}
+          <p class="text-xs text-[var(--muted-foreground)] tabular-nums">
+            {t('progress.khatamCount', { read: khatam.readCount.toLocaleString(numLocale), total: TOTAL_AYAHS.toLocaleString(numLocale) })}
           </p>
+        </div>
 
-          <div class="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-10">
-            {juzCov.map((cov, idx) => {
-              const state = cov >= 1 ? 'complete' : cov > 0 ? 'partial' : 'empty';
-              return (
-                <a
-                  key={idx + 1}
-                  href="/app/juz"
-                  title={t('progress.juzPct', { juz: idx + 1, pct: Math.round(cov * 100) })}
-                  class={`flex h-11 items-center justify-center rounded-xl border text-xs font-semibold tabular-nums no-underline ${
-                    state === 'complete'
-                      ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
-                      : state === 'partial'
-                        ? 'border-[var(--primary)]/50 bg-[var(--accent)] text-[var(--accent-foreground)]'
-                        : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]'
-                  }`}
-                >
-                  {idx + 1}
-                </a>
-              );
-            })}
-          </div>
+        <ProgressBar
+          class="mt-2 h-2"
+          value={khatamPercent.value}
+          label={t('progress.khatamProgress')}
+        />
 
-          <div class="mt-3 flex flex-wrap gap-4 text-[11px] text-[var(--muted-foreground)]">
-            <span class="inline-flex items-center gap-1.5">
-              <span class="size-2.5 rounded-full border border-[var(--border)] bg-[var(--background)]" />
-              {t('progress.legendEmpty')}
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="size-2.5 rounded-full bg-[var(--accent)] border border-[var(--primary)]/50" />
-              {t('progress.legendPartial')}
-            </span>
-            <span class="inline-flex items-center gap-1.5">
-              <span class="size-2.5 rounded-full bg-[var(--primary)]" />
-              {t('progress.legendDone')}
-            </span>
-          </div>
-        </Card>
-      )}
+        <p class="mt-2.5 text-xs text-[var(--muted-foreground)]">
+          {khatam.completedAt ? t('progress.khatamDone') : t('progress.khatamStarted')}
+        </p>
+
+        <div class="mt-4 grid grid-cols-5 gap-2 sm:grid-cols-10">
+          {juzCov.map((cov, idx) => {
+            const state = cov >= 1 ? 'complete' : cov > 0 ? 'partial' : 'empty';
+            return (
+              <a
+                key={idx + 1}
+                href="/app/juz"
+                title={t('progress.juzPct', { juz: idx + 1, pct: Math.round(cov * 100) })}
+                class={`flex h-11 items-center justify-center rounded-xl border text-xs font-semibold tabular-nums no-underline ${
+                  state === 'complete'
+                    ? 'border-[var(--primary)] bg-[var(--primary)] text-[var(--primary-foreground)]'
+                    : state === 'partial'
+                      ? 'border-[var(--primary)]/50 bg-[var(--accent)] text-[var(--accent-foreground)]'
+                      : 'border-[var(--border)] bg-[var(--background)] text-[var(--muted-foreground)]'
+                }`}
+              >
+                {idx + 1}
+              </a>
+            );
+          })}
+        </div>
+
+        <div class="mt-3 flex flex-wrap gap-4 text-[11px] text-[var(--muted-foreground)]">
+          <span class="inline-flex items-center gap-1.5">
+            <span class="size-2.5 rounded-full border border-[var(--border)] bg-[var(--background)]" />
+            {t('progress.legendEmpty')}
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="size-2.5 rounded-full bg-[var(--accent)] border border-[var(--primary)]/50" />
+            {t('progress.legendPartial')}
+          </span>
+          <span class="inline-flex items-center gap-1.5">
+            <span class="size-2.5 rounded-full bg-[var(--primary)]" />
+            {t('progress.legendDone')}
+          </span>
+        </div>
+      </Card>
 
       {/* Riwayat 30 Hari */}
       <div>

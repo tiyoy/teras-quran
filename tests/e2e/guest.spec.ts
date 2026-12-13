@@ -7,59 +7,53 @@ test.beforeEach(async ({ page }) => {
   await preparePage(page);
 });
 
-test('guest favorites are saved locally and visible without login', async ({ page }) => {
-  await page.goto('/app/baca/1', { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(2500);
+const lockedRoutes = [
+  '/app/bacaanku',
+  '/app/favorit',
+  '/app/catatan',
+  '/app/surah-pilihan',
+  '/app/progres',
+  '/app/hafalan',
+  '/app/khataman',
+  '/app/khataman/grup?id=locked',
+];
 
-  const favorite = page.getByRole('button', { name: 'Tambah ke favorit' }).first();
-  await expect(favorite).toBeVisible({ timeout: 15_000 });
-  await favorite.click();
-
-  await page.goto('/app/favorit', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('Favorit (1)')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText(/tersimpan di perangkat ini/i)).toBeVisible();
-  await expect(page.getByText('Masuk untuk melanjutkan')).toHaveCount(0);
-});
-
-test('guest last read is saved locally and visible without login', async ({ page }) => {
-  await page.goto('/app/baca/2', { waitUntil: 'domcontentloaded' });
-  await page.waitForTimeout(2500);
-
-  await page.getByRole('button', { name: 'Aksi lainnya' }).first().click();
-  await page.getByRole('button', { name: /Tandai bacaan terakhir/i }).first().click();
-
-  await page.goto('/app/bacaanku', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('Bacaan terakhir')).toBeVisible({ timeout: 15_000 });
-  await expect(page.getByText('Lanjutkan dari sini')).toBeVisible();
-  await expect(page.getByText(/tersimpan di perangkat ini/i)).toBeVisible();
-  await expect(page.getByText('Masuk untuk melanjutkan')).toHaveCount(0);
-});
-
-for (const route of ['/app/favorit', '/app/bacaanku', '/app/catatan', '/app/surah-pilihan', '/app/hafalan', '/app/khataman']) {
-  test(`guest can open ${route} without a login wall`, async ({ page }) => {
+for (const route of lockedRoutes) {
+  test(`locks ${route} behind sign-in for guests`, async ({ page }) => {
     await page.goto(route, { waitUntil: 'domcontentloaded' });
-    await expect(page.locator('main')).toBeVisible();
-    await expect(page.getByText(/tersimpan di perangkat ini/i)).toBeVisible({ timeout: 15_000 });
-    await expect(page.getByText('Masuk untuk melanjutkan')).toHaveCount(0);
+    await expect(page.getByText('Masuk untuk melanjutkan')).toBeVisible({ timeout: 15_000 });
+    const main = page.getByRole('main');
+    await expect(main.getByRole('link', { name: 'Masuk', exact: true })).toBeVisible();
+    await expect(main.getByRole('link', { name: 'Buat akun', exact: true })).toBeVisible();
+    await expect(page.getByText(/tersimpan di perangkat ini/i)).toHaveCount(0);
+    await expect(page.locator('#khataman-name')).toHaveCount(0);
   });
 }
 
-test('guest can rename and delete a local khataman group', async ({ page }) => {
-  await page.goto('/app/khataman', { waitUntil: 'domcontentloaded' });
-  await page.locator('#khataman-name').fill('Grup Uji');
-  await page.getByRole('button', { name: /buat|create/i }).click();
-  await expect(page).toHaveURL(/\/app\/khataman\/grup/);
+test('hafalan gate keeps practice and mark controls visible', async ({ page }) => {
+  await page.goto('/app/hafalan', { waitUntil: 'domcontentloaded' });
+  const main = page.getByRole('main');
+  await expect(main.getByText('Masuk untuk melanjutkan')).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('link', { name: 'Latihan sambung ayat' })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Tandai surah/juz' })).toBeVisible();
+});
 
-  await page.goto('/app/khataman', { waitUntil: 'domcontentloaded' });
-  await expect(page.getByText('Grup Uji')).toBeVisible();
+test('progress gate keeps the overview layout and shows both auth actions', async ({ page }) => {
+  await page.goto('/app/progres', { waitUntil: 'domcontentloaded' });
+  const main = page.getByRole('main');
+  await expect(main.getByText('Masuk untuk melanjutkan')).toBeVisible({ timeout: 15_000 });
+  await expect(main.getByRole('heading', { name: 'Hari ini', exact: true })).toBeVisible();
+  await expect(main.getByRole('heading', { name: '7 hari terakhir', exact: true })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Khatam', exact: true })).toBeVisible();
+  await expect(main.getByRole('heading', { name: 'Riwayat 30 hari', exact: true })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Masuk', exact: true })).toBeVisible();
+  await expect(main.getByRole('link', { name: 'Buat akun', exact: true })).toBeVisible();
+});
 
-  await page.getByRole('button', { name: 'Ubah nama' }).click();
-  await page.locator('#khataman-rename').fill('Grup Baru');
-  await page.getByRole('dialog').getByRole('button', { name: 'Simpan' }).click();
-  await expect(page.getByText('Grup Baru')).toBeVisible();
-  await expect(page.getByText('Grup Uji')).toHaveCount(0);
-
-  await page.getByRole('button', { name: 'Hapus' }).first().click();
-  await page.getByRole('dialog').getByRole('button', { name: 'Hapus' }).click();
-  await expect(page.getByText('Grup Baru')).toHaveCount(0);
+test('reading remains available without an account', async ({ page }) => {
+  await page.goto('/app/baca/1', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: /Al-Fatihah/i })).toBeVisible({
+    timeout: 15_000,
+  });
+  await expect(page.getByText('Masuk untuk melanjutkan')).toHaveCount(0);
 });

@@ -152,7 +152,7 @@ const COPY: Record<Locale, LandingCopy> = {
     faqs: [
       {
         q: 'Apakah harus membuat akun untuk membaca Al-Qur’an?',
-        a: 'Tidak. Kamu bisa langsung membaca seluruh 114 surah, mendengarkan murottal, melihat tafsir, menghitung jadwal sholat, arah kiblat, dan memakai tasbih digital tanpa akun. Akun hanya dibutuhkan bila kamu ingin menyinkronkan data antar perangkat.',
+        a: 'Tidak. Kamu bisa langsung membaca seluruh 114 surah, mendengarkan murottal, melihat tafsir, menghitung jadwal sholat, arah kiblat, dan memakai tasbih digital tanpa akun. Akun diperlukan untuk membuka fitur pribadi: Bacaanku, Tersimpan, Catatan, Surah Pilihan, Progres, Hafalan, dan Khataman.',
       },
       {
         q: 'Apakah Teras Qur’an bisa digunakan saat offline?',
@@ -169,7 +169,7 @@ const COPY: Record<Locale, LandingCopy> = {
     ],
     closingTitle: 'Mulai membaca hari ini',
     closingDesc:
-      'Membaca tidak memerlukan akun. Masuk dengan akun Firebase jika ingin menyamakan progres, hafalan, catatan, dan dzikir tasbih di semua perangkatmu.',
+      'Membaca tidak memerlukan akun. Masuk untuk membuka Bacaanku, Tersimpan, Catatan, Surah Pilihan, Progres, Hafalan, dan Khataman, serta menyinkronkannya antar perangkat.',
     closingOpenApp: 'Buka aplikasi',
     closingTasbih: 'Buka Tasbih Digital',
     closingRegister: 'Buat akun',
@@ -271,7 +271,7 @@ const COPY: Record<Locale, LandingCopy> = {
     faqs: [
       {
         q: 'Do I need an account to read the Qur’an?',
-        a: 'No. You can read all 114 surahs, listen to murottal audio, view tafsir, check prayer times, find the qibla, and use the digital tasbih without signing in. An account is only needed to sync data across devices.',
+        a: 'No. You can read all 114 surahs, listen to murottal audio, view tafsir, check prayer times, find the qibla, and use the digital tasbih without signing in. An account is required for personal features: Continue Reading, Saved, Notes, Saved Surahs, Progress, Memorization, and Shared Khataman.',
       },
       {
         q: 'Can Teras Qur’an be used offline?',
@@ -288,7 +288,7 @@ const COPY: Record<Locale, LandingCopy> = {
     ],
     closingTitle: 'Start reading today',
     closingDesc:
-      'No account required to read. Sign in with Firebase if you want to sync reading progress, memorization, notes, and tasbih history across all your devices.',
+      'No account required to read. Sign in to open Continue Reading, Saved, Notes, Saved Surahs, Progress, Memorization, and Shared Khataman, and sync them across devices.',
     closingOpenApp: 'Open app',
     closingTasbih: 'Open Digital Tasbih',
     closingRegister: 'Create account',

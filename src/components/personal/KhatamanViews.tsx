@@ -28,7 +28,7 @@ import {
 import { currentUid } from '@/stores/auth';
 import { fetchQuranMeta, type JuzRef } from '@/lib/quran/api';
 import { showToast } from '@/stores/toast';
-import { AuthGateSkeleton, LocalDataNotice, useAuthGate } from '@/components/auth/LoginRequired';
+import { AuthGateSkeleton, LoginRequired, useAuthGate } from '@/components/auth/LoginRequired';
 import { Badge, Button, Card, EmptyState, Modal, PageHeader } from '@/components/ui/Primitives';
 import { t } from '@/stores/locale';
 import { ProgressBar } from '@/components/ui/motion';
@@ -104,14 +104,24 @@ export function KhatamanListView() {
     }
   }
 
+  if (gate === 'guest') {
+    return (
+      <div>
+        <PageHeader
+          title={t('page.khataman.title')}
+          description={t('page.khataman.desc')}
+        />
+        <LoginRequired description={t('khataman.loginHint')} />
+      </div>
+    );
+  }
+
   return (
     <div class="space-y-6">
       <PageHeader
         title={t('page.khataman.title')}
         description={t('page.khataman.desc')}
       />
-
-      {gate === 'guest' && <LocalDataNotice />}
 
       <Card class="p-5 sm:p-6">
         <form onSubmit={onCreate} class="space-y-3">
@@ -311,6 +321,22 @@ export function KhatamanGroupView() {
     );
   }
 
+  if (gate === 'guest') {
+    return (
+      <div>
+        <a
+          href="/app/khataman"
+          class="mb-2 inline-flex items-center gap-1.5 text-xs font-medium text-[var(--primary)] hover:underline no-underline"
+        >
+          <ArrowLeft class="size-3.5" />
+          {t('khataman.backToList')}
+        </a>
+        <PageHeader title={t('page.khataman.title')} />
+        <LoginRequired description={t('khataman.loginHint')} />
+      </div>
+    );
+  }
+
   async function shareLink() {
     const url = window.location.href;
     try {
@@ -353,7 +379,6 @@ export function KhatamanGroupView() {
           <ArrowLeft class="size-3.5" />
           {t('khataman.backToList')}
         </a>
-        {gate === 'guest' && <LocalDataNotice />}
         <EmptyState
           icon={<Users class="size-5" />}
           title={t('khataman.notFound')}
@@ -405,8 +430,6 @@ export function KhatamanGroupView() {
           </>
         }
       />
-
-      {gate === 'guest' && <LocalDataNotice />}
 
       <Card class="p-4">
         <ProgressBar class="h-2.5" value={pct} label={t('khataman.progressLabel')} />

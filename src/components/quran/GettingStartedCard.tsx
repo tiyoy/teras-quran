@@ -33,7 +33,7 @@ export function GettingStartedCard() {
     setMounted(true);
   }, []);
 
-  if (!mounted || onboardingHidden.value) return null;
+  if (!mounted || onboardingHidden.value || authGate === 'guest') return null;
 
   const goal = readingGoal.value;
   const rem = reminderSettings.value;
@@ -149,17 +149,6 @@ export function GettingStartedCard() {
 
         {/* Footer Notes & Guide Link */}
         <div class="mt-2 space-y-1.5 text-xs">
-          {authGate === 'guest' && (
-            <p class="text-[var(--muted-foreground)]">
-              {t('onboard.guestNote')}{' '}
-              <a
-                href="/auth/register"
-                class="font-medium text-[var(--primary)] hover:underline no-underline"
-              >
-                {t('onboard.createAccount')}
-              </a>
-            </p>
-          )}
           <p>
             <a
               href="/panduan"

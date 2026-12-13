@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks';
-import { CloudOff, LockKeyhole, LogIn } from 'lucide-preact';
+import { LockKeyhole, LogIn } from 'lucide-preact';
 import { authReady, initAuthListener, isAuthenticated } from '@/stores/auth';
 import { readStorage } from '@/lib/storage';
 import { Button } from '@/components/ui/Primitives';
@@ -80,34 +80,5 @@ export function LoginRequired({
         </Button>
       </div>
     </section>
-  );
-}
-
-/**
- * Shown on personal-data pages in guest mode. Data is still fully usable from
- * localStorage per PRD §3.2; signing in only enables cross-device sync.
- */
-export function LocalDataNotice() {
-  const [redirect, setRedirect] = useState('');
-
-  useEffect(() => {
-    setRedirect(window.location.pathname + window.location.search);
-  }, []);
-
-  const loginHref = redirect
-    ? `/auth/login?redirect=${encodeURIComponent(redirect)}`
-    : '/auth/login';
-
-  return (
-    <div class="mb-4 flex flex-wrap items-center gap-x-2 gap-y-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3.5 py-2.5 text-xs text-[var(--secondary-foreground)]">
-      <CloudOff class="size-4 shrink-0 text-[var(--primary)]" />
-      <p class="min-w-0 flex-1 leading-relaxed">{t('localData.notice')}</p>
-      <a
-        href={loginHref}
-        class="font-semibold text-[var(--primary)] underline underline-offset-2"
-      >
-        {t('auth.signInTitle')}
-      </a>
-    </div>
   );
 }
