@@ -50,6 +50,30 @@ test('progress gate keeps the overview layout and shows both auth actions', asyn
   await expect(main.getByRole('link', { name: 'Buat akun', exact: true })).toBeVisible();
 });
 
+test('last-read marker is icon-only and keeps the card header height', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/app/baca/1', { waitUntil: 'domcontentloaded' });
+  const card = page.locator('article[data-ayah-num="2"]');
+  await expect(card).toBeVisible({ timeout: 15_000 });
+
+  const header = card.locator(':scope > div').first();
+  const before = await header.boundingBox();
+
+  await card.getByRole('button', { name: 'Aksi lainnya' }).click();
+  await page.getByRole('button', { name: /Tandai bacaan terakhir/i }).first().click();
+
+  const marker = card.locator('[title="Bacaan terakhir"]');
+  await expect(marker).toBeVisible();
+  await expect(marker).toHaveText('');
+  const markerBox = await marker.boundingBox();
+  expect(markerBox?.width).toBeLessThanOrEqual(24);
+  expect(markerBox?.height).toBeLessThanOrEqual(24);
+  await expect(card.getByText('Bacaan terakhir', { exact: true })).toHaveCount(0);
+
+  const after = await header.boundingBox();
+  expect(Math.round(after?.height ?? 0)).toBe(Math.round(before?.height ?? 0));
+});
+
 test('reading remains available without an account', async ({ page }) => {
   await page.goto('/app/baca/1', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: /Al-Fatihah/i })).toBeVisible({

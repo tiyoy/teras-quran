@@ -4,6 +4,7 @@ import {
   BookHeart,
   BookOpen,
   Bookmark,
+  BookmarkCheck,
   Check,
   Copy,
   Download,
@@ -264,7 +265,19 @@ export function AyahCard({
             <span>·</span>
             <span>Hizb {formatHizb(ayah.hizb)}</span>
           </div>
-          {isLastRead && <Badge variant="primary">{t('ayah.lastRead')}</Badge>}
+          <span
+            role={isLastRead ? 'img' : undefined}
+            aria-label={isLastRead ? t('ayah.lastRead') : undefined}
+            aria-hidden={isLastRead ? undefined : 'true'}
+            title={isLastRead ? t('ayah.lastRead') : undefined}
+            class={`inline-flex size-5 shrink-0 items-center justify-center rounded-md transition-opacity ${
+              isLastRead
+                ? 'bg-[var(--primary)] text-[var(--primary-foreground)] opacity-100'
+                : 'opacity-0'
+            }`}
+          >
+            <BookmarkCheck class="size-3.5" aria-hidden="true" />
+          </span>
           {ayah.sajda && (
             <Badge variant="gold">
               <Sparkles class="size-3" />
