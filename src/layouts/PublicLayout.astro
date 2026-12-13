@@ -4,6 +4,7 @@ import SplashScreen from '@/components/shell/SplashScreen.astro';
 import { BrandLogo } from '@/components/ui/BrandLogo';
 import { ThemeToggle } from '@/components/shell/ThemeToggle';
 import { LocaleToggle } from '@/components/shell/LocaleToggle';
+import { UpdateBanner } from '@/components/shell/UpdateBanner';
 
 interface Props {
   title?: string;
@@ -47,6 +48,8 @@ const currentYear = new Date().getFullYear();
         </div>
       </div>
     </header>
+
+    <UpdateBanner client:load containerClass="max-w-5xl" />
 
     <main class="tq-page flex flex-1 flex-col overflow-x-clip">
       <slot />

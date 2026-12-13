@@ -340,8 +340,11 @@ export function bootstrapAppStores(): void {
   // Register Service Worker quietly & start automatic full-app offline sync
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker
-      .register('/sw.js')
-      .then(() => initOfflineSync())
+      .register('/sw.js', { updateViaCache: 'none' })
+      .then((registration) => {
+        registration.update().catch(() => {});
+        initOfflineSync();
+      })
       .catch(() => {});
   } else {
     initOfflineSync();
