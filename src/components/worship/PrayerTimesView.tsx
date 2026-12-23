@@ -148,30 +148,30 @@ export function PrayerTimesView() {
             return (
               <div
                 key={item.key}
-                class={`flex min-w-0 items-center justify-between gap-2 rounded-xl border px-3.5 py-2.5 ${
+                class={`flex min-w-0 flex-col justify-center gap-1.5 rounded-xl border px-3.5 py-2.5 ${
                   isNext
                     ? 'border-[var(--primary)] bg-[var(--accent)] text-[var(--accent-foreground)]'
                     : 'border-[var(--border)] bg-[var(--background)]'
                 }`}
               >
-                <div class="flex min-w-0 items-center gap-2.5">
-                  <Icon
-                    class={`size-4 shrink-0 ${
-                      isNext ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)]'
-                    }`}
-                  />
-                  <div class="min-w-0">
+                {isNext && (
+                  <span class="inline-flex w-fit items-center rounded bg-[var(--primary)]/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--primary)]">
+                    Berikutnya
+                  </span>
+                )}
+                <div class="flex min-w-0 items-center justify-between gap-2">
+                  <div class="flex min-w-0 items-center gap-2.5">
+                    <Icon
+                      class={`size-4 shrink-0 ${
+                        isNext ? 'text-[var(--primary)]' : 'text-[var(--muted-foreground)]'
+                      }`}
+                    />
                     <p class="truncate text-sm font-medium leading-tight">{t(item.labelKey)}</p>
-                    {isNext && (
-                      <span class="mt-1 inline-block rounded bg-[var(--primary)]/15 px-1.5 py-0.5 text-[10px] font-semibold leading-none text-[var(--primary)]">
-                        Berikutnya
-                      </span>
-                    )}
                   </div>
+                  <span class="shrink-0 text-sm font-bold tabular-nums">
+                    {today ? formatPrayerClock(today[item.key], loc.timezone) : '--:--'}
+                  </span>
                 </div>
-                <span class="shrink-0 text-sm font-bold tabular-nums">
-                  {today ? formatPrayerClock(today[item.key], loc.timezone) : '--:--'}
-                </span>
               </div>
             );
           })}
