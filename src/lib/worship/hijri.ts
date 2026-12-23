@@ -2,10 +2,78 @@ const DAY_MS = 86_400_000;
 
 export const HIJRI_OFFSETS = [-2, -1, 0, 1, 2] as const;
 
+const HIJRI_MONTHS: Record<'id' | 'en', { long: readonly string[]; short: readonly string[] }> = {
+  id: {
+    long: [
+      'Muharram',
+      'Safar',
+      'Rabiul Awal',
+      'Rabiul Akhir',
+      'Jumadil Awal',
+      'Jumadil Akhir',
+      'Rajab',
+      "Sya'ban",
+      'Ramadan',
+      'Syawal',
+      'Zulkaidah',
+      'Zulhijah',
+    ],
+    short: [
+      'Muh.',
+      'Saf.',
+      'Rab. Awal',
+      'Rab. Akhir',
+      'Jum. Awal',
+      'Jum. Akhir',
+      'Raj.',
+      'Sya.',
+      'Ram.',
+      'Syaw.',
+      'Zulk.',
+      'Zulh.',
+    ],
+  },
+  en: {
+    long: [
+      'Muharram',
+      'Safar',
+      "Rabi' al-Awwal",
+      "Rabi' al-Thani",
+      'Jumada al-Ula',
+      'Jumada al-Akhirah',
+      'Rajab',
+      "Sha'ban",
+      'Ramadan',
+      'Shawwal',
+      "Dhu al-Qi'dah",
+      'Dhu al-Hijjah',
+    ],
+    short: [
+      'Muh',
+      'Saf',
+      'Rab I',
+      'Rab II',
+      'Jum I',
+      'Jum II',
+      'Raj',
+      'Sha',
+      'Ram',
+      'Shaw',
+      'Dhu Q',
+      'Dhu H',
+    ],
+  },
+};
+
 function shiftDate(date: Date, offsetDays: number): Date {
   return new Date(date.getTime() + offsetDays * DAY_MS);
 }
 
+/**
+ * Format tanggal Hijriah dengan tabel nama bulan dan era eksplisit (H / AH).
+ * Menghindari bug ICU pada sebagian browser mobile (Chrome Android) yang
+ * memetakan bulan islamic-umalqura ke nama bulan Masehi ("Juli") dan era "SM".
+ */
 export function formatHijriDate(
   date: Date,
   offsetDays = 0,
@@ -13,15 +81,28 @@ export function formatHijriDate(
   timeZone?: string,
   style: 'long' | 'short' = 'long'
 ): string {
-  const opts: Intl.DateTimeFormatOptions =
-    style === 'long'
-      ? { day: 'numeric', month: 'long', year: 'numeric' }
-      : { day: 'numeric', month: 'short' };
-  const fmt = new Intl.DateTimeFormat(`${locale}-u-ca-islamic-umalqura-nu-latn`, {
-    ...opts,
-    ...(timeZone ? { timeZone } : {}),
-  });
-  return fmt.format(shiftDate(date, offsetDays));
+  const parts = getHijriParts(date, offsetDays, timeZone);
+  const monthIdx = parts.month - 1;
+  if (
+    !Number.isFinite(parts.day) ||
+    !Number.isFinite(parts.year) ||
+    !Number.isFinite(monthIdx) ||
+    monthIdx < 0 ||
+    monthIdx > 11
+  ) {
+    return '—';
+  }
+
+  const names = HIJRI_MONTHS[locale][style];
+  const monthName = names[monthIdx];
+  if (locale === 'en') {
+    return style === 'long'
+      ? `${monthName} ${parts.day}, ${parts.year} AH`
+      : `${monthName} ${parts.day}`;
+  }
+  return style === 'long'
+    ? `${parts.day} ${monthName} ${parts.year} H`
+    : `${parts.day} ${monthName}`;
 }
 
 function getHijriParts(date: Date, offsetDays = 0, timeZone?: string) {

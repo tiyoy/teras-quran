@@ -34,10 +34,18 @@ describe('qibla & prayer-times', () => {
     expect(month).toHaveLength(30); // November has 30 days
   });
 
-  it('formats Hijri date string with optional offset days', () => {
-    const d0 = formatHijriDate(new Date(2026, 10, 27), 0, 'id');
-    const d1 = formatHijriDate(new Date(2026, 10, 27), 1, 'id');
-    expect(d0.length).toBeGreaterThan(5);
-    expect(d0).not.toBe(d1);
+  it('formats Hijri date string with explicit Hijri month names and H/AH era', () => {
+    const sample = new Date('2026-12-23T11:50:00Z');
+    const idLong = formatHijriDate(sample, 0, 'id', 'Asia/Jakarta', 'long');
+    const idShort = formatHijriDate(sample, 0, 'id', 'Asia/Jakarta', 'short');
+    const enLong = formatHijriDate(sample, 0, 'en', 'Asia/Jakarta', 'long');
+
+    expect(idLong).toBe('14 Rajab 1448 H');
+    expect(idLong).not.toMatch(/Juli|SM/);
+    expect(idShort).toBe('14 Raj.');
+    expect(enLong).toBe('Rajab 14, 1448 AH');
+
+    const d1 = formatHijriDate(sample, 1, 'id', 'Asia/Jakarta', 'long');
+    expect(d1).toBe('15 Rajab 1448 H');
   });
 });
